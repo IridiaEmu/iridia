@@ -9,9 +9,9 @@
 #include <TargetConditionals.h>
 #include <spirv_msl.hpp>
 
-#include "Common/Config/Config.h"          // iCube FastMath: Config::Get
+#include "Common/Config/Config.h"          // Iridia FastMath: Config::Get
 #include "Common/MsgHandler.h"
-#include "Core/Config/GraphicsSettings.h"  // iCube FastMath: GFX_HACK_FAST_MATH
+#include "Core/Config/GraphicsSettings.h"  // Iridia FastMath: GFX_HACK_FAST_MATH
 
 #include "VideoCommon/Constants.h"
 #include "VideoCommon/DriverDetails.h"
@@ -160,8 +160,8 @@ static bool RenderSinglePixel(id<MTLDevice> dev, id<MTLFunction> vs, id<MTLFunct
   return [cmdbuf status] == MTLCommandBufferStatusCompleted;
 }
 
-// iCube FastMath: build MTLCompileOptions honoring GFX_HACK_FAST_MATH (default true).
-// Matches feature/icube-testflight, which set opt.fastMathEnabled on these detection
+// Iridia FastMath: build MTLCompileOptions honoring GFX_HACK_FAST_MATH (default true).
+// Matches feature/iridia-testflight, which set opt.fastMathEnabled on these detection
 // shaders. Apple deprecated fastMathEnabled in favor of mathMode (iOS 18 / macOS 15);
 // use mathMode where available, fall back to fastMathEnabled otherwise.
 static MRCOwned<MTLCompileOptions*> MakeFastMathCompileOptions()
@@ -585,9 +585,9 @@ Metal::Util::TranslateShaderToMSL(ShaderStage stage, std::string_view source,
   spirv_cross::CompilerMSL::Options options;
 #if TARGET_OS_OSX
   options.platform = spirv_cross::CompilerMSL::Options::macOS;
-  // iCube oracle knob: ICUBE_FORCE_IOS_MSL=1 makes the macOS build emit the iOS-flavoured MSL the
+  // Iridia oracle knob: IRIDIA_FORCE_IOS_MSL=1 makes the macOS build emit the iOS-flavoured MSL the
   // phone runs, so the iOS shader path can be checked on a Mac GPU.
-  if (const char* force = getenv("ICUBE_FORCE_IOS_MSL"); force && force[0] == '1')
+  if (const char* force = getenv("IRIDIA_FORCE_IOS_MSL"); force && force[0] == '1')
   {
     options.platform = spirv_cross::CompilerMSL::Options::iOS;
     options.ios_use_simdgroup_functions = Metal::g_features.subgroup_ops;

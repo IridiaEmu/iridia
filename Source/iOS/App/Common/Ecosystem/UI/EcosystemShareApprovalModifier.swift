@@ -60,7 +60,11 @@ extension View {
     /// same reasoning `.continuityLibraryPullPrompt()` documents there: a
     /// modifier scoped to one screen would miss it whenever the owner is
     /// elsewhere in the app.
-    func ecosystemShareApprovalPrompt() -> some View {
-        modifier(EcosystemShareApprovalModifier(center: .shared))
+    @ViewBuilder func ecosystemShareApprovalPrompt() -> some View {
+        if IridiaFeatures.networkSharing {
+            modifier(EcosystemShareApprovalModifier(center: .shared))
+        } else {
+            self
+        }
     }
 }

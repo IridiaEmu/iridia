@@ -1,6 +1,6 @@
-# Welcome to the iCube Wiki
+# Welcome to the Iridia Wiki
 
-iCube is a GameCube and Wii emulator for iOS and tvOS, forked from OatmealDome's
+Iridia is a GameCube and Wii emulator for iOS and tvOS, forked from OatmealDome's
 DolphiniOS, itself built on the Dolphin emulator.
 
 This wiki is bundled inside the app so it works even with no network connection —
@@ -29,4 +29,4 @@ to a topic. The most-asked-about ones:
 
 ## Getting help beyond this wiki
 
-If a page here doesn't answer your question, visit icube-emu.com/support.
+If a page here doesn't answer your question, visit iridiaemu.github.io/iridia/support.

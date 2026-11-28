@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The Logger.ini migration: which files count as the old shipped default (rewritten), which are
 /// the user's own (left alone), what the rewrite produces, and that a second pass changes nothing.

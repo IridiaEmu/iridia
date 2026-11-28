@@ -1,7 +1,7 @@
 # Handoff 2026-09-24 — controller system: finish P1, then P2
 
 Companion to `docs/audits/2026-09-24-controller-system-audit.md` (defect numbers below refer to its
-§3 table). Everything here was true at iCube develop `c0029c9284` / Provenance develop `e1abecbda2`.
+§3 table). Everything here was true at Iridia develop `c0029c9284` / Provenance develop `e1abecbda2`.
 
 ## State
 
@@ -28,7 +28,7 @@ The combined develop head compiled for iOS in a worktree; it was not re-gated on
 | `6361096f03` | One `BindTouchscreen()` in `EmulationCoordinator.mm`; profile reloaded only on rebinding / empty mapping; per-port path no longer loads the Bluetooth MotionPlus profile or vetoes itself |
 | `c2f36b3743` | `MotionDebugView` polls `TCDeviceMotion.shared.latestSample`; `triggerShake()`; dead `motion_enable_ir_cursor` / `DOLResetIRCursor` removed |
 
-All three compiled for iOS and tvOS (`iCube (NJB)`, Debug (Non-Jailbroken)); **none exercised on the
+All three compiled for iOS and tvOS (`Iridia (NJB)`, Debug (Non-Jailbroken)); **none exercised on the
 phone yet**, nor were `7ed159f6a5` / `2691df551c`. Phone checklist: Galaxy title cursor with the
 phone flat (drag/follow/gyro via the cursor menu), a Wii pad button press, `WiimoteNew.ini`
 `[Wiimote1] Device = iOS/4/Touchscreen`, then bind the touchscreen to Wii Remote 2 in the controller
@@ -82,11 +82,11 @@ The legacy stack (`ButtonMappingView.swift`, `ButtonMapping.storyboard`, ObjC `C
 - iPhone 16 Pro Max: coredevice `5BD0518D-E8D9-5115-919A-A7C12481E82D`, lockdown UDID
   `00008140-001C1C540A12801C`. Debug server: `iproxy 8726 8723 -u 00008140-001C1C540A12801C`,
   then `http://127.0.0.1:8726/api/...`. Restart iproxy after every relaunch. The release
-  `com.joemattiello.iCube` holds port 8723 when running; terminate it (`devicectl device process
-  terminate --pid`) before testing `com.joemattiello.iCube-debug`.
+  `com.joemattiello.Iridia` holds port 8723 when running; terminate it (`devicectl device process
+  terminate --pid`) before testing `com.joemattiello.Iridia-debug`.
 - Boot: `POST /api/debug/boot {"gameID":"RMGP01"}` (Super Mario Galaxy is in the DEV container;
   `GALE01` Melee too). Pull configs with `devicectl device copy from ... --domain-identifier
-  com.joemattiello.iCube-debug --source Documents/Config/WiimoteNew.ini`. Expected after a Wii
+  com.joemattiello.Iridia-debug --source Documents/Config/WiimoteNew.ini`. Expected after a Wii
   boot: `[Wiimote1] Device = iOS/4/Touchscreen`, `Source = 1`, `IMUIR/Enabled = False`.
 - Touch input cannot be injected over the API; the user tests the pads and the cursor-mode menu.
 
@@ -104,14 +104,14 @@ The legacy stack (`ButtonMappingView.swift`, `ButtonMapping.storyboard`, ObjC `C
 - Those feature branches carry duplicate copies of today's commits and five stale gitlink bumps;
   when they merge, take develop's gitlink.
 - `zsh` does not word-split `$VAR` — quote-expand lists with `${=VAR}` or spell the paths out.
-- tvOS gate: `xcodebuild build -workspace iCube.xcworkspace -scheme 'iCube (NJB)' -configuration
+- tvOS gate: `xcodebuild build -workspace Iridia.xcworkspace -scheme 'Iridia (NJB)' -configuration
   'Debug (Non-Jailbroken)' -destination generic/platform=tvOS CODE_SIGNING_ALLOWED=NO
   -derivedDataPath build-Xcode-tvos` (separate derived data so it cannot race the iOS build).
 
 ## Prompt for the remap (C7) follow-up session
 
 ```
-Continue the iCube remap UI (C7) work from docs/handoff-2026-09-24-controllers.md and
+Continue the Iridia remap UI (C7) work from docs/handoff-2026-09-24-controllers.md and
 docs/superpowers/plans/2026-09-25-remap-ui-implementation.md (dolphin-ios develop at c93c800edd or
 later; Provenance develop edf2324b80). RemapPlayerView, RemapModel (capture + nav state machines),
 WiimoteSlotOptions and the saveProfile bridge methods are compile-gated on iOS + tvOS with
@@ -127,8 +127,8 @@ capture ends; then the same screen on Apple TV with a pad (native focus only, Me
 armed). Tune RemapCaptureMachine.Config (threshold 0.35, rest 0.15, 3 polls, 300-poll timeout) and
 RemapControllerNav.Config (0.4 s / 0.08 s repeat, 0.6 / 0.3 stick hysteresis) against real drift
 and keep RemapModelTests green (runnable on macOS via a throwaway SwiftPM package: RemapModel.swift
-+ a one-line L() shim, target iCube / test target iCubeTests). Fix what turns up in small
-conventional commits, gate iOS + tvOS 'iCube (NJB)' Debug (Non-Jailbroken) before each, run
++ a one-line L() shim, target Iridia / test target IridiaTests). Fix what turns up in small
+conventional commits, gate iOS + tvOS 'Iridia (NJB)' Debug (Non-Jailbroken) before each, run
 `git checkout -- build/xcframework` before committing, push develop, bump the Provenance gitlink
 from its develop checkout. When D18's MenuScreen lands, RemapControllerNav is meant to be replaced by
 it (rename, not rewrite). Report device-verified vs compiled.
@@ -137,7 +137,7 @@ it (rename, not rewrite). Report device-verified vs compiled.
 ## Prompt for the next session
 
 ```
-Continue the iCube controller work from docs/handoff-2026-09-24-controllers.md and
+Continue the Iridia controller work from docs/handoff-2026-09-24-controllers.md and
 docs/audits/2026-09-24-controller-system-audit.md (dolphin-ios develop, P1 done in ac570cd5b3 / 6361096f03 / c2f36b3743).
 First get the P1 commits and 7ed159f6a5 / 2691df551c verified on the phone (checklist in the
 handoff), fixing whatever that turns up. Then start P2 with the single-sided IR writes in gyro

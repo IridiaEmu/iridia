@@ -12,7 +12,7 @@ import SwiftUI
 struct FocusButtonStyle: ButtonStyle {
   var isFocusedOverride: Bool? = nil
   @Environment(\.isFocused) private var isFocused
-  @Environment(\.icube) private var theme
+  @Environment(\.iridia) private var theme
 
   func makeBody(configuration: Configuration) -> some View {
     let focused = isFocusedOverride ?? isFocused

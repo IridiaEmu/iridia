@@ -4,7 +4,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsSharedComponentsTests: XCTestCase {
   func test_overrideBadgeTitle_namesWhoIsDrivingTheKey() {

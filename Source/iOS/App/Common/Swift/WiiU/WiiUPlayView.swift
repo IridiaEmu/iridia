@@ -46,6 +46,10 @@ struct WiiUMetalHost: UIViewRepresentable {
           WiiUSettings.applyToEngine()
           CemuBridge.setGamePadOnMainScreen(gamePad)
           if let message = CemuBridge.launch(game.title, layer: view.metalLayer, width: Int32(size.width), height: Int32(size.height)) {
+            if message == CemuBridge.discKeyMissingMessage() {
+              WiiUModel.shared.keyFailed(game)
+              return
+            }
             error = message
           } else {
             onLaunched()
@@ -122,9 +126,11 @@ struct WiiUPlayView: View {
   @State private var windowDrag = CGSize.zero
   @State private var showTip = false
   @State private var testControlsHidden = false
-  @Environment(\.scenePhase) private var scenePhase
+  /// From the app's own notifications: scenePhase reads "background" inside this full-screen cover.
+  @State private var appActive = UIApplication.shared.applicationState == .active
   @AppStorage("cafeShowSpeed") private var showSpeed = true
   @AppStorage("cafeTouchOpacity") private var touchOpacity = 0.55
+  @AppStorage(PadBackdrop.Console.wiiU.key) private var backdropRaw = PadBackdrop.Console.wiiU.defaultChoice.rawValue
   @AppStorage("cafeShowLayoutButton") private var showLayoutButton = true
   @AppStorage("cafeLayoutTipShown") private var tipShown = false
 
@@ -137,7 +143,11 @@ struct WiiUPlayView: View {
   }
 
   /// The game is held while the pause menu, the purchase screen or another app is in front.
-  private var shouldPause: Bool { showPause || freePlay.showUnlock || scenePhase != .active }
+  private var shouldPause: Bool { showPause || freePlay.showUnlock || !appActive }
+
+  private func applyPause() {
+    if CemuBridge.isRunning() { CemuBridge.setPaused(shouldPause) }
+  }
 
   var body: some View {
     GeometryReader { outer in
@@ -152,9 +162,16 @@ struct WiiUPlayView: View {
         Color.black
         pictures(layout, size: size)
         if showControls(layout) {
+          if portrait {
+            let shellTop = WiiUTouchControls.portraitShellTop(size: size, pictureBottom: layout.picturesBottom)
+            PadShellBackground(style: PadBackdrop.choice(raw: backdropRaw, for: .wiiU).style,
+                               rect: CGRect(x: 0, y: shellTop, width: size.width, height: max(0, size.height - shellTop)),
+                               controls: WiiUTouchControls.portraitWells(size: size, pictureBottom: layout.picturesBottom))
+          }
           WiiUTouchControls(input: input, portrait: portrait, pictureBottom: layout.picturesBottom,
                             compact: !portrait && layout.mainShows == .gamePad && screens.prefs.controlsStyle == .edges,
-                            menuRowY: layout.topBar.midY)
+                            menuRowY: layout.topBar.midY,
+                            lightBackground: portrait && PadBackdrop.choice(raw: backdropRaw, for: .wiiU) == .white)
             .opacity(touchOpacity)
             .frame(width: size.width, height: size.height)
         }
@@ -228,9 +245,11 @@ struct WiiUPlayView: View {
       freePlay.end()
     }
     .onChange(of: screens.prefs.motion) { _, _ in applyMotion() }
-    .onChange(of: shouldPause) { _, paused in
-      if CemuBridge.isRunning() { CemuBridge.setPaused(paused) }
-    }
+    .onChange(of: showPause) { _, _ in applyPause() }
+    .onChange(of: freePlay.showUnlock) { _, _ in applyPause() }
+    .onChange(of: appActive) { _, _ in applyPause() }
+    .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in appActive = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in appActive = false }
     .onReceive(tick) { _ in
       fps = CemuBridge.perf().fps
       // The game ended by itself (its own exit): back to the library.
@@ -245,7 +264,7 @@ struct WiiUPlayView: View {
         .claimsController()
     }
     .fullScreenCover(isPresented: $freePlay.showUnlock) {
-      WiiUUnlockView(context: .sessionEnded,
+      WiiUUnlockView(context: .timeUp(backIn: freePlay.backIn),
                      onUnlocked: { freePlay.unlocked() },
                      onDismiss: { freePlay.showUnlock = false; quit() })
         .interactiveDismissDisabled(true)
@@ -351,6 +370,16 @@ struct WiiUPlayView: View {
           .padding(.horizontal, 10)
           .frame(height: 28)
           .wiiUSurface(radius: 14)
+      }
+      if let left = freePlay.left {
+        Label(UnlockText.clock(left), systemImage: "hourglass")
+          .font(.system(size: 13, weight: .semibold, design: .rounded))
+          .monospacedDigit()
+          .foregroundStyle(WiiUTheme.ink)
+          .padding(.horizontal, 10)
+          .frame(height: 28)
+          .wiiUSurface(radius: 14)
+          .accessibilityLabel(UnlockText.clockLabel(left))
       }
       Spacer()
       Button { showPause = true } label: {
@@ -520,37 +549,69 @@ struct WiiUPauseSheet: View {
   }
 }
 
-/// Wii U free play: the same FreePlayTimer as GameCube with a 20-minute limit and a 1-minute warning. Counts only
-/// while the game runs and isn't paused. At the end the game is paused and muted and the purchase screen appears.
-/// Wording rule (Guideline 3.1.1): a free play session that repeats without limit, never a "trial".
+/// Wii U free play: counts play against the Wii U's 15 minutes, only while the game runs and isn't paused. When they
+/// run out the game is paused and muted and the purchase screen appears. Wording rule (Guideline 3.1.1): never a "trial".
 @MainActor
 final class WiiUFreePlaySession: ObservableObject {
-  static let limit: TimeInterval = 20 * 60
-
   @Published var showUnlock = false
   @Published private(set) var toast: String?
+  /// Time left while it counts, for the readout next to the speed.
+  @Published private(set) var left: TimeInterval?
 
-  private var timer = FreePlayTimer(limit: WiiUFreePlaySession.limit)
+  private let ledger: FreePlayLedger
   private var ticker: Timer?
   private var last = Date()
   private var toastHide: DispatchWorkItem?
+  private var starting = false
+  /// Left the game (or bought) before the check finished: don't start.
+  private var stopped = false
+
+  init(ledger: FreePlayLedger = IridiaUnlock.freePlay) {
+    self.ledger = ledger
+  }
 
   var isActive: Bool { ticker != nil || showUnlock }
 
+  var backIn: TimeInterval {
+    if case .locked(let backIn) = ledger.state(.wiiU) { return backIn }
+    return ledger.rules.lock
+  }
+
   func begin() {
-    guard !IridiaUnlock.isUnlocked, ticker == nil else { return }
-    timer = FreePlayTimer(limit: Self.limitOverride ?? Self.limit)
-    NSLog("[WiiU] free play: session started, %.0f s", timer.limit)
+    guard !IridiaUnlock.isUnlocked, ticker == nil, !starting else { return }
+    starting = true
+    stopped = false
+    Task { @MainActor in
+      let paid = await IridiaUnlock.confirmedUnlocked()
+      starting = false
+      guard !paid, ticker == nil, !stopped else { return }
+      startTicking()
+      await ledger.checkServerTime()
+    }
+  }
+
+  private func startTicking() {
     last = Date()
-    post(L("Free play: 20 minutes. Unlock the full version to play as long as you like."))
-    ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-      MainActor.assumeIsolated { self?.tick() }
+    switch ledger.state(.wiiU) {
+    case .available(let left):
+      NSLog("[WiiU] free play: %.0f s left", left)
+      self.left = left
+      post(UnlockText.started(left: left, on: .wiiU))
+      ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        MainActor.assumeIsolated { self?.tick() }
+      }
+    case .locked:
+      CemuBridge.setPaused(true)
+      showUnlock = true
     }
   }
 
   func end() {
+    stopped = true
+    if ticker != nil { ledger.save(.wiiU) }
     ticker?.invalidate()
     ticker = nil
+    left = nil
   }
 
   /// Bought from the purchase screen: stop counting and let the game continue.
@@ -564,13 +625,15 @@ final class WiiUFreePlaySession: ObservableObject {
     let elapsed = now.timeIntervalSince(last)
     last = now
     if IridiaUnlock.isUnlocked { unlocked(); return }   // bought elsewhere
-    let playing = CemuBridge.isRunning() && !CemuBridge.isPaused()
-    switch timer.tick(elapsed: elapsed, isPlaying: playing) {
+    guard CemuBridge.isRunning(), !CemuBridge.isPaused(), !CemuBridge.isLoadingAtBoot(), elapsed > 0 else { return }
+    let event = ledger.play(min(elapsed, 5), on: .wiiU)
+    if case .available(let left) = ledger.state(.wiiU) { self.left = left }
+    switch event {
     case .warning:
       NSLog("[WiiU] free play: 1 minute left")
-      post(L("1 minute left in this free play session"))
-    case .expired:
-      NSLog("[WiiU] free play: session over, purchase screen shown")
+      post(UnlockText.oneMinuteLeft(on: .wiiU))
+    case .ranOut:
+      NSLog("[WiiU] free play: time is up, purchase screen shown")
       end()
       CemuBridge.setPaused(true)
       showUnlock = true
@@ -585,16 +648,6 @@ final class WiiUFreePlaySession: ObservableObject {
     let hide = DispatchWorkItem { [weak self] in withAnimation { self?.toast = nil } }
     toastHide = hide
     DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: hide)
-  }
-
-  /// Test hook (non-App Store builds): `-iridiaSessionSeconds 30` shortens the session, as on GameCube.
-  private static var limitOverride: TimeInterval? {
-    #if APPSTORE
-    return nil
-    #else
-    let s = UserDefaults.standard.double(forKey: "iridiaSessionSeconds")
-    return s > 0 ? s : nil
-    #endif
   }
 }
 #endif

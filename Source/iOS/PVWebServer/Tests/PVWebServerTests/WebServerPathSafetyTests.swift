@@ -2,7 +2,7 @@ import XCTest
 @testable import PVWebServer
 
 final class WebServerPathSafetyTests: XCTestCase {
-    private let base = URL(fileURLWithPath: "/tmp/icube-roms", isDirectory: true)
+    private let base = URL(fileURLWithPath: "/tmp/iridia-roms", isDirectory: true)
 
     func testInsideSandboxIsOK() {
         guard case .ok(let url) = WebServerPathSafety.resolve("Wii/Game.rvz", within: base) else {
@@ -24,13 +24,13 @@ final class WebServerPathSafetyTests: XCTestCase {
     }
 
     func testSiblingPrefixNotAccepted() {
-        XCTAssertEqual(WebServerPathSafety.resolve("../icube-roms-evil/x", within: base), .lexicalEscape)
+        XCTAssertEqual(WebServerPathSafety.resolve("../iridia-roms-evil/x", within: base), .lexicalEscape)
     }
 
     func testSymlinkEscapeRejected() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("icube-pathtest-\(ProcessInfo.processInfo.globallyUniqueString)")
-        let outside = fm.temporaryDirectory.appendingPathComponent("icube-outside-\(ProcessInfo.processInfo.globallyUniqueString)")
+        let root = fm.temporaryDirectory.appendingPathComponent("iridia-pathtest-\(ProcessInfo.processInfo.globallyUniqueString)")
+        let outside = fm.temporaryDirectory.appendingPathComponent("iridia-outside-\(ProcessInfo.processInfo.globallyUniqueString)")
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         try fm.createDirectory(at: outside, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root); try? fm.removeItem(at: outside) }
@@ -44,7 +44,7 @@ final class WebServerPathSafetyTests: XCTestCase {
     func testTmpToPrivateTmpSymlinkIsNotAFalseReject() throws {
         // macOS/iOS: /tmp -> /private/tmp. Base and target resolve the same way.
         let fm = FileManager.default
-        let root = URL(fileURLWithPath: "/tmp").appendingPathComponent("icube-real-\(ProcessInfo.processInfo.globallyUniqueString)")
+        let root = URL(fileURLWithPath: "/tmp").appendingPathComponent("iridia-real-\(ProcessInfo.processInfo.globallyUniqueString)")
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
         guard case .ok = WebServerPathSafety.resolve("game.iso", within: root) else {

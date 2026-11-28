@@ -130,7 +130,7 @@ echo "[5] bundled files"
 before=$FAILS
 while IFS= read -r -d '' f; do
   fail "bundled JIT helper: ${f#$APP/}"
-done < <(find "$APP" -type f \( -iname 'icube.js' -o -iname '*jit*.py' -o -iname '*lldbinit*' -o -iname '*stikdebug*' -o -iname 'universal.js' \) -print0)
+done < <(find "$APP" -type f \( -iname 'iridia.js' -o -iname '*jit*.py' -o -iname '*lldbinit*' -o -iname '*stikdebug*' -o -iname 'universal.js' \) -print0)
 [[ $FAILS == "$before" ]] && pass "no broker scripts or LLDB hooks"
 
 echo

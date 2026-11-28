@@ -17,7 +17,7 @@ CachedFBOMtl::CachedFBOMtl(class MetalRenderer* metalRenderer, uint64 key) : Lat
 			continue;
 		}
 		auto colorAttachment = m_renderPassDescriptor->colorAttachments()->object(i);
-		colorAttachment->setTexture(textureView->GetRGBAView());
+		colorAttachment->setTexture(textureView->GetRenderTargetView());
 		colorAttachment->setLoadAction(MTL::LoadActionLoad);
 		colorAttachment->setStoreAction(MTL::StoreActionStore);
 
@@ -68,7 +68,7 @@ void CachedFBOMtl::IridiaRefreshTextures()
 	for (int i = 0; i < 8; ++i)
 	{
 		if (auto textureView = (LatteTextureViewMtl*)colorBuffer[i].texture)
-			m_renderPassDescriptor->colorAttachments()->object(i)->setTexture(textureView->GetRGBAView());
+			m_renderPassDescriptor->colorAttachments()->object(i)->setTexture(textureView->GetRenderTargetView());
 	}
 	if (auto textureView = static_cast<LatteTextureViewMtl*>(depthBuffer.texture))
 	{

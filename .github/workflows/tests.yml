@@ -1,6 +1,6 @@
 name: Unit Tests
 
-# Runs iCubeTests (213 unit tests) on an iOS simulator. Nothing in CI has ever
+# Runs IridiaTests (213 unit tests) on an iOS simulator. Nothing in CI has ever
 # executed them -- Source/iOS/App/Makefile's `test` target is the only place
 # they've run, and only ever by hand on a developer's machine.
 #
@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   test:
-    name: iCubeTests (iOS Simulator)
+    name: IridiaTests (iOS Simulator)
     # GitHub-hosted, matching build.yml -- see that file's comment on why this
     # repo has no self-hosted runners any more.
     runs-on: macos-26
@@ -105,7 +105,7 @@ jobs:
           set -euo pipefail
           tuist install
           tuist generate --no-open
-          ls -d iCube.xcworkspace iCube.xcodeproj
+          ls -d Iridia.xcworkspace Iridia.xcodeproj
 
       # ccache for the core compile. The app's "Build Dolphin Core" pre-script runs
       # BuildiOSXCFramework.py for SIMULATORARM64 on every `xcodebuild test`; its CMake configure
@@ -133,10 +133,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-icubetests-${{ github.ref_name }}-${{ github.run_id }}
+          key: ccache-iridiatests-${{ github.ref_name }}-${{ github.run_id }}
           restore-keys: |
-            ccache-icubetests-${{ github.ref_name }}-
-            ccache-icubetests-develop-
+            ccache-iridiatests-${{ github.ref_name }}-
+            ccache-iridiatests-develop-
 
       # Runner images vary which simulator runtimes they ship, so a hardcoded
       # "iPhone 17 Pro" is one image update away from breaking the job. Pick
@@ -192,7 +192,7 @@ jobs:
       # explains why -- it filters out Run Script phase output, which is
       # exactly where a pre-script failure like the ones above would surface).
       # `tee` keeps the raw log for the failure-artifact upload below.
-      - name: Run iCubeTests
+      - name: Run IridiaTests
         id: run_tests
         working-directory: Source/iOS/App
         # Step-level timeout so a wedged xcodebuild/simulator fails this step
@@ -202,8 +202,8 @@ jobs:
         timeout-minutes: 75
         env:
           DEST: ${{ steps.pick_sim.outputs.dest }}
-          RESULT_BUNDLE: ${{ runner.temp }}/iCubeTests.xcresult
-          LOG_FILE: ${{ runner.temp }}/iCubeTests.log
+          RESULT_BUNDLE: ${{ runner.temp }}/IridiaTests.xcresult
+          LOG_FILE: ${{ runner.temp }}/IridiaTests.log
         run: |
           set -o pipefail
           rm -rf "$RESULT_BUNDLE"
@@ -223,8 +223,8 @@ jobs:
       - name: Report test results
         if: always() && (steps.run_tests.outcome == 'success' || steps.run_tests.outcome == 'failure')
         env:
-          RESULT_BUNDLE: ${{ runner.temp }}/iCubeTests.xcresult
-          LOG_FILE: ${{ runner.temp }}/iCubeTests.log
+          RESULT_BUNDLE: ${{ runner.temp }}/IridiaTests.xcresult
+          LOG_FILE: ${{ runner.temp }}/IridiaTests.log
           MUST_RUN_SUITES: WiiPointerProfileTests
         run: |
           set -euo pipefail
@@ -301,9 +301,9 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: icube-tests-xcresult
+          name: iridia-tests-xcresult
           path: |
-            ${{ runner.temp }}/iCubeTests.xcresult
-            ${{ runner.temp }}/iCubeTests.log
+            ${{ runner.temp }}/IridiaTests.xcresult
+            ${{ runner.temp }}/IridiaTests.log
           retention-days: 7
           if-no-files-found: warn

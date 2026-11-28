@@ -142,11 +142,11 @@ private:
   void* m_memory_handle = nullptr;
   WindowsMemoryFunctions m_memory_functions;
 #elif defined(__APPLE__)
-  // iCube: proves a memory entry really mirrors the whole segment (see MemArenaDarwin.cpp).
+  // Iridia: proves a memory entry really mirrors the whole segment (see MemArenaDarwin.cpp).
   static bool EntryMirrorsSegment(mach_port_t entry, vm_address_t base, size_t size);
 
 public:
-  // iCube: how guest RAM views are produced on Darwin. Some iOS kernels (A12 iPad mini 5, iPadOS 26)
+  // Iridia: how guest RAM views are produced on Darwin. Some iOS kernels (A12 iPad mini 5, iPadOS 26)
   // hand back views of a Mach memory entry that alias each other, so MEM2 became a second view of
   // MEM1. Memory::Init verifies the real views after the whole setup and escalates:
   //   MachEntry -> Remap (vm_remap of one base region; the pre-2025 iOS approach, keeps fastmem)

@@ -6,7 +6,7 @@
 
 import CoreGraphics
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class WiiULayoutTests: XCTestCase {
   typealias Safe = (top: CGFloat, left: CGFloat, bottom: CGFloat, right: CGFloat)
@@ -163,6 +163,28 @@ final class WiiULayoutTests: XCTestCase {
     XCTAssertEqual(WiiUScreenPrefs.load("A", titleId: 1, defaults: d), p)
     XCTAssertEqual(WiiUScreenPrefs.load("B", titleId: 2, defaults: d).layout, .split)
     d.removePersistentDomain(forName: "WiiULayoutTests")
+  }
+
+  /// Landscape: a dropped window stays where it was dropped, kept on screen; portrait still uses the anchors.
+  func testLandscapeWindowGoesWhereDropped() {
+    let size = CGSize(width: 874, height: 402), safe: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 62, 21, 62)
+    var p = WiiUScreenPrefs(); p.layout = .pip
+    p.windowSpot = [0.4, 0.6]
+    let w = try! XCTUnwrap(WiiUScreenLayout.compute(prefs: p, size: size, safe: safe, isPad: false).second)
+    XCTAssertEqual(w.midX, size.width * 0.4, accuracy: 1)
+    XCTAssertEqual(w.midY, size.height * 0.6, accuracy: 1)
+    p.windowSpot = [0, 1]
+    let edge = try! XCTUnwrap(WiiUScreenLayout.compute(prefs: p, size: size, safe: safe, isPad: false).second)
+    XCTAssertGreaterThanOrEqual(edge.minX, 62)
+    XCTAssertLessThanOrEqual(edge.maxY, size.height)
+    let tall = CGSize(width: 402, height: 874)
+    p.windowSpot = [0.4, 0.6]; p.anchor = .topLeft
+    var q = p; q.windowSpot = nil
+    XCTAssertEqual(WiiUScreenLayout.compute(prefs: p, size: tall, safe: (62, 0, 34, 0), isPad: false).second,
+                   WiiUScreenLayout.compute(prefs: q, size: tall, safe: (62, 0, 34, 0), isPad: false).second)
+    // older saved settings without the new field still load
+    let old = #"{"mode":"pip","swap":false,"windowAnchor":"topLeft","windowScale":0.3,"windowHidden":false,"tvWindowInGamePad":false,"controls":"normal","motion":true}"#
+    XCTAssertEqual(try? JSONDecoder().decode(WiiUScreenPrefs.self, from: Data(old.utf8)).anchor, .topLeft)
   }
 
   // MARK: controller shortcut (hold Menu, press L or R)

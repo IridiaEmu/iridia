@@ -23,7 +23,7 @@ public actor MockLibraryProvider: ContinuityLibraryProviding {
 
     public init(
         entries: [ContinuityLibraryEntry] = [],
-        root: URL = URL(fileURLWithPath: "/tmp/icube-library-mock")
+        root: URL = URL(fileURLWithPath: "/tmp/iridia-library-mock")
     ) {
         self.entries = entries
         self.excluded = []

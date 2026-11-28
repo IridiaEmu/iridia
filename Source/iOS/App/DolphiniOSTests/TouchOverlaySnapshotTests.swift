@@ -6,13 +6,13 @@ import SwiftUI
 import UIKit
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Renders every pad kind's default layout on every `TouchOverlayPreviewDevice` in both
 /// orientations to PNGs, for eyeballing layout changes without a device. Not an assertion test:
 /// it is skipped unless an output directory is given, e.g.
 ///   make test DEST="platform=iOS Simulator,id=<udid>" \
-///     TEST_ARGS="-only-testing:iCubeTests/TouchOverlaySnapshotTests TEST_RUNNER_TOUCH_OVERLAY_SNAPSHOT_DIR=/tmp/shots"
+///     TEST_ARGS="-only-testing:IridiaTests/TouchOverlaySnapshotTests TEST_RUNNER_TOUCH_OVERLAY_SNAPSHOT_DIR=/tmp/shots"
 @MainActor
 final class TouchOverlaySnapshotTests: XCTestCase {
   private static let outputDirKey = "TOUCH_OVERLAY_SNAPSHOT_DIR"

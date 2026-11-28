@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// Writes a tar by hand so a test controls every header field, including the entry types and names a tar tool refuses to write.
 enum TestTarBuilder {

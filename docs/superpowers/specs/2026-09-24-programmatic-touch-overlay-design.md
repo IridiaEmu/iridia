@@ -4,7 +4,7 @@ Design doc for plan items **C8** and **C9** in `docs/superpowers/plans/2026-09-2
 
 ## 0. Source-tree correction — read before the file lists below
 
-The plan item names `iFly/iFly/Sources/UI/Views/Skins/` as the port source. That tree is the Delta-skin *file-format* runtime (JSON `representations`, `mappingSize`, bundled PDF/PNG assets, `DeltaSkinTraits` lookup). iCube has no skin files and gains no skin-import feature in this design — nothing in that format concept transfers. (Skin import was added afterwards; see [`2026-10-01-controller-skins.md`](../plans/2026-10-01-controller-skins.md).)
+The plan item names `iFly/iFly/Sources/UI/Views/Skins/` as the port source. That tree is the Delta-skin *file-format* runtime (JSON `representations`, `mappingSize`, bundled PDF/PNG assets, `DeltaSkinTraits` lookup). Iridia has no skin files and gains no skin-import feature in this design — nothing in that format concept transfers. (Skin import was added afterwards; see [`2026-10-01-controller-skins.md`](../plans/2026-10-01-controller-skins.md).)
 
 The feature we actually want — programmatic (no asset file), draggable, per-orientation, reset-able, normalized persistence — already exists one directory over, backing iFly's Dreamcast/arcade overlay: `iFly/iFly/Sources/UI/Views/Controller/`. That is the real port target:
 
@@ -45,7 +45,7 @@ Everything below assumes the `Controller/` tree as the port source.
 
 ### 2.1 Pad kinds and groups
 
-iCube needs more variants than iFly's two (`arcade`/`dreamcast`): `EmulationScreen+TouchAndMotion.swift`'s `makeWiiPadView()` already switches between three Wii view classes from live device state (`DOLWiimoteBridge.isClassicActive`/`isSideways`). Model as `TouchOverlayPadKind: gameCube, wiiRemote, wiiRemoteSideways, wiiClassic` (the last covers Wiimote + Classic Controller together, matching `TCClassicWiiPad`).
+Iridia needs more variants than iFly's two (`arcade`/`dreamcast`): `EmulationScreen+TouchAndMotion.swift`'s `makeWiiPadView()` already switches between three Wii view classes from live device state (`DOLWiimoteBridge.isClassicActive`/`isSideways`). Model as `TouchOverlayPadKind: gameCube, wiiRemote, wiiRemoteSideways, wiiClassic` (the last covers Wiimote + Classic Controller together, matching `TCClassicWiiPad`).
 
 One flat `TouchOverlayGroup` enum (mirrors `ControlGroup`), a superset across pad kinds; each pad kind instantiates only the subset it needs: GC — `gcDpad, gcMainStick, gcCStick, gcFaceButtons, gcTriggers, gcStartZ`; Wii — `wiiDpad, wiiAB, wiiOneTwo, wiiMinusPlusHome, wiiIRPad`; Nunchuk (when the extension is active) — `nunchukStick, nunchukCZ`; Classic (when active) — `classicDpad, classicLeftStick, classicRightStick, classicFaceButtons, classicTriggers, classicMinusPlusHome`.
 
@@ -57,7 +57,7 @@ Verbatim port of `box`, `clampCenter`, `resolve` (free placement, clamped on-scr
 
 ### 2.3 Persistence and "migration from nothing"
 
-iFly uses raw `UserDefaults` blobs keyed `"iFly.buttonLayout.<skin>.<orientation>"`. iCube already has a JSON file for this class of setting — `GameProfiles.swift`'s `<UserFolder>/Profiles/game_profiles.json`, which already carries `touchOpacity`/`wiimoteTouchIRMode`. Follow that convention:
+iFly uses raw `UserDefaults` blobs keyed `"iFly.buttonLayout.<skin>.<orientation>"`. Iridia already has a JSON file for this class of setting — `GameProfiles.swift`'s `<UserFolder>/Profiles/game_profiles.json`, which already carries `touchOpacity`/`wiimoteTouchIRMode`. Follow that convention:
 
 - New file `touch_overlay_layout.json` in the same `Profiles/` directory, global (not per-game) in v1: top-level key `"<TouchOverlayPadKind>.<portrait|landscape>"` → `{group: [x, y]}`, normalized 0-1 of the overlay's own bounds (survives device/orientation changes — re-read through the *current* geometry each time).
 - `TouchOverlayLayoutStore` (new `@MainActor final class ... ObservableObject`, `.shared`): `normalizedCenter(for:padKind:orientation:)`, `setNormalizedCenter(...)`, `reset(padKind:)`, published `revision: Int` — same shape as `ButtonLayoutStore`, backed by the JSON file instead of `UserDefaults`.
@@ -76,7 +76,7 @@ Not modeled separately in v1. `clampCenter` already re-clamps a stored normalize
 - Button/D-pad/stick dispatch goes through `MultiTouchView` (raw `touchesBegan/Moved/Ended/Cancelled`, multi-touch on) wrapped by `MultiTouchCluster<ID>`, which recomputes the **union** of hit-tested regions across all live touches every event and fires only the delta (newly pressed/released). That's what gives free multi-touch (hold D-pad + press a face button) and slide-between-buttons without SwiftUI `DragGesture`'s single-view binding problem — the same reason today's `TCJoystick`/`TCDirectionalPad` use `UIPanGestureRecognizer`/`UILongPressGestureRecognizer` and `TCWiiPad` needs `shouldRecognizeSimultaneouslyWith` overrides to avoid starving siblings. `MultiTouchCluster` replaces all of that with one mechanism per group.
 - 60 fps: synchronous `touchesBegan/Moved/Ended` (no gesture state-machine latency); `TCManagerInterface` writes are a cheap `std::map` write, read once per emulated frame. The perf trap already paid for once, in `DeltaSkinView+Touch.handleDPadInput`'s history: firing haptics/highlight/sound on *every* touch-move inside a held direction tanked FPS (each one re-ran a CoreImage blur/bloom pass). Port the fix, not the bug: feedback fires only on a state transition, never on every move sample inside an already-pressed region. `MultiTouchCluster`'s delta-only `onChange` enforces this at the API level.
 - D-pad diagonals/dead zones: port the angle/dead-zone bucketing from `DeltaSkinView+Touch.handleDPadInput` into the new D-pad's `hitTest` closure (check `VCODPad.swift` first for an already-`MultiTouchCluster`-native version to copy directly instead).
-- Haptics: `UIImpactFeedbackGenerator`, same as today's `TCButton.hapticGenerator`. iFly's `HapticsPrefs.scaled(...)` (global intensity setting) is a nice-to-have, not required for parity — check whether iCube already has an equivalent key before adding a second one.
+- Haptics: `UIImpactFeedbackGenerator`, same as today's `TCButton.hapticGenerator`. iFly's `HapticsPrefs.scaled(...)` (global intensity setting) is a nice-to-have, not required for parity — check whether Iridia already has an equivalent key before adding a second one.
 
 ## 4. Editing mode UX
 
@@ -204,4 +204,4 @@ Sonnet-suitable: the mechanical view ports and art. Needs a person: judging whet
 - **Per-game layout override**: deferred; storage extension point documented (§2.3) so it isn't a redesign later.
 - **"Classic" style fallback**: one more render path to maintain until the programmatic renderer earns a release cycle of device confidence — plan to retire it once established.
 - **Standalone testability**: confirm `TouchOverlayLayoutEngine`/`Store`/`Defaults` can build under `swift test` (Tier 0-2 style) rather than only an Xcode test scheme — affects how cheaply phase 1 runs in CI.
-- **Haptics intensity setting**: only port `HapticsPrefs`-style scaling if iCube lacks an equivalent key already; don't add a second one.
+- **Haptics intensity setting**: only port `HapticsPrefs`-style scaling if Iridia lacks an equivalent key already; don't add a second one.

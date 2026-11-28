@@ -138,7 +138,7 @@ private:
     // All non-GBA MixerFifo instances use FIXED_SAMPLE_RATE_DIVIDEND.
     u32 m_input_sample_rate_dividend;
     u32 m_input_sample_rate_divisor;
-    // iCube: true only for the DMA (primary game-audio) fifo. Underrun on the always-present DMA
+    // Iridia: true only for the DMA (primary game-audio) fifo. Underrun on the always-present DMA
     // path is a real starvation signal for the adaptive clock loop; the streaming/wiimote/gba
     // fifos are routinely empty (no music / no peripheral) so counting them would false-positive.
     bool m_is_primary = false;

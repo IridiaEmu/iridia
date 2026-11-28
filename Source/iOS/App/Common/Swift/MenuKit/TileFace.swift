@@ -17,7 +17,7 @@ struct TileFace: View {
   var isCompact: Bool = false
   /// tvOS primary-row tile: a larger glyph.
   var isProminent: Bool = false
-  @Environment(\.icube) private var theme
+  @Environment(\.iridia) private var theme
 
   #if os(tvOS)
   private static let regularPadding: CGFloat = 14
@@ -94,21 +94,21 @@ struct TileFace: View {
 
   #if os(tvOS)
   /// tvOS face (design spec §3, laid out like iFly's pause tiles): a centred glyph over an uppercase `nav` title,
-  /// with the value as a `tag` underneath. `ICubeTileButtonStyle` draws the surface, hairline and focus.
+  /// with the value as a `tag` underneath. `IridiaTileButtonStyle` draws the surface, hairline and focus.
   private var tvContent: some View {
     // Monochrome glyphs (iFly): colour is kept for destructive tiles and for focus.
-    let tone = isDestructive ? ICubeDesign.color(.destructive) : ICubeDesign.color(.textPrimary)
+    let tone = isDestructive ? IridiaDesign.color(.destructive) : IridiaDesign.color(.textPrimary)
     let hasValue = !(badge ?? "").isEmpty
-    return VStack(spacing: ICubeDesign.Spacing.s.rawValue) {
+    return VStack(spacing: IridiaDesign.Spacing.s.rawValue) {
       if let icon {
         Image(systemName: icon)
-          .font(ICubeDesign.symbolFont(isProminent ? .tilePrimary : .tile))
+          .font(IridiaDesign.symbolFont(isProminent ? .tilePrimary : .tile))
           .foregroundStyle(tone)
       }
       // The value rides inline in accent, "SPEED: OFF" style.
       (Text(title).foregroundStyle(tone)
-        + Text(hasValue ? ": \(badge ?? "")" : "").foregroundStyle(ICubeDesign.color(.accent)))
-        .icubeText(.nav)
+        + Text(hasValue ? ": \(badge ?? "")" : "").foregroundStyle(IridiaDesign.color(.accent)))
+        .iridiaText(.nav)
         // One word never wraps mid-word ("CONTROLLER/S"): it shrinks to fit on one line instead.
         .lineLimit(title.contains(" ") || hasValue ? 2 : 1)
         .truncationMode(.middle)

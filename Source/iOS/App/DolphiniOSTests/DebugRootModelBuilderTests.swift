@@ -1,12 +1,12 @@
 // Copyright 2026 DolphiniOS Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// gc-emu: these tests cover iCube's JIT/StikDebug debug screen, which App Store builds compile out.
+// gc-emu: these tests cover Iridia's JIT/StikDebug debug screen, which App Store builds compile out.
 #if !GCEMU_NO_JIT
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class DebugRootModelBuilderTests: XCTestCase {
   private var changes: [DebugRootChange] = []
@@ -33,7 +33,7 @@ final class DebugRootModelBuilderTests: XCTestCase {
   private var populated: DebugRootState {
     state {
       $0.benchToken = "abc123"
-      $0.hydrated = DebugHydratedState(userFolder: "/var/mobile/iCube", fastmemAvailable: true, jitAcquired: false, jitError: "denied",
+      $0.hydrated = DebugHydratedState(userFolder: "/var/mobile/Iridia", fastmemAvailable: true, jitAcquired: false, jitError: "denied",
                                        debuggerAttached: false, txmAuthorized: false, txmHandshakeBlocked: true, deviceHasTxm: true,
                                        jitSupported: true, stikDebugInstalled: true, approvedClients: ["10.0.0.2", "10.0.0.3"])
     }
@@ -226,7 +226,7 @@ final class DebugRootModelBuilderTests: XCTestCase {
 
   func test_userFolderAndJitError_carryTheirValueInTheDescription() {
     let m = model(populated)
-    XCTAssertTrue(m.item(id: "user-folder")?.description?.contains("/var/mobile/iCube") == true)
+    XCTAssertTrue(m.item(id: "user-folder")?.description?.contains("/var/mobile/Iridia") == true)
     XCTAssertNil(m.item(id: "user-folder")?.badge)
     XCTAssertTrue(m.item(id: "jit-error")?.description?.hasSuffix("denied") == true)
     XCTAssertTrue(model().item(id: "jit-error")?.description?.hasSuffix("(none)") == true)
@@ -327,8 +327,8 @@ final class DebugRootModelBuilderTests: XCTestCase {
   func test_defaultsKeys_areTheOnesTheOldViewWrote() {
     XCTAssertEqual(DebugDefaultsKey.instantReplay, "replaykit_instant_replay_enabled")
     XCTAssertEqual(DebugDefaultsKey.launchTimes, "launch_times")
-    XCTAssertEqual(DebugDefaultsKey.benchEnabled, "ICubeBenchServerEnabled")
-    XCTAssertEqual(DebugDefaultsKey.benchToken, "ICubeBenchServerToken")
+    XCTAssertEqual(DebugDefaultsKey.benchEnabled, "IridiaBenchServerEnabled")
+    XCTAssertEqual(DebugDefaultsKey.benchToken, "IridiaBenchServerToken")
     XCTAssertEqual(DebugDefaultsKey.loggingEnabled, "logger_console_enabled")
     XCTAssertEqual(DebugDefaultsKey.loggingVerbosity, "logger_console_verbosity")
     XCTAssertEqual(DebugDefaultsKey.inputDebug, "input_debug")

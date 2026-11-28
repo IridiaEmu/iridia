@@ -6,10 +6,10 @@
 #include "VideoBackends/Metal/MTLObjectCache.h"
 #include "VideoBackends/Metal/MTLStateTracker.h"
 
-#include "Core/Core.h"  // iCube bbox latch: Core::WantsDeterminism()
+#include "Core/Core.h"  // Iridia bbox latch: Core::WantsDeterminism()
 
 #include "VideoCommon/StallMetrics.h"
-#include "VideoCommon/VideoConfig.h"  // iCube bbox latch: g_ActiveConfig.iBBoxSyncMode
+#include "VideoCommon/VideoConfig.h"  // Iridia bbox latch: g_ActiveConfig.iBBoxSyncMode
 
 static constexpr size_t BUFFER_SIZE = sizeof(BBoxType) * NUM_BBOX_VALUES;
 
@@ -43,7 +43,7 @@ std::vector<BBoxType> Metal::BoundingBox::Read(u32 index, u32 length, bool force
     g_state_tracker->FlushEncoders();
     g_state_tracker->NotifyOfCPUGPUSync();
 
-    // iCube bbox latch: GFX_BBOX_SYNC_MODE supersedes the old bAsyncPresent branch here.
+    // Iridia bbox latch: GFX_BBOX_SYNC_MODE supersedes the old bAsyncPresent branch here.
     //   Latched (0, default): serve a complete, GPU-quiesced 1-frame-stale snapshot from the ring,
     //                         no CPU stall, no torn read.
     //   ForceSync (1):        block on GPU completion and read the live buffer (exact same-frame).
@@ -62,7 +62,7 @@ std::vector<BBoxType> Metal::BoundingBox::Read(u32 index, u32 length, bool force
 
     // ForceSync, save-state, determinism, or cold-start fallthrough: block for exact values.
     {
-      ICUBE_SCOPED_STALL(StallMetrics::Site::BBoxFlushWait, "bbox.flush.wait");
+      IRIDIA_SCOPED_STALL(StallMetrics::Site::BBoxFlushWait, "bbox.flush.wait");
       g_state_tracker->WaitForFlushedEncoders();
     }
     return std::vector<BBoxType>(m_cpu_buffer_ptr + index, m_cpu_buffer_ptr + index + length);

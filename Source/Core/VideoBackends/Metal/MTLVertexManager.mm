@@ -110,7 +110,7 @@ void Metal::VertexManager::UploadUniforms()
   pixel_shader_manager.dirty = false;
 }
 
-// iCube (jitless) GPU-compute vertex decode.
+// Iridia (jitless) GPU-compute vertex decode.
 //
 // Handles the simplest fully-direct format (position Direct/Float/XYZ, nothing else) which
 // VertexLoaderBase::GetComputeDecodeInfo() validates. For that case the native vertex is just a

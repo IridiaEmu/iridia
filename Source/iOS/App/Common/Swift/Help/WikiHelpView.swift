@@ -8,7 +8,7 @@ import PVHelp
 /// `SUMMARY.md` (see `WikiContentProvider.loadNavigationTree()`), so this view never needs to
 /// change when pages are added or reorganized — only the content source does.
 ///
-/// This is iCube's real Help surface on both iOS and tvOS (replacing the tvOS
+/// This is Iridia's real Help surface on both iOS and tvOS (replacing the tvOS
 /// `HelpPlaceholderView` TODO stub and the iOS "open a website" button). It is intentionally
 /// separate from the per-setting `HelpButton`/`HelpSheetButton` tooltip mechanism elsewhere in
 /// `SettingsRootView.swift`: that one shows a short inline explanation for a single control

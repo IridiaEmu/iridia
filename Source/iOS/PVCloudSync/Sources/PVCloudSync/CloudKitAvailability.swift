@@ -29,11 +29,11 @@ import CloudKit
 ///
 /// Hence: a hard simulator gate, plus a provisioning-profile probe on device.
 ///
-/// ## iCube's extra gate, which iFly does not have and needs
+/// ## Iridia's extra gate, which iFly does not have and needs
 ///
 /// iFly treats "no `embedded.mobileprovision`" as entitled, on the reasoning that
 /// App Store validation already enforced the entitlement. **That reasoning does
-/// not hold for iCube today**, because iCube's container is not provisioned and
+/// not hold for Iridia today**, because Iridia's container is not provisioned and
 /// none of the entitlements files request it — so an App Store / TestFlight
 /// build would take that branch, call `CKContainer.init`, and trap. Everything
 /// here is therefore gated behind `containerIsProvisioned`, which is the single

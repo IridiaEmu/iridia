@@ -62,7 +62,7 @@ public:
   virtual ~VertexLoaderBase() {}
   virtual int RunVertices(const u8* src, u8* dst, int count) = 0;
 
-  // iCube (jitless) GPU-compute vertex decode support.
+  // Iridia (jitless) GPU-compute vertex decode support.
   // Describes whether this loader's vertex format is one the Metal compute kernel can reproduce
   // byte-for-byte. Conservative on purpose: only the simplest fully-direct configuration is
   // currently accepted, everything else falls back to the CPU loader. A descriptor with

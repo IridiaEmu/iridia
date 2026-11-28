@@ -8,7 +8,7 @@
 
 **Architecture:** Each migrated leaf becomes a plain `State` snapshot, a `Change` enum, a pure `ModelBuilder.make(state:apply:)`, and a thin host view that syncs the snapshot from Config and applies changes to Config. Rows are built with the shared `SettingsRow` factory. The root becomes a `SettingsRootModelBuilder` whose rows point at leaf views; `SettingsRootView` picks a sidebar shell (tvOS, iPad at regular width) or a grouped list (iPhone). Unmigrated leaves stay reachable: the root rows are `.action` rows that select/push the leaf's own view.
 
-**Tech Stack:** Swift 5, SwiftUI, XCTest (`iCubeTests`), Tuist.
+**Tech Stack:** Swift 5, SwiftUI, XCTest (`IridiaTests`), Tuist.
 
 **Spec:** `docs/superpowers/specs/2026-10-07-unified-menu-ux-design.md` §4.1 (`ValueStepper`), §6, §8, §9, §10 item 3. Depends on PR 2 (`.cycle`, `description`, `longPress`, `FocusButtonStyle`, the long-press picker in `MenuScreen`).
 
@@ -32,12 +32,12 @@
 - Strings go through `L("...")`.
 - Pause/resume only through `PauseArbiter`.
 - Commits: conventional, subject < 72 chars, **no trailers and no LLM attribution lines of any kind** (owner rule; it overrides any harness default).
-- Build commands, run from `Source/iOS/App` (the scheme is multi-platform; there is no `iCube-tvOS` scheme):
+- Build commands, run from `Source/iOS/App` (the scheme is multi-platform; there is no `Iridia-tvOS` scheme):
   ```bash
-  xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
-  xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
+  xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
+  xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
   ```
-- New test files need `cd Source/iOS/App && tuist generate --no-open`. Tests: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/<Class>"`.
+- New test files need `cd Source/iOS/App && tuist generate --no-open`. Tests: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/<Class>"`.
 - Worktree is on branch `feat/settings-engine`, stacked on `feat/menukit-pause-overlay` (PR 2). DO NOT git reset / rebase / push / touch develop.
 - Paths are relative to `Source/iOS/App/` unless they start with `docs/`. `UI/Settings/SwiftUI/` means `Common/UI/Settings/SwiftUI/`.
 
@@ -131,7 +131,7 @@ Create `ValueStepperTests` (the logic is `MenuStepper.stepped`; there is no view
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class ValueStepperTests: XCTestCase {
   private func stepper(range: ClosedRange<Double>, step: Double) -> MenuStepper {
@@ -400,12 +400,12 @@ struct ValueStepper: View {
 
 `TVIntStepper`/`TVFloatStepper` stay: six call sites remain in `ConfigWiiView`, `ConfigAudioView` and `ConfigAdvancedView`. Tasks 4 and 6 stop using them; deleting them is not part of this PR.
 
-- [ ] **Step 5: Run to verify pass** (`MenuModelTests`, `ValueStepperTests`, `MenuFocusRouterTests`, then the whole `iCubeTests` target), then build both platforms (commands in the section below).
+- [ ] **Step 5: Run to verify pass** (`MenuModelTests`, `ValueStepperTests`, `MenuFocusRouterTests`, then the whole `IridiaTests` target), then build both platforms (commands in the section below).
 
 Build, from `Source/iOS/App`:
 ```bash
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
 ```
 
 - [ ] **Step 6: Commit** (subject only, no trailers, no attribution)
@@ -448,7 +448,7 @@ Rulings that apply here (restated): **P1** `settingsCaption`/`settingsNavCaption
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsSharedComponentsTests: XCTestCase {
   func test_overrideBadgeTitle_namesWhoIsDrivingTheKey() {
@@ -544,8 +544,8 @@ Before writing, grep the notification constants: `EmulationState.didEndName` is 
 
 ```bash
 cd Source/iOS/App
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
 ```
 `SettingsLeafScreen` is unused until Task 3; the tests and build prove the moves.
 
@@ -604,7 +604,7 @@ Rulings that apply here (restated; you will not see the rest of the plan): **P8*
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsRowFactoryTests: XCTestCase {
   func test_toggle_setReachesTheCallback_andDescriptionIsKept() {
@@ -672,7 +672,7 @@ final class SettingsRowFactoryTests: XCTestCase {
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class GraphicsHacksModelBuilderTests: XCTestCase {
   private var changes: [GraphicsHacksChange] = []
@@ -900,7 +900,7 @@ enum GraphicsHacksModelBuilder {
                   : L("The current graphics backend does not support bounding box emulation on this device."),
              enabled: bbox, set: { apply(.bboxEnabled($0)) }),
       SettingsRow.cycle("bbox-sync", L("Bounding Box Sync"), [(L("Latched"), 0), (L("Force Sync"), 1)], state.bboxSyncMode,
-            L("How iCube delivers bounding-box values. Latched serves a 1-frame-stale snapshot with no CPU stall (faster). Force Sync blocks for exact same-frame values — try it if a game's bbox-driven effects (some 2D/UI culling) look wrong."),
+            L("How Iridia delivers bounding-box values. Latched serves a 1-frame-stale snapshot with no CPU stall (faster). Force Sync blocks for exact same-frame values — try it if a game's bbox-driven effects (some 2D/UI culling) look wrong."),
             enabled: state.bboxEnabled && bbox, set: { apply(.bboxSyncMode($0)) }),
       SettingsRow.toggle("efb-access", L("Enable EFB Access"), state.efbAccess,
              L("Lets the CPU read back the framebuffer. Required by some effects but costly; many games run fine and faster with it off."), set: { apply(.efbAccess($0)) }),
@@ -1033,8 +1033,8 @@ Copy `struct MetalTriStatePicker` (grep for it in the old `GraphicsHacksView.swi
 
 ```bash
 cd Source/iOS/App
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
 ```
 
 - [ ] **Step 8: Commit** (no trailers, no attribution)
@@ -1120,8 +1120,8 @@ The host body is `SettingsLeafScreen(model: GraphicsEnhancementsModelBuilder.mak
 
 ```bash
 cd Source/iOS/App
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
 ```
 - [ ] **Step 4: Commit** (no trailers, no attribution)
 
@@ -1190,8 +1190,8 @@ The five iOS-only rows are `frame-cap` plus the four Recording rows; the Recordi
 
 ```bash
 cd Source/iOS/App
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
 ```
 - [ ] **Step 4: Commit** (no trailers, no attribution)
 
@@ -1222,7 +1222,7 @@ var showCIROpts: Bool { effectiveEngine == .cachedInterpreter }
 var showIROpts: Bool { effectiveEngine == .cachedInterpreterIR }
 var showEngineOpts: Bool { showCIROpts || showIROpts }
 ```
-UserDefaults keys in one `enum PerformanceTuningDefaultsKey` (`adaptiveClock = "adaptive_clock_enable"`, `vertexLoaderMode = "icube_vertex_loader_mode"`, `cirProfile = "icube.cirProfile"`); `PerformanceABView` may keep its own copies. **Vertex loader default (P13e):** `@AppStorage` supplied a default of 1; raw `UserDefaults.integer(forKey:)` on an unset key returns 0 = Software, and `DefaultPreferences.plist` has no entry. So `sync()` reads `UserDefaults.standard.object(forKey: key) == nil ? 1 : integer(forKey: key)`, and the state default is 1.
+UserDefaults keys in one `enum PerformanceTuningDefaultsKey` (`adaptiveClock = "adaptive_clock_enable"`, `vertexLoaderMode = "iridia_vertex_loader_mode"`, `cirProfile = "iridia.cirProfile"`); `PerformanceABView` may keep its own copies. **Vertex loader default (P13e):** `@AppStorage` supplied a default of 1; raw `UserDefaults.integer(forKey:)` on an unset key returns 0 = Software, and `DefaultPreferences.plist` has no entry. So `sync()` reads `UserDefaults.standard.object(forKey: key) == nil ? 1 : integer(forKey: key)`, and the state default is 1.
 
 **Change**: do not write ~45 hand-named cases. Use `PerformanceTuningFlag` (one case per `Bool` setting, named like the old `@State` var: `mmu`, `pauseOnPanic`, `writeBackCache`, `disableICache`, `lowDCBZ`, `cachedInterpreterPrefetch`, `neonTextureDecode`, `relaxedIdleDetection`, `fastForwardCtrIdle`, `syncOnSkipIdle`, `adaptiveClock`, `cpuClockEnabled`, `vbiEnabled`, `cirProfile`, and every `cir*` / `cirIr*` flag and its `*Validate` twin) with `var keyPath: WritableKeyPath<PerformanceTuningState, Bool>`; and
 ```swift
@@ -1272,8 +1272,8 @@ enum PerformanceTuningChange: Equatable {
 
 ```bash
 cd Source/iOS/App
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
 ```
 - [ ] **Step 4: Commit** (no trailers, no attribution)
 
@@ -1341,7 +1341,7 @@ Rulings that apply here (restated; you will not see the rest of the plan):
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsRootModelBuilderTests: XCTestCase {
   func test_sections_inSpecOrder() {
@@ -1391,7 +1391,7 @@ final class SettingsRootModelBuilderTests: XCTestCase {
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsSearchIndexTests: XCTestCase {
   private let sections = SettingsRootModelBuilder.sections(isIOS: true, achievements: true)
@@ -1532,7 +1532,7 @@ enum SettingsRootModelBuilder {
       ]),
       SettingsRootSection(id: "performance", header: L("Performance"), entries: [
         SettingsLeafEntry(id: "performance-tuning", title: L("Performance Tuning"), icon: "gauge.with.dots.needle.67percent",
-                          description: L("CPU engine, optimisations, clock overrides. The CPU is the bottleneck on iCube."),
+                          description: L("CPU engine, optimisations, clock overrides. The CPU is the bottleneck on Iridia."),
                           hostsMenuScreen: true,
                           // showValidation: true so the correctness-validation rows are searchable.
                           makeModel: { PerformanceTuningModelBuilder.make(state: PerformanceTuningState(), showValidation: true, apply: { _ in }) }) { PerformanceTuningView() },
@@ -1905,12 +1905,12 @@ Notes: `GraphicsAdvancedView`, `ShaderSettingsView`, `DebugRootView` and the res
 - `TVLibraryView.swift`, tvOS: `.fullScreenCover(isPresented: $showSettings) { SettingsRootView().interactiveDismissDisabled(true) }` (the shell dismisses on Menu at the sidebar; the old tvOS "Close" toolbar button is gone).
 - `EmulationScreen.swift`, tvOS: `SettingsRootView().pauseClaim("settings").interactiveDismissDisabled(true)`, with the `.onExitCommand { showSettings = false }` and the stale comment about `TVSettingsPage` removed.
 
-- [ ] **Step 7: Build both platforms, run the new test classes, then the whole `iCubeTests` target.**
+- [ ] **Step 7: Build both platforms, run the new test classes, then the whole `IridiaTests` target.**
 
 ```bash
 cd Source/iOS/App
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos
 ```
 A clean tvOS build proves nothing about focus; the Task 8 device gates do.
 

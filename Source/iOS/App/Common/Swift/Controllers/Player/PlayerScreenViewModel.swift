@@ -367,7 +367,8 @@ final class PlayerScreenViewModel {
           save: { [weak self] in self?.saveExpression($0, for: row) ?? false }))
       },
       advancedMotionDestination: { AnyView(EnhancedMotionControlsView()) },
-      stickFeelDestination: { AnyView(AnalogStickSettingsView()) })
+      stickFeelDestination: { AnyView(AnalogStickSettingsView()) },
+      triggerReadout: { [port = slot.port] in AnyView(TriggerReadoutView(port: port)) })
   }
 
   /// A setting that is not part of the port's mapping (pointer, motion): write, then re-read.
@@ -432,7 +433,7 @@ final class PlayerScreenViewModel {
   /// Asks before loading the device's default profile over this port's mapping.
   func requestReset() {
     let qualifier = state.player.deviceQualifier
-    guard !qualifier.isEmpty, let name = io.defaultProfileName(forQualifier: qualifier) else { return }
+    guard !qualifier.isEmpty, let name = io.defaultProfileName(forQualifier: qualifier, system: slot.system) else { return }
     prompt = .confirmReset(profile: name)
   }
 
@@ -616,7 +617,7 @@ final class PlayerScreenViewModel {
   /// be read (no bundled DSU profile ships yet).
   func defaultExpression(for row: RemapControlRow) -> String? {
     let qualifier = state.player.deviceQualifier
-    guard !qualifier.isEmpty, let profile = io.defaultProfileName(forQualifier: qualifier) else { return nil }
+    guard !qualifier.isEmpty, let profile = io.defaultProfileName(forQualifier: qualifier, system: slot.system) else { return nil }
     return io.expression(inProfile: profile, for: row, port: slot.port)
   }
 

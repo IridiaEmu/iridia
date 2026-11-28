@@ -319,7 +319,7 @@ struct MenuScreen: View {
         isProminent: prominent)
     }
     #if os(tvOS)
-    .buttonStyle(ICubeTileButtonStyle(isFocusedOverride: focused, minHeight: prominent ? Self.tvPrimaryTileHeight : Self.tvTileHeight))
+    .buttonStyle(IridiaTileButtonStyle(isFocusedOverride: focused, minHeight: prominent ? Self.tvPrimaryTileHeight : Self.tvTileHeight))
     #else
     .buttonStyle(FocusButtonStyle(isFocusedOverride: focused))
     #endif
@@ -354,43 +354,43 @@ struct MenuScreen: View {
     title: String, subtitle: String?, icon: String?, tint: Color?, badge: String?,
     value: String?, description: String?, showsChevron: Bool
   ) -> some View {
-    HStack(spacing: ICubeDesign.Spacing.s.rawValue) {
+    HStack(spacing: IridiaDesign.Spacing.s.rawValue) {
       if let icon {
         Image(systemName: icon)
-          .font(ICubeDesign.symbolFont(.shelf))
-          .foregroundStyle(tint ?? ICubeDesign.color(.accent))
-          .frame(width: ICubeDesign.Spacing.xl.rawValue)
+          .font(IridiaDesign.symbolFont(.shelf))
+          .foregroundStyle(tint ?? IridiaDesign.color(.accent))
+          .frame(width: IridiaDesign.Spacing.xl.rawValue)
       }
-      VStack(alignment: .leading, spacing: ICubeDesign.Spacing.xxs.rawValue) {
+      VStack(alignment: .leading, spacing: IridiaDesign.Spacing.xxs.rawValue) {
         Text(title)
-          .icubeText(.nav)
-          .foregroundStyle(ICubeDesign.color(.textPrimary))
+          .iridiaText(.nav)
+          .foregroundStyle(IridiaDesign.color(.textPrimary))
         if let subtitle {
           Text(subtitle)
-            .icubeText(.detail)
-            .foregroundStyle(ICubeDesign.color(.textSecondary))
+            .iridiaText(.detail)
+            .foregroundStyle(IridiaDesign.color(.textSecondary))
         }
         if let description {
           Text(description)
-            .icubeText(.detail)
-            .foregroundStyle(ICubeDesign.color(.textSecondary))
+            .iridiaText(.detail)
+            .foregroundStyle(IridiaDesign.color(.textSecondary))
             .lineLimit(2)
         }
       }
       Spacer(minLength: 0)
       if let value {
         Text(value)
-          .icubeText(.detail)
-          .foregroundStyle(ICubeDesign.color(.textSecondary))
+          .iridiaText(.detail)
+          .foregroundStyle(IridiaDesign.color(.textSecondary))
       }
       if let badge {
         Text(badge)
-          .icubeText(.tag)
-          .foregroundStyle(ICubeDesign.color(.textSecondary))
+          .iridiaText(.tag)
+          .foregroundStyle(IridiaDesign.color(.textSecondary))
       }
       if showsChevron {
         Image(systemName: "chevron.right")
-          .foregroundStyle(ICubeDesign.color(.textTertiary))
+          .foregroundStyle(IridiaDesign.color(.textTertiary))
       }
     }
   }
@@ -740,10 +740,10 @@ struct MenuScreen: View {
 
   private var tvTilesBody: some View {
     let columns = style.columns
-    return VStack(spacing: ICubeDesign.Spacing.l.rawValue) {
+    return VStack(spacing: IridiaDesign.Spacing.l.rawValue) {
       ScrollViewReader { proxy in
         ScrollView {
-          VStack(alignment: .leading, spacing: ICubeDesign.Spacing.m.rawValue) {
+          VStack(alignment: .leading, spacing: IridiaDesign.Spacing.m.rawValue) {
             ForEach(model.sections) { section in
               let items = section.items.filter { $0.id != "exit" }
               if !items.isEmpty {
@@ -751,7 +751,7 @@ struct MenuScreen: View {
                   tvTileSectionHeader(header)
                 }
                 ForEach(Array(items.chunked(into: columns).enumerated()), id: \.offset) { _, row in
-                  HStack(spacing: ICubeDesign.Spacing.l.rawValue) {
+                  HStack(spacing: IridiaDesign.Spacing.l.rawValue) {
                     ForEach(row) { item in
                       tvTile(item, prominent: section.header == nil)
                     }
@@ -763,7 +763,7 @@ struct MenuScreen: View {
               }
             }
           }
-          .padding(ICubeDesign.Spacing.l.rawValue)
+          .padding(IridiaDesign.Spacing.l.rawValue)
         }
         .frame(maxHeight: .infinity)
         .onAppear {
@@ -777,11 +777,11 @@ struct MenuScreen: View {
       }
       if let exit = tvPinnedExit {
         tvTile(exit, prominent: true)
-          .padding(.horizontal, ICubeDesign.Spacing.l.rawValue)
+          .padding(.horizontal, IridiaDesign.Spacing.l.rawValue)
       }
       InfoShelf(text: tvFocusedItem?.description, value: tvFocusedItem?.currentValueTitle,
                 title: tvFocusedItem?.title, icon: tvFocusedItem?.icon)
-        .padding(.horizontal, ICubeDesign.Spacing.l.rawValue)
+        .padding(.horizontal, IridiaDesign.Spacing.l.rawValue)
     }
     .frame(maxHeight: .infinity)
     .focusSection()
@@ -789,15 +789,15 @@ struct MenuScreen: View {
 
   /// Spec §3 section header at pause scale: accent bar plus an uppercase `nav` label.
   private func tvTileSectionHeader(_ header: String) -> some View {
-    HStack(spacing: ICubeDesign.Spacing.xs.rawValue) {
+    HStack(spacing: IridiaDesign.Spacing.xs.rawValue) {
       Capsule()
-        .fill(ICubeDesign.color(.accent))
+        .fill(IridiaDesign.color(.accent))
         .frame(width: 6, height: 24)
       Text(header)
-        .icubeText(.nav)
-        .foregroundStyle(ICubeDesign.color(.textSecondary))
+        .iridiaText(.nav)
+        .foregroundStyle(IridiaDesign.color(.textSecondary))
     }
-    .padding(.top, ICubeDesign.Spacing.xs.rawValue)
+    .padding(.top, IridiaDesign.Spacing.xs.rawValue)
   }
 
   private var tvFocusedItem: MenuItem? { tvFocusedID.flatMap { model.item(id: $0) } }
@@ -811,7 +811,7 @@ struct MenuScreen: View {
   @ViewBuilder
   private var tvListBody: some View {
     let list = ScrollView {
-      VStack(alignment: .leading, spacing: ICubeDesign.Spacing.s.rawValue) {
+      VStack(alignment: .leading, spacing: IridiaDesign.Spacing.s.rawValue) {
         ForEach(model.sections) { section in
           if let header = section.header {
             tvListSectionHeader(header)
@@ -819,14 +819,14 @@ struct MenuScreen: View {
           tvSectionRows(section)
           if let footer = section.footer {
             Text(footer)
-              .icubeText(.detail)
-              .foregroundStyle(ICubeDesign.color(.textTertiary))
+              .iridiaText(.detail)
+              .foregroundStyle(IridiaDesign.color(.textTertiary))
           }
         }
       }
-      .padding(ICubeDesign.Spacing.l.rawValue)
+      .padding(IridiaDesign.Spacing.l.rawValue)
     }
-    .buttonStyle(ICubeRowButtonStyle())
+    .buttonStyle(IridiaRowButtonStyle())
     if let first = defaultTVFocusID {
       list.defaultFocus($tvFocusedID, first)
     } else {
@@ -836,15 +836,15 @@ struct MenuScreen: View {
 
   /// Group header for settings rows: accent bar plus the section role.
   private func tvListSectionHeader(_ header: String) -> some View {
-    HStack(spacing: ICubeDesign.Spacing.xs.rawValue) {
+    HStack(spacing: IridiaDesign.Spacing.xs.rawValue) {
       Capsule()
-        .fill(ICubeDesign.color(.accent))
-        .frame(width: ICubeDesign.Line.focus.rawValue, height: ICubeDesign.Spacing.l.rawValue)
+        .fill(IridiaDesign.color(.accent))
+        .frame(width: IridiaDesign.Line.focus.rawValue, height: IridiaDesign.Spacing.l.rawValue)
       Text(header)
-        .icubeText(.section)
-        .foregroundStyle(ICubeDesign.color(.textSecondary))
+        .iridiaText(.section)
+        .foregroundStyle(IridiaDesign.color(.textSecondary))
     }
-    .padding(.top, ICubeDesign.Spacing.s.rawValue)
+    .padding(.top, IridiaDesign.Spacing.s.rawValue)
   }
 
   @ViewBuilder

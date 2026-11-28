@@ -12,7 +12,7 @@ struct InfoShelf: View {
   /// tvOS: the focused item's name and glyph, shown above the description.
   var title: String? = nil
   var icon: String? = nil
-  @Environment(\.icube) private var theme
+  @Environment(\.iridia) private var theme
 
   var body: some View {
     #if os(tvOS)
@@ -25,33 +25,33 @@ struct InfoShelf: View {
   #if os(tvOS)
   /// tvOS help bar under the pause grid: accent glyph, `body` description, the value as an accent `tag`, on a panel.
   private var tvBody: some View {
-    HStack(spacing: ICubeDesign.Spacing.l.rawValue) {
+    HStack(spacing: IridiaDesign.Spacing.l.rawValue) {
       Image(systemName: icon ?? "info.circle")
-        .font(ICubeDesign.symbolFont(.shelf))
-        .foregroundStyle(ICubeDesign.color(.accent))
-        .frame(width: ICubeDesign.Spacing.xl.rawValue)
-      VStack(alignment: .leading, spacing: ICubeDesign.Spacing.xxs.rawValue) {
+        .font(IridiaDesign.symbolFont(.shelf))
+        .foregroundStyle(IridiaDesign.color(.accent))
+        .frame(width: IridiaDesign.Spacing.xl.rawValue)
+      VStack(alignment: .leading, spacing: IridiaDesign.Spacing.xxs.rawValue) {
         if let title {
           Text(title)
-            .icubeText(.nav)
-            .foregroundStyle(ICubeDesign.color(.textSecondary))
+            .iridiaText(.nav)
+            .foregroundStyle(IridiaDesign.color(.textSecondary))
         }
         Text(text ?? " ")
-          .icubeText(.body)
-          .foregroundStyle(ICubeDesign.color(.textPrimary))
+          .iridiaText(.body)
+          .foregroundStyle(IridiaDesign.color(.textPrimary))
           .lineLimit(2)
       }
       Spacer(minLength: 0)
       if let value, !value.isEmpty {
         Text(value)
-          .icubeText(.tag)
-          .foregroundStyle(ICubeDesign.color(.accent))
+          .iridiaText(.tag)
+          .foregroundStyle(IridiaDesign.color(.accent))
       }
     }
-    .padding(.horizontal, ICubeDesign.Spacing.l.rawValue)
-    .padding(.vertical, ICubeDesign.Spacing.m.rawValue)
+    .padding(.horizontal, IridiaDesign.Spacing.l.rawValue)
+    .padding(.vertical, IridiaDesign.Spacing.m.rawValue)
     .frame(maxWidth: .infinity, minHeight: theme.shelfHeight, alignment: .leading)
-    .icubePanel()
+    .iridiaPanel()
   }
   #endif
 

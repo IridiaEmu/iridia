@@ -578,7 +578,7 @@ bool Mixer::MixerFifo::Dequeue(Granule* granule)
   {
     // Only fill gaps when running to prevent stutter on pause.
     const bool is_running = Core::GetState(Core::System::GetInstance()) == Core::State::Running;
-    // iCube adaptive-controller sensor: a starved DMA fifo while running is a true audio underrun
+    // Iridia adaptive-controller sensor: a starved DMA fifo while running is a true audio underrun
     // — the core couldn't produce samples fast enough. Counted here (not at the `return false`
     // below) because with fill_audio_gaps ON the queue loops instead of returning false, so the
     // silence branch never fires. Only the primary (DMA) fifo counts, to avoid false positives
@@ -587,7 +587,7 @@ bool Mixer::MixerFifo::Dequeue(Granule* granule)
     {
       PerformanceMetrics::CountAudioUnderrun();
       // Instruments marker so an underrun lines up against CPU-thread stalls in a capture.
-      ICUBE_STALL_POINT("audio.underrun", 0);
+      IRIDIA_STALL_POINT("audio.underrun", 0);
     }
     if (m_mixer->m_config_fill_audio_gaps && is_running)
     {

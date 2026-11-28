@@ -1,4 +1,4 @@
-// iCube PGO flush shim — see PGOFlush.h.
+// Iridia PGO flush shim — see PGOFlush.h.
 //
 // The __llvm_profile_* runtime is linked into the PVlibDolphin dylib ONLY when it is built with
 // -fprofile-generate (DOL_PGO=generate). In a normal shipping build those symbols do not exist
@@ -19,29 +19,29 @@
 // dlsym takes the C symbol name WITHOUT the leading underscore the assembler adds, i.e. the name
 // exactly as written in C source. The C function __llvm_profile_write_file becomes the Mach-O
 // symbol ___llvm_profile_write_file; dlsym("__llvm_profile_write_file") looks it up correctly.
-typedef int (*icube_llvm_write_file_fn)(void);
-typedef void (*icube_llvm_set_filename_fn)(const char*);
+typedef int (*iridia_llvm_write_file_fn)(void);
+typedef void (*iridia_llvm_set_filename_fn)(const char*);
 
-void ICubePGOSetPath(const char* path)
+void IridiaPGOSetPath(const char* path)
 {
   if (!path)
     return;
-  icube_llvm_set_filename_fn set_filename =
-      (icube_llvm_set_filename_fn)dlsym(RTLD_DEFAULT, "gcemu_pgo_set_filename");
+  iridia_llvm_set_filename_fn set_filename =
+      (iridia_llvm_set_filename_fn)dlsym(RTLD_DEFAULT, "gcemu_pgo_set_filename");
   if (set_filename)
     set_filename(path);
 }
 
-int ICubePGOFlush(void)
+int IridiaPGOFlush(void)
 {
-  icube_llvm_write_file_fn write_file =
-      (icube_llvm_write_file_fn)dlsym(RTLD_DEFAULT, "gcemu_pgo_write_file");
+  iridia_llvm_write_file_fn write_file =
+      (iridia_llvm_write_file_fn)dlsym(RTLD_DEFAULT, "gcemu_pgo_write_file");
   if (!write_file)
     return -1;  // not an instrumented build
   return write_file();
 }
 
-int ICubePGOAvailable(void)
+int IridiaPGOAvailable(void)
 {
   // gc-emu: the runtime's own symbols are hidden; the core exports these wrappers in instrumented
   // builds only (Source/Core/Common/PGOExports.cpp).

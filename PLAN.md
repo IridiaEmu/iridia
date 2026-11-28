@@ -21,7 +21,7 @@ Running log: [PROGRESS.md](PROGRESS.md) · Research: [RESEARCH.md](RESEARCH.md) 
 
 ## Phases
 0. Environment setup ✅
-1. Research and license check ✅ (base: iCube core, GameCube-only, "Unlock Full Version" + "free 10-min play sessions")
+1. Research and license check ✅ (base: upstream core, GameCube-only, "Unlock Full Version" + "free 10-min play sessions")
 2. Baseline build (in progress)
 3. Enforce no-JIT
 4. Performance (maximum optimization)

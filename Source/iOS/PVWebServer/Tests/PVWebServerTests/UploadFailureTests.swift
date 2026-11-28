@@ -12,7 +12,7 @@ final class UploadFailureTests: XCTestCase {
 
     func testClassifyHealthyWriterIsNil() throws {
         let target = FileManager.default.temporaryDirectory
-            .appendingPathComponent("icube-uf-\(ProcessInfo.processInfo.globallyUniqueString)")
+            .appendingPathComponent("iridia-uf-\(ProcessInfo.processInfo.globallyUniqueString)")
         defer { try? FileManager.default.removeItem(at: target) }
         let writer = try XCTUnwrap(SerialFileWriter(at: target))
         XCTAssertNil(UploadFailure.classify(writer: writer, truncated: false))
@@ -21,7 +21,7 @@ final class UploadFailureTests: XCTestCase {
 
     func testClassifyFailedWriterOutranksTruncation() throws {
         let target = FileManager.default.temporaryDirectory
-            .appendingPathComponent("icube-uf-\(ProcessInfo.processInfo.globallyUniqueString)")
+            .appendingPathComponent("iridia-uf-\(ProcessInfo.processInfo.globallyUniqueString)")
         defer { try? FileManager.default.removeItem(at: target) }
         FileManager.default.createFile(atPath: target.path, contents: nil)
         let handle = try XCTUnwrap(FileHandle(forWritingAtPath: target.path))

@@ -3,7 +3,7 @@
 import AppIntents
 import PVLibrarySnapshot
 
-/// "Play a random game in iCube". Picks uniformly from the whole snapshot library.
+/// "Play a random game in Iridia". Picks uniformly from the whole snapshot library.
 struct PlayRandomGameIntent: AppIntent {
     static var title: LocalizedStringResource = "Play Random Game"
     static var description = IntentDescription("Launches a random game from your Iridia library.")
@@ -13,7 +13,7 @@ struct PlayRandomGameIntent: AppIntent {
         let snapshot = LibrarySnapshotStore().load()
         var rng = SystemRandomNumberGenerator()
         guard let picked = RandomGameSelector.pick(from: snapshot, using: &rng) else {
-            throw iCubeIntentError.noGames
+            throw IridiaIntentError.noGames
         }
         PendingGameLaunchStore.set(gameID: picked.id)
         return .result()

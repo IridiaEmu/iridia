@@ -56,7 +56,7 @@ import UIKit
 /// The error message every `parseBody` caller returns (as a 400) when the
 /// request body is missing, empty, or not a JSON object.
 private let bodyMustBeJSONObjectError = "body must be a JSON object"
-/// iCube: true when a title is loaded, which makes settings writes VOLATILE.
+/// Iridia: true when a title is loaded, which makes settings writes VOLATILE.
 ///
 /// `Config::SetBaseOrCurrent` (Config.h:131) writes the **CurrentRun** layer whenever a key's active
 /// layer is not Base, and CurrentRun is discarded when the run ends. EmulationCoordinator puts a
@@ -786,7 +786,7 @@ final class DebugAPIRoutes {
       return ["ok": true, "data": data]
     }
 
-    // POST /api/debug/jit/stikdebug — hand iCube's broker script to StikDebug (iOS only)
+    // POST /api/debug/jit/stikdebug — hand Iridia's broker script to StikDebug (iOS only)
     server.addCustomHandler(forMethod: "POST", path: "/api/debug/jit/stikdebug") { _, _, _, _ in
       var launched = false
       DispatchQueue.main.sync { launched = StikDebugLauncher.enableJIT() }

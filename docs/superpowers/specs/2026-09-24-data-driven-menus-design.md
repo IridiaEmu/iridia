@@ -445,7 +445,7 @@ The engine (§0 of §6's migration order) landed with one proof-of-life screen.
   focusable with zero cheats and with cheats, the empty-state row is present
   but not focusable, and the enable-cheats intercept only fires turning a
   cheat ON while global cheats are off). All wired into
-  `DolphiniOS.xcodeproj/project.pbxproj`'s `iCubeTests` target — `MenuModelTests`/
+  `DolphiniOS.xcodeproj/project.pbxproj`'s `IridiaTests` target — `MenuModelTests`/
   `MenuFocusRouterTests` at ids `...0973`–`...0976` (unchanged this pass),
   `CheatsMenuModelBuilderTests` newly at ids `...09A6`/`...09A7`. The
   existing `RemapModelTests.swift` needed no changes and still exercises the
@@ -552,7 +552,7 @@ unchanged; only `iosMainMenu` and the iOS-only confirm dialogs moved.
   has; cheats/fast-forward subtitle pass-through; mute title/icon flip;
   Reset/Exit `.destructive` marking vs. every other item `.action`; action
   closures actually wired through, not recomputed). Wired into
-  `DolphiniOS.xcodeproj`'s `iCubeTests` target at ids `...09A6`–`...09A7`,
+  `DolphiniOS.xcodeproj`'s `IridiaTests` target at ids `...09A6`–`...09A7`,
   replacing the deleted `PauseMenuInputGateTests.swift` entry at the freed
   `...099A`–`...099B` slot (test count net +1: 10 old tests removed, 11 new
   ones added).

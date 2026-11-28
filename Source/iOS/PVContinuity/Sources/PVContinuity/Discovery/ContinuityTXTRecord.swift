@@ -112,7 +112,7 @@ public enum ContinuityTXTRecord {
     }
 }
 
-/// A discovered iCube instance on the local network.
+/// A discovered Iridia instance on the local network.
 public struct ContinuityPeer: Sendable, Equatable, Identifiable {
     /// Bonjour service instance name, typically the device name.
     public var serviceName: String

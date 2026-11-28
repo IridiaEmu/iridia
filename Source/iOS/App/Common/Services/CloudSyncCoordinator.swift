@@ -19,7 +19,7 @@ import PVSyncRules
 ///
 /// ## It has to work with no container
 ///
-/// iCube's CloudKit container is **not provisioned yet** and no entitlements
+/// Iridia's CloudKit container is **not provisioned yet** and no entitlements
 /// file requests it. That is the state the app ships in, so the whole path has
 /// to be inert-but-honest rather than absent: `CloudKitSyncProvider` refuses to
 /// construct, `InertSyncProvider` takes its place, and `unavailableReason` is
@@ -28,12 +28,12 @@ import PVSyncRules
 /// ## App preferences are deliberately NOT synced (WS-5 item 6)
 ///
 /// `UserDefaults` / `@AppStorage` is not covered by a file mirror, and
-/// `NSUbiquitousKeyValueStore` is the usual answer. iCube does not adopt it, on
+/// `NSUbiquitousKeyValueStore` is the usual answer. Iridia does not adopt it, on
 /// the evidence rather than on taste. Of the 44 distinct `@AppStorage` keys in
 /// the app:
 ///
 /// - **~18 are debug or device-capability keys** — the `shader_debug_*` family,
-///   `adaptive_clock_enable`, `icube_vertex_loader_mode`, `shader_precopy_enabled`,
+///   `adaptive_clock_enable`, `iridia_vertex_loader_mode`, `shader_precopy_enabled`,
 ///   `gfx_overscan_fullscreen`, `motion_debug_*`, `ui_show_dsu_debug_hud`.
 /// - **~18 are peripheral-specific** — the `dsu_*` and `motion_*` families,
 ///   `rumble_destination`. These describe *this* device's
@@ -76,11 +76,11 @@ final class CloudSyncCoordinator: ObservableObject {
     // MARK: - Private
 
     private enum PreferenceKey {
-        static let enabled = "icube.cloudSync.enabled"
+        static let enabled = "iridia.cloudSync.enabled"
         /// Stable per-install identifier. Preferred over
         /// `identifierForVendor`, which changes when the last app from a vendor
         /// is deleted — that would orphan the "which device wrote this" field.
-        static let deviceIdentifier = "icube.cloudSync.deviceIdentifier"
+        static let deviceIdentifier = "iridia.cloudSync.deviceIdentifier"
     }
 
     private var policy: SyncLifecyclePolicy
@@ -98,7 +98,7 @@ final class CloudSyncCoordinator: ObservableObject {
     private var abortRequested = false
 
     /// Last known metadata per path, for the statistics pane. In memory only:
-    /// iCube has no ORM and this is not worth inventing one for.
+    /// Iridia has no ORM and this is not worth inventing one for.
     private var metadataCache: [String: SyncableFileMetadata] = [:]
 
     /// When a sync run last actually completed (successfully or not). `nil`

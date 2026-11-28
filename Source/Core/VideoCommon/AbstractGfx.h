@@ -180,7 +180,7 @@ public:
 
   // Optional compute-based blit/convert path for backends that support it.
   // Gated behind Config::GFX_USE_COMPUTE_EFBXFB at the call sites; returns false to fall through
-  // to the stock raster path. Implemented on the Metal backend (iCube native-Metal moat).
+  // to the stock raster path. Implemented on the Metal backend (Iridia native-Metal moat).
   virtual bool TryComputeBlitRGBA8(AbstractTexture* dst, const MathUtil::Rectangle<int>& dst_rc,
                                    const AbstractTexture* src,
                                    const MathUtil::Rectangle<int>& src_rc)
@@ -218,7 +218,7 @@ public:
 
   // Optional compute-based EFB copy filter for RGBA8 (with optional gamma and clamping).
   // Declared for the compute call site; the Metal backend currently falls through to the stock
-  // raster path (no override), matching the icube-testflight source branch.
+  // raster path (no override), matching the iridia-testflight source branch.
   virtual bool TryComputeEFBFilterRGBA8(AbstractTexture* dst,
                                         const MathUtil::Rectangle<int>& dst_rc,
                                         const AbstractTexture* src,

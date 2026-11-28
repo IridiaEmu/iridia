@@ -12,8 +12,8 @@ For a fresh session. Phases 1 and 2 are on develop. Phase 3 has not been planned
 - **Device checklists (all still owed, nothing below is device-verified):**
   - `docs/handoff-2026-09-28-controller-hub-phase1.md`
   - `docs/handoff-2026-09-28-controller-hub-phase2.md` (13 items)
-- **Phase 2 landed** on develop on 2026-09-30 as 15 commits cherry-picked on `0b659bdd8b`. The previous session was pushing them and bumping Provenance's iCube pointer. Check with:
-  - `git log --oneline origin/develop..develop` in iCube: it must be empty once pushed.
+- **Phase 2 landed** on develop on 2026-09-30 as 15 commits cherry-picked on `0b659bdd8b`. The previous session was pushing them and bumping Provenance's Iridia pointer. Check with:
+  - `git log --oneline origin/develop..develop` in Iridia: it must be empty once pushed.
   - `git ls-tree HEAD Cores/Dolphin/dolphin-ios` in Provenance.
 
 ## What Phase 3 builds (from the spec)
@@ -65,7 +65,7 @@ For a fresh session. Phases 1 and 2 are on develop. Phase 3 has not been planned
    - Push only when the user says so.
 
 ## Environment traps
-- **Detached checkout:** a Provenance-side `git submodule update` detaches the shared iCube checkout to the gitlink. It has happened twice.
+- **Detached checkout:** a Provenance-side `git submodule update` detaches the shared Iridia checkout to the gitlink. It has happened twice.
   - Before any commit, check `git branch --show-current` in `Cores/Dolphin/dolphin-ios`.
   - If it is detached and clean, run `git checkout develop`.
 - **`core.worktree` leak:** the same command wrote `core.worktree` back into the SHARED `.git/modules/Cores/Dolphin/dolphin-ios/config`. New linked worktrees then resolve their top level to the gitdir (thousands of "changed" files).
@@ -86,4 +86,4 @@ For a fresh session. Phases 1 and 2 are on develop. Phase 3 has not been planned
 - **Shell:** `rm`/`cp` are aliased interactive, so use `/bin/rm -f` and `/bin/cp -f`. zsh does not word-split a variable holding a command.
 
 ## Resume prompt (paste into the new session)
-> Continue the iCube Controller Hub. Read docs/handoff-2026-09-30-controller-hub-phase3-start.md and the memory note icube-controller-hub first. Confirm Phase 2 is pushed and Provenance is bumped, as that doc explains. Then use superpowers:writing-plans to write the Phase 3 (player screen) plan from the approved spec, reusing the Phase 2 approach: an Opus drafter, then a Sonnet plan review against the spec. Bring me any decisions beyond the spec before execution.
+> Continue the Iridia Controller Hub. Read docs/handoff-2026-09-30-controller-hub-phase3-start.md and the memory note iridia-controller-hub first. Confirm Phase 2 is pushed and Provenance is bumped, as that doc explains. Then use superpowers:writing-plans to write the Phase 3 (player screen) plan from the approved spec, reusing the Phase 2 approach: an Opus drafter, then a Sonnet plan review against the spec. Bring me any decisions beyond the spec before execution.

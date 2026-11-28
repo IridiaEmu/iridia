@@ -436,7 +436,7 @@ std::string GetGCIFolderPath(std::string configured_folder, ExpansionInterface::
 bool IsDefaultGCIFolderPathConfigured(ExpansionInterface::Slot slot);
 bool AreCheatsEnabled();
 bool IsDebuggingEnabled();
-// --- iCube re-baseline: carried custom Config keys ---
+// --- Iridia re-baseline: carried custom Config keys ---
 extern const Info<bool> MAIN_CACHED_INTERPRETER_PREFETCH;
 extern const Info<bool> MAIN_FAST_FORWARD_CTR_IDLE;
 extern const Info<bool> MAIN_FP_FAST;
@@ -444,7 +444,7 @@ extern const Info<bool> MAIN_RELAXED_IDLE_DETECTION;
 extern const Info<bool> MAIN_CIR_SKIP_PERF_MONITOR;
 extern const Info<bool> MAIN_CIR_SPECIALIZED_OPS;
 extern const Info<bool> MAIN_CIR_SPECIALIZED_OPS_VALIDATE;
-// iCube Phase-0 gate-0 SECONDARY/confirmatory discriminator knobs (DEBUG; default 0 = inert, byte-identical).
+// Iridia Phase-0 gate-0 SECONDARY/confirmatory discriminator knobs (DEBUG; default 0 = inert, byte-identical).
 // The DECISIVE stride test is the compile-time CIR_TAPE_PAD_BYTES pad (CachedInterpreterEmitter.h); these
 // corroborate cheaply. PREFETCH_DIST: __builtin_prefetch the tape this many bytes ahead in ExecuteOneBlock
 // (a speed gain corroborates a memory-bound tape; null is ambiguous — HW prefetch may already cover a linear
@@ -452,19 +452,19 @@ extern const Info<bool> MAIN_CIR_SPECIALIZED_OPS_VALIDATE;
 // the critical path). Distinct from MAIN_CACHED_INTERPRETER_PREFETCH, which prefetches the register file.
 extern const Info<int> MAIN_CIR_TAPE_PREFETCH_DIST;
 extern const Info<int> MAIN_CIR_TAPE_THRASH_STRIDE;
-// iCube: FP load/store specialization, the FP analogue of MAIN_CIR_SPECIALIZED_OPS. Separate, default-OFF
+// Iridia: FP load/store specialization, the FP analogue of MAIN_CIR_SPECIALIZED_OPS. Separate, default-OFF
 // flag so the FP-LS direct-dispatch can be A/B-tested on device independently of the (default-ON) integer
 // specialization. Reuses MAIN_CIR_SPECIALIZED_OPS_VALIDATE for its single-run validation (no separate
 // validate flag). See MainSettings.cpp for the full eligibility/gating rationale.
 extern const Info<bool> MAIN_CIR_SPECIALIZED_FP_LS;
-// iCube: paired-single quantized load/store (psq_l/psq_st) DISPATCH specialization, the psq analogue of
+// Iridia: paired-single quantized load/store (psq_l/psq_st) DISPATCH specialization, the psq analogue of
 // MAIN_CIR_SPECIALIZED_FP_LS. Separate, default-OFF flag so the psq direct-dispatch can be A/B-tested on
 // device independently of both the (default-ON) integer specialization and the FP-LS flag. Reuses
 // MAIN_CIR_SPECIALIZED_OPS_VALIDATE for its single-run validation (no separate validate flag). ORTHOGONAL
 // to MAIN_CIR_PSQ_FASTPATH (a compute opt INSIDE the handler) — this only changes how the handler is
 // CALLED (direct vs indirect trampoline). See MainSettings.cpp for the full eligibility/gating rationale.
 extern const Info<bool> MAIN_CIR_SPECIALIZED_PSQ;
-// iCube: FP + paired-single ARITHMETIC dispatch specialization, the arithmetic analogue of
+// Iridia: FP + paired-single ARITHMETIC dispatch specialization, the arithmetic analogue of
 // MAIN_CIR_SPECIALIZED_FP_LS. Separate, default-OFF flag so the FP/PS-arith direct-dispatch can be
 // A/B-tested on device independently of the (default-ON) integer specialization, the FP-LS flag, and the
 // psq flag. These ops are register-file/FPSCR-only and idempotent => DOUBLE-RUN-validate-safe (NOT in
@@ -480,6 +480,7 @@ extern const Info<bool> MAIN_CIR_MEM_MICROOPS;
 extern const Info<bool> MAIN_CIR_RECORD_CHAINING;
 extern const Info<bool> MAIN_CIR_LONG_BLOCKS;
 extern const Info<bool> MAIN_CIR_MICRO_PAIRS;
+extern const Info<bool> MAIN_CIR_WHOLE_RUNS;
 extern const Info<bool> MAIN_CIR_DYN_TARGET_CACHE;
 extern const Info<bool> MAIN_CIR_GP_COPY_FUSION;
 extern const Info<bool> MAIN_CIR_PIC_LOADSTORE;
@@ -489,37 +490,37 @@ extern const Info<bool> MAIN_CIR_TAIL_LINK;
 extern const Info<bool> MAIN_CIR_PROFILE;
 extern const Info<bool> MAIN_CIR_DEAD_FLAG_ELIM;
 extern const Info<bool> MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE;
-// iCube IR engine (CPUCore 6) Milestone 2: dead CR-flag elimination as the first IR optimizer pass.
+// Iridia IR engine (CPUCore 6) Milestone 2: dead CR-flag elimination as the first IR optimizer pass.
 extern const Info<bool> MAIN_CIR_IR_DEAD_FLAG_ELIM;
 extern const Info<bool> MAIN_CIR_IR_DEAD_FLAG_ELIM_VALIDATE;
-// iCube IR engine (CPUCore 6) Milestone 4: constant-address fusion (lis+addi/addis/ori -> SetRegConst).
+// Iridia IR engine (CPUCore 6) Milestone 4: constant-address fusion (lis+addi/addis/ori -> SetRegConst).
 extern const Info<bool> MAIN_CIR_IR_CONST_FUSION;
 extern const Info<bool> MAIN_CIR_IR_CONST_FUSION_VALIDATE;
-// iCube IR engine (CPUCore 6) Milestone 5: micro-op fusion (coalesce runs of plain Interpret<false> integer
+// Iridia IR engine (CPUCore 6) Milestone 5: micro-op fusion (coalesce runs of plain Interpret<false> integer
 // ALU ops -> one FusedAluRun dispatch).
 extern const Info<bool> MAIN_CIR_IR_MICROOP_FUSION;
 extern const Info<bool> MAIN_CIR_IR_MICROOP_FUSION_VALIDATE;
-// iCube IR engine (CPUCore 6) Milestone 6: PIC direct-pointer load/store fast path. Reuses the shipping
+// Iridia IR engine (CPUCore 6) Milestone 6: PIC direct-pointer load/store fast path. Reuses the shipping
 // CIR's MAIN_CIR_PIC_LOADSTORE flag to opt the fast path in/out; this is only its self-validation twin.
 extern const Info<bool> MAIN_CIR_IR_PIC_LOADSTORE_VALIDATE;
-// iCube IR engine (CPUCore 6) Milestone 7: specialized-op direct dispatch. Reuses the shipping CIR's
+// Iridia IR engine (CPUCore 6) Milestone 7: specialized-op direct dispatch. Reuses the shipping CIR's
 // MAIN_CIR_SPECIALIZED_OPS flag to opt the fast path in/out; this is only its self-validation twin.
 extern const Info<bool> MAIN_CIR_IR_SPECIALIZED_OPS_VALIDATE;
 extern const Info<bool> MAIN_CIR_DEAD_FPRF_ELIM;
 extern const Info<bool> MAIN_CIR_DEAD_FPRF_ELIM_VALIDATE;
 extern const Info<bool> MAIN_CIR_PSQ_FASTPATH;
 extern const Info<bool> MAIN_CIR_PSQ_FASTPATH_VALIDATE;
-// iCube: CachedInterpreter cache-management loop fast-forward (dcbf/dcbi/dcbst CTR loop) + validate
+// Iridia: CachedInterpreter cache-management loop fast-forward (dcbf/dcbi/dcbst CTR loop) + validate
 // twin. Default OFF.
 extern const Info<bool> MAIN_CIR_CACHE_LOOP_FF;
 extern const Info<bool> MAIN_CIR_CACHE_LOOP_FF_VALIDATE;
-// iCube: CachedInterpreter counted-store-loop (memset) fast-path + its validate twin. Default OFF.
+// Iridia: CachedInterpreter counted-store-loop (memset) fast-path + its validate twin. Default OFF.
 extern const Info<bool> MAIN_CIR_STORE_LOOP_FF;
 extern const Info<bool> MAIN_CIR_STORE_LOOP_FF_VALIDATE;
-// iCube: NEON (ARM64) paired-single arithmetic fast-path + its validate twin. Default OFF.
+// Iridia: NEON (ARM64) paired-single arithmetic fast-path + its validate twin. Default OFF.
 extern const Info<bool> MAIN_CIR_PS_NEON;
 extern const Info<bool> MAIN_CIR_PS_NEON_VALIDATE;
-// iCube: stall / wasted-time instrumentation (VideoCommon/StallMetrics). Gates the per-site
+// Iridia: stall / wasted-time instrumentation (VideoCommon/StallMetrics). Gates the per-site
 // accumulators and the windowed report. Default TRUE — the cost is one relaxed atomic load per
 // CPU-thread wait when on, and the data drives the "CPU under-utilized, where's the wasted time"
 // investigation, so it ships enabled and is only flipped off for a clean A/B against the overhead.

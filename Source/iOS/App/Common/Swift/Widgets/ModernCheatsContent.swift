@@ -105,7 +105,7 @@ internal struct ModernCheatsContent: View {
       DispatchQueue.main.async {
         isLoading = false
         if success {
-          statusMessage = "✓" + " " + L("Downloaded") + "\(downloadedCount)" + L("cheats, added") + "\(addedCount)" + L("new")
+          statusMessage = "✓ " + String.localizedStringWithFormat(L("Downloaded %ld cheats, %ld new."), downloadedCount, addedCount)
           loadCheats()
         } else {
           statusMessage = L("✗") + " " + L("Failed to download cheats")

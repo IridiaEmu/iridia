@@ -16,7 +16,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ASSETS="$SCRIPT_DIR/../../DolphiniOS/Assets.xcassets"
-SRC="$ASSETS/AppIcon.appiconset/iCube icon2.png"
+SRC="$ASSETS/AppIcon.appiconset/Iridia icon2.png"
 FONT="/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 
 [ -f "$SRC" ] || { echo "error: base icon not found: $SRC" >&2; exit 1; }

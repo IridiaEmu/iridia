@@ -40,7 +40,7 @@ code, the evidence so far, and who should do it (main session vs. a cheaper suba
 | Defect #4 gyro-mode IR | `6adae68fca` | single-sided, sign-corrected; sensitivity may now feel halved (was doubled) |
 | B3 DualSense mapping | `90ecbf62c4` | already shipped earlier; doc table only |
 | Wii "-" vs pause | `f2dbcbc494` | `Buttons/- = R Stick` in the physical Wiimote profile; Options stays the pause button |
-| D12 boot fresh resumes auto-save | `44c4114b49` | one app-lifetime DidStart observer (`SaveStateService.installDidStartObserver`, from AppDelegate) instead of one per EmulationScreen instance; two live instances during a navigation transition let the second consume the cleared `skipResumeOnce`. Correction to item 12 below: iCube never arms Dolphin's own savestate boot (`EmulationBootParameter.mm:23`), so there is no coordinator `.auto` load to suppress. `PendingGameLaunchStoreTests.swift` is not wired into any target (pre-existing) |
+| D12 boot fresh resumes auto-save | `44c4114b49` | one app-lifetime DidStart observer (`SaveStateService.installDidStartObserver`, from AppDelegate) instead of one per EmulationScreen instance; two live instances during a navigation transition let the second consume the cleared `skipResumeOnce`. Correction to item 12 below: Iridia never arms Dolphin's own savestate boot (`EmulationBootParameter.mm:23`), so there is no coordinator `.auto` load to suppress. `PendingGameLaunchStoreTests.swift` is not wired into any target (pre-existing) |
 | Docs | `e49115b8a4`, `f036c78f9e`, `7e66c0e48e` | package survey, menu-engine + remap designs, overlay design (iFly `Views/Controller/`, not the Delta-skin runtime) |
 | Defect #17 ButtonType drift guard | (this pass) | `Source/iOS/App/Project/Scripts/check_button_types.py` checks `ButtonType.h` (source of truth) against `TCButtonType.swift` (mirror) for numeric drift; run once, found zero mismatches, only the pre-existing dead `wiiInfraredRecenter = 800` case (audit item #18, out of scope) with no C++ backing. Not wired into the build yet. |
 
@@ -85,7 +85,7 @@ R3 sends "-"; gyro-mode pointer direction and reach; Motion Debug shows live val
    Requirements from the user: fast, no accidental double activation, one screen per player that
    shows the bound device, its profile, and a live "press a button" capture per control; Wii
    extension + sideways in the same screen; works with a controller (tvOS focus rules in
-   `icube-tvos-swiftui-focus`) and touch. Do a short design doc first (brainstorming skill), then
+   `iridia-tvos-swiftui-focus`) and touch. Do a short design doc first (brainstorming skill), then
    an opus/sonnet session with the phone for the capture flow. Delete the dead
    `ControllerMappingView` / `ControllerPickerSheet` GC-only widgets as part of it.
    **Landed 2026-09-25** (compile-gated iOS + tvOS, unit tests green, NOT device-exercised):
@@ -118,7 +118,7 @@ R3 sends "-"; gyro-mode pointer direction and reach; Motion Debug shows live val
 10. **Pause-menu "Save States" screen** (`SaveStateFilmstripView.swift`, opened from
     `PauseMenuView` `showFilmstripSheet`): redesign as a grid of thumbnails with slot number,
     timestamp, game-time, and a clear Save-here / Load / Delete per card; large-title previews on
-    tvOS; controller focus rules from `icube-tvos-swiftui-focus`. Sonnet can draft the layout;
+    tvOS; controller focus rules from `iridia-tvos-swiftui-focus`. Sonnet can draft the layout;
     verify on both platforms.
 11. **Library "Boot Save" picker**: broken artwork layout and tapping a state does nothing.
     Entry: `TVLibraryView.swift` (the boot-save sheet near the save-state context actions) ->
@@ -129,7 +129,7 @@ R3 sends "-"; gyro-mode pointer direction and reach; Motion Debug shows live val
     `EmulationScreen.swift`): the "fresh" path must clear the pending state AND skip the
     `<gameid>.auto` load (the coordinator loads it on boot; see `SaveStateFilmstripView.swift:77`
     for the existing "boot fresh then land on state" flow). Also note the debug API's
-    `/api/debug/stop` rewrites `<gameid>.auto` (icube-phone-debug-recipe). Small, main session.
+    `/api/debug/stop` rewrites `<gameid>.auto` (iridia-phone-debug-recipe). Small, main session.
 13. **Top-bar HUD**: janky and not controller-navigable. Options: (a) make the existing bar a
     focusable `HStack` of buttons with an explicit focus order and a controller shortcut to reveal
     it; (b) replace with a data-driven HUD (see 18). Evaluate packages before building: e.g. a
@@ -143,7 +143,7 @@ R3 sends "-"; gyro-mode pointer direction and reach; Motion Debug shows live val
     per cheat inline (`CheatsMenuView.swift`, `PauseMenuView` item at line ~97). Needs a count
     from the core's enabled AR/Gecko lists for the running game.
 16. **Shader UI**: strip the debug controls, port iFly's quick-preview pause-menu shader picker
-    (live thumbnail per shader, tap to apply, long-press for parameters); keep iCube's visual
+    (live thumbnail per shader, tap to apply, long-press for parameters); keep Iridia's visual
     style. Compare `iFly/iFly/Sources/UI/Views/EmulationPauseMenuSupport.swift` and its shader
     picker with `Common/Swift/Shaders/`. Sonnet port, main session wiring.
 17. **Library source picker steals focus**: with a controller, booting a game that has more than

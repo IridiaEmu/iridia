@@ -1,12 +1,12 @@
-# App extensions: tvOS Top Shelf and Quick Look for iCube, plus Realm-free fixes for Provenance and iFly
+# App extensions: tvOS Top Shelf and Quick Look for Iridia, plus Realm-free fixes for Provenance and iFly
 
 Date: 2026-09-23
 Status: approved in conversation, implementation plan to follow
-Repos touched: iCube (this repo), Provenance (`/Users/jmattiello/Workspace/Provenance/Provenance`), iFly (`/Users/jmattiello/Workspace/Provenance/iFly/iFly`)
+Repos touched: Iridia (this repo), Provenance (`~/Workspace/Provenance/Provenance`), iFly (`~/Workspace/Provenance/iFly/iFly`)
 
 ## 1. Goal
 
-Give iCube the two OS integrations its sibling apps already have:
+Give Iridia the two OS integrations its sibling apps already have:
 
 * a **tvOS Top Shelf** extension that shows "Continue Playing" and "Favorites" rows on the Apple TV home screen and launches the game on select;
 * **Quick Look thumbnail and preview** extensions so the Files app (and Finder once a Mac build exists) shows cover art and metadata for GameCube/Wii disc images.
@@ -37,10 +37,10 @@ These were verified by reading the three repos on 2026-09-23. Do not re-derive t
 * `GameInfo` fields: title, systemName, systemIdentifier, developer, publishDate, genre, gameDescription, playCount, isFavorite, artworkURLKey. Artwork files live at `<group>/{Documents,Caches,Library/Caches,}/PVCache/<md5(artworkURL)>`.
 * `Extensions/TopShelfv2/DebugLogger.swift` is dead code. `Extensions/macOS/*` are unbuilt template stubs; out of scope.
 
-### 2.3 iCube
+### 2.3 Iridia
 
-* Single multiplatform app target `iCube` (`Source/iOS/App/Project.swift`, Tuist is the source of truth) plus a hand-maintained fallback `DolphiniOS.xcodeproj` that must be edited in step. Eight shipping bundle ids, all `com.joemattiello.iCube*`. Team `S32Z3HMYVQ`, automatic signing.
-* **No App Group anywhere.** Four entitlements files (`DolphiniOS/DolphiniOS.entitlements`, `DolphiniOS/iCube AppStore.entitlements`, `Project/Entitlements/Public.entitlements`, `Project/Entitlements/Private.entitlements`). `docs/cloudkit-entitlements.patch` is the precedent for a capability rollout.
+* Single multiplatform app target `Iridia` (`Source/iOS/App/Project.swift`, Tuist is the source of truth) plus a hand-maintained fallback `DolphiniOS.xcodeproj` that must be edited in step. Eight shipping bundle ids, all `com.joemattiello.Iridia*`. Team `S32Z3HMYVQ`, automatic signing.
+* **No App Group anywhere.** Four entitlements files (`DolphiniOS/DolphiniOS.entitlements`, `DolphiniOS/Iridia AppStore.entitlements`, `Project/Entitlements/Public.entitlements`, `Project/Entitlements/Private.entitlements`). `docs/cloudkit-entitlements.patch` is the precedent for a capability rollout.
 * Library data is only reachable through the Dolphin core: `GameFileCacheManager` wraps `UICommon::GameFileCache` (binary `gamelist.cache`), `TVGameItem` exposes `gameID`, `gametdbID`, `title`, `filePath`, `platform`, `coverImage`, `favorite`. Covers are PNGs at `<UserFolder>/Cache/GameCovers/<gametdbID>.png` inside the app sandbox.
 * Favorites: `UserDefaults.standard["favorites_by_gameid"]` (`TVGameItem.mm:214-227`). Added dates: `LibraryAddedDateStore` (`library_added_dates_v1`). **No last-played or play-count tracking exists.**
 * Launch chokepoint: `EmulationCoordinator.mm:595 runEmulationWithBootParameter:` posts `DOLEmulationWillStartNotification` at line 624 for both iOS and tvOS paths.
@@ -51,11 +51,11 @@ These were verified by reading the three repos on 2026-09-23. Do not re-derive t
 
 ## 3. Design
 
-### 3.1 iCube: `PVLibrarySnapshot` package (new, `Source/iOS/PVLibrarySnapshot`)
+### 3.1 Iridia: `PVLibrarySnapshot` package (new, `Source/iOS/PVLibrarySnapshot`)
 
 Dependency-free SwiftPM package (Foundation only, platforms iOS 17 / tvOS 17 / macCatalyst 17 / macOS 14 / visionOS 1). Linked by the app and by all three new extensions. Contents:
 
-* `LibrarySnapshotAppGroup` — `identifier = "group.com.joemattiello.icube"`, `defaults: UserDefaults?`, `containerURL: URL?`, `mediaDirectory` (`<group>/LibraryMedia/`), `coverURL(gameID:)`. Every accessor is optional and never traps.
+* `LibrarySnapshotAppGroup` — `identifier = "group.com.joemattiello.iridia"`, `defaults: UserDefaults?`, `containerURL: URL?`, `mediaDirectory` (`<group>/LibraryMedia/`), `coverURL(gameID:)`. Every accessor is optional and never traps.
 * `LibrarySnapshotGame: Codable, Sendable, Identifiable, Hashable` — `id` (6-char game id, or title id hex for WADs), `title`, `filePath`, `platform` (`gamecube | wii | wiiware | triforce | elf | dol`), `gametdbID`, `region` (`String?`), `lastPlayed: Date?`, `isFavorite`, `coverFilename: String?`, computed `launchURL` = `dolphinios://play?id=<id>`.
 * `LibrarySnapshot: Codable` — `schemaVersion`, `updatedAt`, `recentlyPlayed: [LibrarySnapshotGame]` (max 12), `favorites` (max 16), `byGameID: [String: LibrarySnapshotGame]` (full index, used by Quick Look).
 * `LibrarySnapshotKeys` — `snapshot.v1` UserDefaults key. `LibrarySnapshotSchema.currentVersion = 1`; readers tolerate a missing/older version by returning an empty snapshot.
@@ -74,7 +74,7 @@ Dependency-free SwiftPM package (Foundation only, platforms iOS 17 / tvOS 17 / m
 
 Tests (`swift test`, runs on macOS): fixtures are synthetic 64 KiB headers for each container, plus a truncated file, a zero-byte file, and garbage bytes.
 
-### 3.2 iCube: host-app writers
+### 3.2 Iridia: host-app writers
 
 * `LastPlayedStore` (new, `Common/Swift/`) — `[gameID: TimeInterval]` in the **shared** suite under `last_played_v1`. Observes `DOLEmulationWillStartNotification`; the notification's boot parameter carries the game file, from which `gameID` is read via `TVGameItem`/`GameFilePtrWrapper`. Also exposed for the tvOS library sort in a follow-up (out of scope here).
 * Favorites and `LibraryAddedDateStore` move from `UserDefaults.standard` to the shared suite with a one-time migration on first launch (copy, then leave the old key in place for a downgrade). Key names are unchanged.
@@ -82,13 +82,13 @@ Tests (`swift test`, runs on macOS): fixtures are synthetic 64 KiB headers for e
 * Trigger sites: app did become active (both platforms), `GameFileCacheManager` rescan complete, `DOLEmulationWillStartNotification`, `FavoritesChanged`, remote library update (`RemoteLibraryUpdated`).
 * `URLRouterService` gains `dolphinios://play?id=<gameID>`: looks the id up in `currentGames`, and if found boots through `EmulationCoordinator runEmulationWithBootParameter:` on the main queue after the root view is ready. If the library is not yet scanned it waits for the first scan completion (one-shot observer, 10 s timeout, then shows the existing snackbar with "Game not found").
 
-### 3.3 iCube: Top Shelf extension (`Source/iOS/Extensions/iCubeTopShelf`)
+### 3.3 Iridia: Top Shelf extension (`Source/iOS/Extensions/IridiaTopShelf`)
 
 * `TopShelfContentProvider: TVTopShelfContentProvider`, whole file `#if os(tvOS)`. Sections: "Continue Playing" from `recentlyPlayed`, "Favorites" from `favorites`. Item image via `setImageURL(coverURL, for: .screenScale1x)` and `.screenScale2x`, `.poster` shape. `displayAction` and `playAction` both use `launchURL`. Empty snapshot returns `nil` content so tvOS falls back to the static brand image.
-* Tuist target `iCubeTopShelf`: `destinations: [.iPhone, .iPad, .appleTv]`, `product: .appExtension`, bundle id `$(PRODUCT_BUNDLE_IDENTIFIER_BASE).topshelf` derived per configuration from the eight app ids, deployment `iOS 17 / tvOS 17`, `NSExtensionPointIdentifier = com.apple.tv-top-shelf`, principal class `$(PRODUCT_MODULE_NAME).TopShelfContentProvider`, dependency `PVLibrarySnapshot`, entitlement file with the app group. Embedded from the app with `.when([.tvos])`.
+* Tuist target `IridiaTopShelf`: `destinations: [.iPhone, .iPad, .appleTv]`, `product: .appExtension`, bundle id `$(PRODUCT_BUNDLE_IDENTIFIER_BASE).topshelf` derived per configuration from the eight app ids, deployment `iOS 17 / tvOS 17`, `NSExtensionPointIdentifier = com.apple.tv-top-shelf`, principal class `$(PRODUCT_MODULE_NAME).TopShelfContentProvider`, dependency `PVLibrarySnapshot`, entitlement file with the app group. Embedded from the app with `.when([.tvos])`.
 * Same target added to `DolphiniOS.xcodeproj` by hand with `C0C0CAFE`-prefixed UUIDs.
 
-### 3.4 iCube: Quick Look extensions (`Source/iOS/Extensions/iCubeThumbnail`, `iCubeQuickLookPreview`)
+### 3.4 Iridia: Quick Look extensions (`Source/iOS/Extensions/IridiaThumbnail`, `IridiaQuickLookPreview`)
 
 * Both iOS + iPad + Mac Catalyst, embedded `.when([.ios, .catalyst])`. Not tvOS (no Quick Look there).
 * `QLSupportedContentTypes`: the existing UTIs `me.oatmealdome.dolphinios.generic-software`, `.gamecube-software`, `.wii-software`, `.rvz-image`, `.wia-image`, `.nkit-image`, `public.iso-image`. Archives are excluded (a zip's contents are unknown without extraction).
@@ -97,9 +97,9 @@ Tests (`swift test`, runs on macOS): fixtures are synthetic 64 KiB headers for e
 * `PreviewProvider` — data-based preview (`QLIsDataBasedPreview = true`) returning an HTML card at 600×800 with base64 cover, title, platform, game id, region, maker code, disc number, file size, last played and favorite. Mirrors Provenance's `GameMetadataCard` layout but is written fresh in Swift string templates inside the extension (no shared package with Provenance).
 * Memory: the thumbnail extension reads at most 64 KiB from the disc plus one JPEG under 1 MB. No core, no network.
 
-### 3.5 iCube: entitlements and signing
+### 3.5 Iridia: entitlements and signing
 
-* Add `com.apple.security.application-groups = [group.com.joemattiello.icube]` to all four entitlements files and to the three new extension entitlements.
+* Add `com.apple.security.application-groups = [group.com.joemattiello.iridia]` to all four entitlements files and to the three new extension entitlements.
 * Ship `docs/app-group-entitlements.md` with the portal checklist: create the group, enable App Groups on all eight app ids and the 3×8 extension ids (or rely on automatic signing with `-allowProvisioningUpdates`, which registers them on first build), then regenerate profiles. Note the wildcard-profile trap from iFly.
 * CI (`.github/workflows/build.yml`, `release.yml`) re-signs with `Public.entitlements` / `Private.entitlements`; those now carry the group so the `.appex` bundles keep working after re-sign. The re-sign step must also sign the embedded `PlugIns/*.appex` (verify `CreateIpa.sh` recurses).
 
@@ -119,25 +119,25 @@ Tests (`swift test`, runs on macOS): fixtures are synthetic 64 KiB headers for e
 
 ## 4. Testing and gates
 
-* `swift test` for iCube `PVLibrarySnapshot` (header reader, snapshot round-trip, lookup fallbacks) and for Provenance `PVAppIntents` (index writer/reader) and `PVQuickLookSupport` (updated data source tests).
-* iCube local device build with `-configuration "Debug (Non-Jailbroken)"` per existing notes, then: Files app shows a cover for an RVZ and a placeholder for a GCZ; tvOS Top Shelf shows a played game after one launch and launches it on select. tvOS simulator is acceptable for layout, the Apple TV is the gate for artwork because of the signing trap.
+* `swift test` for Iridia `PVLibrarySnapshot` (header reader, snapshot round-trip, lookup fallbacks) and for Provenance `PVAppIntents` (index writer/reader) and `PVQuickLookSupport` (updated data source tests).
+* Iridia local device build with `-configuration "Debug (Non-Jailbroken)"` per existing notes, then: Files app shows a cover for an RVZ and a placeholder for a GCZ; tvOS Top Shelf shows a played game after one launch and launches it on select. tvOS simulator is acceptable for layout, the Apple TV is the gate for artwork because of the signing trap.
 * Provenance: `Provenance (AppStore)` tvOS build produces exactly one `.appex` under `PlugIns/` named for `TopShelf`; iOS build embeds both Quick Look extensions; `otool -L` on each `.appex` shows no Realm.
 * iFly: tvOS build, background the app, foreground it, confirm the snapshot `updatedAt` advanced.
 
 ## 5. Out of scope
 
-* A "recently played" sort in iCube's library view (the store lands; the UI row is a follow-up).
-* Recent save states row on iCube Top Shelf.
+* A "recently played" sort in Iridia's library view (the store lands; the UI row is a follow-up).
+* Recent save states row on Iridia Top Shelf.
 * GCZ/TGC/WAD header parsing.
 * Provenance's Quick Look UTI list, `SystemIconProvider`, `GameMetadataCard` content, and the `Extensions/macOS` stubs.
-* A native macOS or Catalyst product for iCube. The Quick Look targets are declared for Catalyst so Finder support arrives with the first Mac build, but nothing here ships one.
+* A native macOS or Catalyst product for Iridia. The Quick Look targets are declared for Catalyst so Finder support arrives with the first Mac build, but nothing here ships one.
 
 ## 6. Order of work
 
-1. iCube `PVLibrarySnapshot` package with tests.
-2. iCube app group entitlements, shared-suite migration, `LastPlayedStore`, `LibrarySnapshotWriter`, `play` deep link.
-3. iCube Top Shelf target (Tuist + fallback project), device gate.
-4. iCube Quick Look targets, device gate.
+1. Iridia `PVLibrarySnapshot` package with tests.
+2. Iridia app group entitlements, shared-suite migration, `LastPlayedStore`, `LibrarySnapshotWriter`, `play` deep link.
+3. Iridia Top Shelf target (Tuist + fallback project), device gate.
+4. Iridia Quick Look targets, device gate.
 5. Provenance index writer, `PVQuickLookSupport` Realm removal, target rewiring, `TopShelfv2` deletion.
 6. iFly refresh fixes and log cleanup.
 

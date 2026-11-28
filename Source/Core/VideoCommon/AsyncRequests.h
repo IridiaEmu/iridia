@@ -51,7 +51,7 @@ public:
     // thread runs the queued event. The single most important new stall site — this is where
     // synchronous readback serializes the two threads. (2512 made the queue lock-free, so there
     // is no mutex to release before blocking any more.)
-    ICUBE_SCOPED_STALL(StallMetrics::Site::BlockingEvent, "video.blocking.event");
+    IRIDIA_SCOPED_STALL(StallMetrics::Site::BlockingEvent, "video.blocking.event");
     return task.get_future().get();
   }
 

@@ -4,7 +4,7 @@
 import PVContinuity
 import SwiftUI
 
-/// The receiving side: what iCube devices are nearby, and what they are
+/// The receiving side: what Iridia devices are nearby, and what they are
 /// offering.
 ///
 /// ## tvOS focus shape
@@ -232,8 +232,8 @@ private struct ContinuityPeerDetailView: View {
         case .proceedWithPulledState:
             return L("Transferred. Starting where the other device left off.")
         case .proceedWithPulledStatePartial(let missing):
-            return String(
-                format: L("Starting where the other device left off. %d file(s) didn't transfer."),
+            return String.localizedStringWithFormat(
+                L("Starting where the other device left off. %d file(s) didn't transfer."),
                 missing.count
             )
         case .bootWithLatestLocalState:

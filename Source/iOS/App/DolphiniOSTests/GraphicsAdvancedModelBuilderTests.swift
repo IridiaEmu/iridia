@@ -4,7 +4,7 @@
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class GraphicsAdvancedModelBuilderTests: XCTestCase {
   private var changes: [GraphicsAdvancedChange] = []

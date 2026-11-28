@@ -1,7 +1,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class PendingGameLaunchStoreTests: XCTestCase {
   private var suiteName: String!
@@ -9,7 +9,7 @@ final class PendingGameLaunchStoreTests: XCTestCase {
 
   override func setUp() {
     super.setUp()
-    suiteName = "icube.tests.\(UUID().uuidString)"
+    suiteName = "iridia.tests.\(UUID().uuidString)"
     defaults = UserDefaults(suiteName: suiteName)
   }
 

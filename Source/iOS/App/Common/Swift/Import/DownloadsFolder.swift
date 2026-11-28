@@ -135,7 +135,7 @@ enum DownloadsFolder {
 
   static func shortList(_ names: [String]) -> String {
     guard names.count > 3 else { return names.joined(separator: ", ") }
-    return String(format: L("%@ and %ld more"), names.prefix(3).joined(separator: ", "), names.count - 3)
+    return String.localizedStringWithFormat(L("%@ and %ld more"), names.prefix(3).joined(separator: ", "), names.count - 3)
   }
 }
 #endif

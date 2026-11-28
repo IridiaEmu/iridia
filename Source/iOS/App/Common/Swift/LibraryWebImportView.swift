@@ -39,7 +39,7 @@ struct LibraryWebImportView: View {
 #if os(iOS)
         Section {
           Button(L("Learn More About Web Import")) {
-            if let url = URL(string: "https://icube-emu.com/help/web-import") {
+            if let url = URL(string: "https://iridiaemu.github.io/iridia/") {
               openURL(url)
             }
           }

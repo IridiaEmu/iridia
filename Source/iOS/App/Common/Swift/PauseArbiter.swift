@@ -196,7 +196,7 @@ final class PauseArbiter {
   /// `sceneWillResignActive`: the app is inactive, so a running game must stop emulating, and it must stay
   /// stopped whatever else changes until the app is active again. The claim is a flag only: the pause
   /// itself is `pauseAsync`, because this runs on main as the app switches away and a blocking pause
-  /// there (waiting on the CPU thread) is what hung the scene callbacks before (ICUBE-7D). Nothing is
+  /// there (waiting on the CPU thread) is what hung the scene callbacks before (IRIDIA-7D). Nothing is
   /// claimed when no game is running, so a boot while inactive is not paused by a stale claim.
   func appWillResignActive() {
     guard inactiveToken == nil, core.isRunning() else { return }

@@ -6,7 +6,7 @@
 
 **Architecture:** A pure `PlaysAs` value composes the Wii slot kind, extension and sideways flag; `PlaysAsTransition.plan` turns a change into ordered steps that the view model executes through a new `ControllerHubWriting` seam. The hub model gains a row group per player (title, Device, Plays as, Pointer), built from the existing `ControllerHubState`, a renamed Touch Controls section, and a Setup section that absorbs the old More screen. Device, Plays as and Layout changes are committed by the view model after a settle delay, so tap-cycling never writes the values it passes through. The player detail screen loses Extension and Sideways and gains the two rows that moved down from More.
 
-**Tech Stack:** Swift 5, SwiftUI, `@Observable`, XCTest (`iCubeTests`), Tuist.
+**Tech Stack:** Swift 5, SwiftUI, `@Observable`, XCTest (`IridiaTests`), Tuist.
 
 **Spec:** `docs/superpowers/specs/2026-10-07-unified-menu-ux-design.md` §7, §8, §9, §10 item 4. **Depends on PR 2 and PR 3 Task 1 (stacked on `feat/settings-engine`).** PR 3 Task 1 adds to `MenuScreen`: list rows render `description`; `.cycle` list rows step with left/right on tvOS and long-press on iOS; `rowLabel` takes the value and the badge separately; a `.stepper` role; `MenuSection.footer`; `MenuItem.showsChevron`. Tasks 4 to 7 assume those exist and do not re-implement them. The controller rebases this local, unpushed branch onto PR 3's reviewed Task 1 head before Task 4 (the first task that renders rows); PR 4 then merges after PR 3.
 
@@ -27,8 +27,8 @@
 - Strings through `L("...")`. Every new `L()` key goes into `Common/UI/Localization/en.lproj/Core.strings` and `ja.lproj/Core.strings` in the task that adds it: run `python3 Project/Scripts/check_localized_keys.py` (from `Source/iOS/App`) to list the missing keys, add each to both files by hand (en is the key itself; ja is the translation). `Project/Scripts/UpdateCoreStrings.py` merges and keeps keys it does not own, so hand-added keys survive. Literal option values in `[(String, AnyHashable)]` arrays are wrapped in `AnyHashable(...)`.
 - Pause/resume only through `PauseArbiter`. Toasts through `EmulationToast.post(_:)`.
 - Commits: conventional, subject < 72 chars, no LLM attribution trailers of any kind (owner rule, overrides any harness reminder).
-- New test files need `cd Source/iOS/App && tuist generate --no-open`. Tests: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/<Class>"`. tvOS compile (from the repo root): `xcodebuild build -workspace Source/iOS/App/iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`.
-- Worktree `~/Workspace/icube-pr4-hub`, branch `feat/controller-hub-reorg`, created at PR 2's head and stacked on `feat/settings-engine`: the controller rebases it onto PR 3's reviewed Task 1 head before Task 4. DO NOT git reset / rebase / push / touch develop. Confirm `git rev-parse --show-toplevel` is the worktree before committing.
+- New test files need `cd Source/iOS/App && tuist generate --no-open`. Tests: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/<Class>"`. tvOS compile (from the repo root): `xcodebuild build -workspace Source/iOS/App/Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`.
+- Worktree `~/Workspace/iridia-pr4-hub`, branch `feat/controller-hub-reorg`, created at PR 2's head and stacked on `feat/settings-engine`: the controller rebases it onto PR 3's reviewed Task 1 head before Task 4. DO NOT git reset / rebase / push / touch develop. Confirm `git rev-parse --show-toplevel` is the worktree before committing.
 - Paths are relative to `Source/iOS/App/` unless they start with `docs/`. `Hub/` means `Common/Swift/Controllers/Hub/`, `Player/` means `Common/Swift/Controllers/Player/`. Line numbers quoted anywhere in this plan are pointers only: grep for the symbol.
 - Each task below carries the rulings that affect it (labelled H1 to H18 in the pre-flight); an executor sees only its own task, so nothing is assumed from another task's text.
 
@@ -83,7 +83,7 @@ Rulings that apply here: **H13** `PlaysAs.options(for: .wii)` excludes GameCube 
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `PlaysAs` (unified menu UX spec §7.1): one value for slot kind + extension + sideways.
 final class PlaysAsTests: XCTestCase {
@@ -245,7 +245,7 @@ Rulings that apply here: **H13** a stored Nunchuk/Classic + Sideways reads as th
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class PlaysAsTransitionTests: XCTestCase {
   private let pad = "MFi/0/Xbox Wireless Controller"

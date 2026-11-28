@@ -9,7 +9,7 @@
 
 set -uo pipefail
 ROUNDS="$1"; COOL="$2"; shift 2
-BUNDLE="${GCEMU_BUNDLE:-com.yl4f87nwp8.gcemu.iCube}"
+BUNDLE="${GCEMU_BUNDLE:-com.yl4f87nwp8.gcemu.Iridia}"
 UDIR="${GCEMU_USERDIR:-Library/Application Support/Iridia}"
 PLAY_ID="${PLAY_ID:-GZ2E01}"
 read -r -a EXTRA <<< "${BENCH_EXTRA--gcemuBenchState GZ2E01.s01}"

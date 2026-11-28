@@ -3,7 +3,7 @@
 
 import SwiftUI
 
-/// A small, dependency-free Markdown renderer covering exactly what iCube's bundled wiki
+/// A small, dependency-free Markdown renderer covering exactly what Iridia's bundled wiki
 /// content uses today: ATX headings, paragraphs (with inline bold/italic/code/links via
 /// `AttributedString(markdown:)`), bullet lists, numbered lists, simple pipe tables, fenced
 /// code blocks, and blockquotes.

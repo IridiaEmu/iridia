@@ -30,7 +30,7 @@
 #pragma mark - Screenshot mode
 
 // Fixed demo catalogue for `-SCREENSHOT_MODE 1`. Every title, publisher and ID
-// here is invented for iCube's own marketing shots — no real game, box art or
+// here is invented for Iridia's own marketing shots — no real game, box art or
 // trademark is referenced. Order is fixed so captures are reproducible.
 //
 // platform: DiscIO::Platform raw values — 0 GameCube disc, 2 Wii disc, 3 WAD.

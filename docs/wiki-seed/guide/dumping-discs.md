@@ -1,8 +1,8 @@
 # Dumping GameCube & Wii Discs
 
-iCube plays disc images, so before you can play a game you own, you need a copy of its disc as a file. This page covers the standard way to make one on a real Wii, how to join and shrink the result, and how to check it came out clean.
+Iridia plays disc images, so before you can play a game you own, you need a copy of its disc as a file. This page covers the standard way to make one on a real Wii, how to join and shrink the result, and how to check it came out clean.
 
-iCube does not provide, link to, or endorse any source of pre-dumped games. Dump discs you own, from hardware you own.
+Iridia does not provide, link to, or endorse any source of pre-dumped games. Dump discs you own, from hardware you own.
 
 ## What you need
 
@@ -45,7 +45,7 @@ A full single-layer Wii disc image is about 4.7 GB and a dual-layer one is about
 
 ## Shrink it to RVZ
 
-A raw `.iso` works, but a Wii disc is 4.7 GB or more. `.rvz` is Dolphin's compressed format, loads quickly, and converts back to a byte-exact `.iso` whenever you want one. See [Supported Formats](https://icube-emu.com/guide/formats/) for how it compares to the others.
+A raw `.iso` works, but a Wii disc is 4.7 GB or more. `.rvz` is Dolphin's compressed format, loads quickly, and converts back to a byte-exact `.iso` whenever you want one. See [Supported Formats](https://iridiaemu.github.io/iridia/guide/formats/) for how it compares to the others.
 
 In Dolphin on your Mac or PC, right-click the game in the list and choose **Convert File…**. Pick format `RVZ`, block size 128 KiB, and compression `zstd` at level 5. Dolphin proposes that block size, method, and level by default. Higher levels can shrink the file a little further, at the cost of a slower conversion.
 
@@ -61,7 +61,7 @@ Avoid scrubbing during conversion. RVZ already compresses unused space well, so 
 
 In Dolphin, right-click the game, choose **Properties**, and open the **Verify** tab. Tick CRC32, MD5, and SHA-1 and run it. If Dolphin has the `redump.org` data, it tells you if your hashes match a known disc. A mismatch can mean a bad read, so dump the disc again before assuming it's a different release.
 
-## Get it onto iCube
+## Get it onto Iridia
 
 Copy the `.iso` or `.rvz` to your device with **Wi-Fi / Web Import** (under Help in this wiki), or use **Import Game** in the library's **Import** menu on iPhone and iPad.
 

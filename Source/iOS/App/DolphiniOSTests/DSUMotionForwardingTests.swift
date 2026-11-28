@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The DSU server streams the Wii Remote IMU axes the touch controller writes. The IMU writers put
 /// the SAME signed value on both halves of each pair (accel in m/s^2, gyro in rad/s), and the core

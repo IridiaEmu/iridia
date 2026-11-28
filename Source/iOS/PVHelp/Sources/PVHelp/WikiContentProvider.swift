@@ -7,7 +7,7 @@ import FoundationNetworking
 #endif
 
 /// Minimal seam over `URLSession` so tests can substitute a fake transport instead of hitting
-/// the network (which would also just 404 today, since `icube-wiki` doesn't exist yet).
+/// the network (which would also just 404 today, since `iridia-wiki` doesn't exist yet).
 protocol WikiURLLoading: Sendable {
     func data(from url: URL) async throws -> (Data, URLResponse)
 }
@@ -54,7 +54,7 @@ public final class WikiContentProvider: Sendable {
             return cached
         }
 
-        // Try network (404s until icube-wiki exists; falls through below)
+        // Try network (404s until iridia-wiki exists; falls through below)
         if let tree = await refreshNavigationTree() {
             return tree
         }
@@ -87,7 +87,7 @@ public final class WikiContentProvider: Sendable {
     /// Load a wiki page with cache-first strategy and GitBook preprocessing.
     ///
     /// Fallback order: valid cache -> stale cache (+ background refresh) -> live network ->
-    /// bundled seed content shipped in this package's `Resources/` (covers `icube-wiki` not
+    /// bundled seed content shipped in this package's `Resources/` (covers `iridia-wiki` not
     /// existing yet, or just being offline) -> a plain "not cached yet" placeholder for any
     /// page this app didn't ship a bundled copy of.
     public func loadPage(path: String, title: String) async -> WikiPage {
@@ -108,7 +108,7 @@ public final class WikiContentProvider: Sendable {
         }
 
         // Bundled offline fallback — the app must be fully useful with only this content,
-        // since it's what ships until icube-wiki exists.
+        // since it's what ships until iridia-wiki exists.
         if let bundled = Self.bundledContent(forPath: path) {
             let processed = GitBookPreprocessor.process(bundled)
             return WikiPage(path: path, title: title, content: processed)
@@ -133,7 +133,7 @@ public final class WikiContentProvider: Sendable {
 
     /// Resolves a wiki-style path (e.g. `"help/web-import.md"` or `"SUMMARY.md"`) to bundled
     /// resource content shipped in `WikiContent/`, mirroring the same relative layout as the
-    /// `icube-wiki` repo this will eventually fetch from (see `docs/wiki-seed/` at the repo
+    /// `iridia-wiki` repo this will eventually fetch from (see `docs/wiki-seed/` at the repo
     /// root, which is the canonical source these resources are copied from).
     private static func bundledContent(forPath path: String) -> String? {
         guard let url = bundledURL(forPath: path),

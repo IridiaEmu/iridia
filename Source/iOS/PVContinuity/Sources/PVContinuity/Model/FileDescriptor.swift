@@ -7,7 +7,7 @@ import Foundation
 ///
 /// ## Coordinate space — read this before adding a call site
 ///
-/// `relativePath` is **relative to iCube's User directory** — the same root
+/// `relativePath` is **relative to Iridia's User directory** — the same root
 /// `PVSyncRules.SyncClassifier` classifies against, and the same root
 /// `File::GetUserPath(D_USER_IDX)` returns in the core. Examples:
 /// `StateSaves/GALE01.s01`, `GC/USA/MemoryCardA.raw`, `Software/game.rvz`.

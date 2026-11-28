@@ -4,7 +4,7 @@
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Covers `ControllerHubModelBuilder` (controller hub spec, "Controllers hub"): rows per system,
 /// "Show All Ports" collapsing, platform differences. Pure: every action is a recorded closure,
@@ -308,9 +308,18 @@ final class ControllerHubModelBuilderTests: XCTestCase {
 
   // MARK: Setup and lights
 
+  /// The DSU row only shows with the network features (off since 1.2.5: no local network access).
   func test_setup_rows_iOS_and_tvOS() {
-    XCTAssertEqual(ids(make(state(system: .gamecube)), section: "setup"), ["background-input", "takes-player-1", "rumble", "rumble-test", "dsu"])
-    XCTAssertEqual(ids(make(state(system: .gamecube), platform: .tvos), section: "setup"), ["background-input", "dsu"])
+    let dsu = IridiaFeatures.networkSharing ? ["dsu"] : []
+    XCTAssertEqual(ids(make(state(system: .gamecube)), section: "setup"), ["background-input", "takes-player-1", "rumble", "rumble-test"] + dsu)
+    XCTAssertEqual(ids(make(state(system: .gamecube), platform: .tvos), section: "setup"), ["background-input"] + dsu)
+  }
+
+  func test_dsuRow_isHidden_whileNetworkFeaturesAreOff() throws {
+    try XCTSkipIf(IridiaFeatures.networkSharing)
+    var hub = state(system: .gamecube)
+    hub.dsuClientEnabled = true
+    XCTAssertNil(make(hub).item(id: "dsu"))
   }
 
   func test_setup_rowsWriteThroughTheirActions() {
@@ -468,7 +477,8 @@ final class ControllerHubModelBuilderTests: XCTestCase {
     XCTAssertFalse(ids(make(state(system: .both), platform: .tvos), section: "devices").contains("wiimote-scan"))
   }
 
-  func test_dsuRow_summarisesTheClient_andPushes() {
+  func test_dsuRow_summarisesTheClient_andPushes() throws {
+    try XCTSkipUnless(IridiaFeatures.networkSharing, "the DSU row is hidden while network features are off")
     var hub = state(system: .gamecube)
     XCTAssertEqual(make(hub).item(id: "dsu")?.subtitle, "Off")
     hub.dsuClientEnabled = true
@@ -478,7 +488,8 @@ final class ControllerHubModelBuilderTests: XCTestCase {
     guard case .destination = model.item(id: "dsu")?.role else { return XCTFail("DSU must push") }
   }
 
-  func test_dsuRow_summarisesOneServerAsSingular() {
+  func test_dsuRow_summarisesOneServerAsSingular() throws {
+    try XCTSkipUnless(IridiaFeatures.networkSharing, "the DSU row is hidden while network features are off")
     var hub = state(system: .gamecube)
     hub.dsuClientEnabled = true
     hub.dsuServerCount = 1

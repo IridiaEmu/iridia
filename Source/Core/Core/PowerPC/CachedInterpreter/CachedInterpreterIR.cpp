@@ -3,15 +3,15 @@
 
 #include "Core/PowerPC/CachedInterpreter/CachedInterpreterIR.h"
 
-// iCube 2026-09-16: threaded (computed-goto) dispatch for ExecuteOneBlock. With the switch loop, the
+// Iridia 2026-09-16: threaded (computed-goto) dispatch for ExecuteOneBlock. With the switch loop, the
 // on-device Time Profiler put the executor's self time on the switch's single indirect branch (samples
 // pile up on the case entry points and the jump-table load). Direct threading gives every handler its
 // own indirect branch, so the predictor sees per-handler history. GNU labels-as-values; the switch loop
 // stays as the fallback for other compilers.
 #if defined(__clang__) || defined(__GNUC__)
-#define ICUBE_IR_THREADED_DISPATCH 1
+#define IRIDIA_IR_THREADED_DISPATCH 1
 #else
-#define ICUBE_IR_THREADED_DISPATCH 0
+#define IRIDIA_IR_THREADED_DISPATCH 0
 #endif
 
 #include <algorithm>
@@ -49,30 +49,30 @@
 #include "Core/PowerPC/PowerPC.h"
 #include "Core/System.h"
 
-// iCube M2: IR optimizer-pass flags, read once at codegen time (in ClearCache/RefreshConfig, mirroring the
+// Iridia M2: IR optimizer-pass flags, read once at codegen time (in ClearCache/RefreshConfig, mirroring the
 // CIR's Init read). When both are false the optimizer-pass stage makes ZERO edits to the lowered vector, so
 // the IR engine's behavior is byte-identical to M1. Config changes require a core restart (the established
 // CIR pattern — these are read once, not per-block).
 static bool s_ir_dead_flag_elim = false;
 static bool s_ir_dead_flag_elim_validate = false;
 
-// iCube IR M4: constant-address fusion flags, read once at Init (mirroring the M2 reads). When both are false
+// Iridia IR M4: constant-address fusion flags, read once at Init (mirroring the M2 reads). When both are false
 // the pass makes ZERO edits to the lowered vector, so the engine's behavior is byte-identical to M3.
 static bool s_ir_const_fusion = false;
 static bool s_ir_const_fusion_validate = false;
 
-// iCube IR M5: micro-op fusion flags, read once at Init (mirroring the M2/M4 reads). When both are false the
+// Iridia IR M5: micro-op fusion flags, read once at Init (mirroring the M2/M4 reads). When both are false the
 // pass makes ZERO edits to the lowered vector, so the engine's behavior is byte-identical to M4.
 static bool s_ir_microop_fusion = false;
 static bool s_ir_microop_fusion_validate = false;
 
-// iCube IR M3: block linking (reuses MAIN_CIR_BLOCK_LINKING, default true => ON for the IR core, since it
+// Iridia IR M3: block linking (reuses MAIN_CIR_BLOCK_LINKING, default true => ON for the IR core, since it
 // is correctness-preserving by construction). Read once in Init, mirroring the CIR's read-once discipline.
 // When false, EndBlockLink ops are never lowered (plain EndBlock instead) and jo.enableBlocklink stays off,
 // so the engine's behavior is byte-identical to the pre-M3 (M2) lowering.
 static bool s_ir_block_linking = false;
 
-// iCube IR M6: PIC direct-pointer load/store. Reuses the shipping CIR's MAIN_CIR_PIC_LOADSTORE flag (default
+// Iridia IR M6: PIC direct-pointer load/store. Reuses the shipping CIR's MAIN_CIR_PIC_LOADSTORE flag (default
 // true) to opt the fast path in/out, mirroring the CIR's read-once-in-Init discipline. Its validate twin
 // (MAIN_CIR_IR_PIC_LOADSTORE_VALIDATE, default false) double-runs every PIC op vs the plain interpreter op.
 // When the PIC flag is off PassPICLoadStore never runs, so the lowered vector stays byte-identical to the M5
@@ -81,7 +81,7 @@ static bool s_ir_block_linking = false;
 static bool s_ir_pic_loadstore = false;
 static bool s_ir_pic_loadstore_validate = false;
 
-// iCube IR M7: specialized-op direct dispatch. Reuses the shipping CIR's MAIN_CIR_SPECIALIZED_OPS flag (already
+// Iridia IR M7: specialized-op direct dispatch. Reuses the shipping CIR's MAIN_CIR_SPECIALIZED_OPS flag (already
 // in the UI, default ON) so the IR honors the SAME toggle as the CIR — no new user-facing flag. Its validate
 // twin (MAIN_CIR_IR_SPECIALIZED_OPS_VALIDATE, default false) dual-runs every specialized op vs the plain
 // interpreter op. When the specialized flag is off PassSpecializedOps never runs, so the lowered vector stays
@@ -89,7 +89,7 @@ static bool s_ir_pic_loadstore_validate = false;
 // Init, mirroring the read-once discipline of every other IR flag.
 static bool s_ir_specialized_ops = false;
 static bool s_ir_specialized_ops_validate = false;
-// iCube: FP + paired-single ARITHMETIC dispatch specialization, the IR mirror of the CIR's
+// Iridia: FP + paired-single ARITHMETIC dispatch specialization, the IR mirror of the CIR's
 // s_specialized_fp_arith (MAIN_CIR_SPECIALIZED_FP_ARITH, default OFF). SEPARATE from s_ir_specialized_ops so
 // the FP/PS-arith direct-dispatch can be A/B-tested independently of the (default-ON) integer/LS
 // specialization — matching the CIR's per-list gating. When off PassSpecializedOps copies these ops through
@@ -98,7 +98,7 @@ static bool s_ir_specialized_ops_validate = false;
 // IRIsLoadStoreSpecOp); the double-run reuses s_ir_specialized_ops_validate (no separate validate read).
 static bool s_ir_specialized_fp_arith = false;
 
-// iCube IR M7: specialized-op whitelist + compact-op-id machinery, COPIED VERBATIM from the shipping CIR
+// Iridia IR M7: specialized-op whitelist + compact-op-id machinery, COPIED VERBATIM from the shipping CIR
 // (CachedInterpreter.cpp's CIR_SPECIALIZED_ALU_OPS / CIR_SPECIALIZED_LS_OPS X-macros). KEEP IN SYNC with that
 // file: the two whitelists, the enum, IsSpecializedOp, SpecOpId, IsLoadStoreSpecOp, and the dispatch switch
 // must match the CIR op-for-op so the IR honors the exact same specialized set + semantics + eligibility. A
@@ -230,7 +230,7 @@ static bool IRIsLoadStoreSpecOp(IrSpecOp id)
   }
 }
 
-// iCube: true IFF this opcode's chosen handler is an FP or paired-single ARITHMETIC op on the arith
+// Iridia: true IFF this opcode's chosen handler is an FP or paired-single ARITHMETIC op on the arith
 // whitelists. The pass uses this to gate FP/PS arith on the default-OFF s_ir_specialized_fp_arith (mirroring
 // the CIR's emit-site IsFpArithSpecializedOp gate) while every other specialized op stays on s_ir_specialized_ops.
 static bool IRIsFpArithSpecializedOp(void (*func)(Interpreter&, UGeckoInstruction))
@@ -265,7 +265,7 @@ static bool IRIsFpArithSpecializedOp(void (*func)(Interpreter&, UGeckoInstructio
     }                                                                                              \
   } while (0)
 
-// iCube IR M6: PIC (position-independent-code) direct-pointer load/store region resolution — PORTED VERBATIM
+// Iridia IR M6: PIC (position-independent-code) direct-pointer load/store region resolution — PORTED VERBATIM
 // from CachedInterpreter.cpp's CI_GetRegionInfo / CI_RegionOffset. Resolves an effective address to a host RAM
 // base pointer + offset, bypassing the per-access MMU/region lookup. Integer single-access D-form/X-form only;
 // anything not resolvable here (base == nullptr) falls back to the generic interpreter handler. The CIR is the
@@ -334,7 +334,7 @@ static inline u32 IR_RegionOffset(const IR_RegionInfo& r, u32 ea)
 }
 }  // namespace
 
-// iCube IR M3: bound on consecutive linked hops inside one ExecuteOneBlock, mirroring the CIR's
+// Iridia IR M3: bound on consecutive linked hops inside one ExecuteOneBlock, mirroring the CIR's
 // CIR_MAX_LINKED_HOPS. Forces a dispatcher round-trip after this many links regardless of downcount, so a
 // wake-race can't spin unbounded. A fresh local per ExecuteOneBlock entry resets it.
 static constexpr u32 IR_MAX_LINKED_HOPS = 256;
@@ -372,7 +372,7 @@ void CachedInterpreterIRBlockCache::ClearRangesToFree()
 void CachedInterpreterIRBlockCache::WriteLinkBlock(const JitBlock::LinkData& source,
                                                    const JitBlock* dest)
 {
-  // iCube IR M3: delegate to the engine, which owns m_block_ir and the IR vector layout. dest != nullptr
+  // Iridia IR M3: delegate to the engine, which owns m_block_ir and the IR vector layout. dest != nullptr
   // patches the source block's EndBlockLink op to the target vector; dest == nullptr (unlink/destroy)
   // clears it. Reuses the SAME upstream link/unlink machinery the shipping CIR uses (LinkBlockExits /
   // UnlinkBlock / DestroyBlock all funnel here), so a stale link can never survive a target's destruction:
@@ -400,7 +400,7 @@ CachedInterpreterIR::~CachedInterpreterIR() = default;
 
 void CachedInterpreterIR::Init()
 {
-  // iCube IR M6: wire the fastmem arena BEFORE RefreshConfig() — RefreshConfig computes jo.fastmem from
+  // Iridia IR M6: wire the fastmem arena BEFORE RefreshConfig() — RefreshConfig computes jo.fastmem from
   // jo.fastmem_arena (JitBase.cpp ~line 138), and the shipping CIR's Init does exactly this so its PIC fast
   // path can be gated on jo.fastmem. Without this call jo.fastmem_arena stays false -> jo.fastmem is always
   // false -> PassPICLoadStore's jo.fastmem gate is never satisfied and the PIC win is silently inert. The
@@ -411,35 +411,35 @@ void CachedInterpreterIR::Init()
   InitFastmemArena();
   RefreshConfig();
 
-  // iCube M2: read the optimizer-pass flags once at codegen time. Default OFF => no IR edits.
+  // Iridia M2: read the optimizer-pass flags once at codegen time. Default OFF => no IR edits.
   s_ir_dead_flag_elim = Config::Get(Config::MAIN_CIR_IR_DEAD_FLAG_ELIM);
   s_ir_dead_flag_elim_validate = Config::Get(Config::MAIN_CIR_IR_DEAD_FLAG_ELIM_VALIDATE);
 
-  // iCube IR M4: read the constant-address fusion flags once. Default OFF => no IR edits.
+  // Iridia IR M4: read the constant-address fusion flags once. Default OFF => no IR edits.
   s_ir_const_fusion = Config::Get(Config::MAIN_CIR_IR_CONST_FUSION);
   s_ir_const_fusion_validate = Config::Get(Config::MAIN_CIR_IR_CONST_FUSION_VALIDATE);
 
-  // iCube IR M5: read the micro-op fusion flags once. Default OFF => no IR edits.
+  // Iridia IR M5: read the micro-op fusion flags once. Default OFF => no IR edits.
   s_ir_microop_fusion = Config::Get(Config::MAIN_CIR_IR_MICROOP_FUSION);
   s_ir_microop_fusion_validate = Config::Get(Config::MAIN_CIR_IR_MICROOP_FUSION_VALIDATE);
 
-  // iCube IR M3: read block linking once (reuses MAIN_CIR_BLOCK_LINKING; default true).
+  // Iridia IR M3: read block linking once (reuses MAIN_CIR_BLOCK_LINKING; default true).
   s_ir_block_linking = Config::Get(Config::MAIN_CIR_BLOCK_LINKING);
 
-  // iCube IR M6: read the PIC load/store flag (reuses MAIN_CIR_PIC_LOADSTORE; default true) and its validate
+  // Iridia IR M6: read the PIC load/store flag (reuses MAIN_CIR_PIC_LOADSTORE; default true) and its validate
   // twin (default false). When the PIC flag is off the pass never runs (byte-identical to the M5 lowering).
   s_ir_pic_loadstore = Config::Get(Config::MAIN_CIR_PIC_LOADSTORE);
   s_ir_pic_loadstore_validate = Config::Get(Config::MAIN_CIR_IR_PIC_LOADSTORE_VALIDATE);
 
-  // iCube IR M7: read the specialized-op flag (reuses MAIN_CIR_SPECIALIZED_OPS; default true) and its validate
+  // Iridia IR M7: read the specialized-op flag (reuses MAIN_CIR_SPECIALIZED_OPS; default true) and its validate
   // twin (default false). When the specialized flag is off the pass never runs (byte-identical to the M5/M6
   // lowering); the validate twin only ever runs when BOTH are on.
   s_ir_specialized_ops = Config::Get(Config::MAIN_CIR_SPECIALIZED_OPS);
   s_ir_specialized_ops_validate = Config::Get(Config::MAIN_CIR_IR_SPECIALIZED_OPS_VALIDATE);
-  // iCube: FP/PS arith dispatch specialization (reuses the CIR's MAIN_CIR_SPECIALIZED_FP_ARITH; default OFF).
+  // Iridia: FP/PS arith dispatch specialization (reuses the CIR's MAIN_CIR_SPECIALIZED_FP_ARITH; default OFF).
   // When off PassSpecializedOps copies these ops through untouched (byte-identical to baseline).
   s_ir_specialized_fp_arith = Config::Get(Config::MAIN_CIR_SPECIALIZED_FP_ARITH);
-  // iCube: the IR engine reaches the SAME shared paired-single handlers (Interpreter_Paired.cpp /
+  // Iridia: the IR engine reaches the SAME shared paired-single handlers (Interpreter_Paired.cpp /
   // Interpreter_LoadStorePaired.cpp) via its Interpret ops, so it must refresh those flags per game-boot
   // too. The CIR set these in its own Init(); without these the IR engine ran with stale/never-set
   // PS-NEON + PSQ fast-path state, so those toggles had no effect under the IR engine.
@@ -450,7 +450,7 @@ void CachedInterpreterIR::Init()
   AllocCodeSpace(CODE_SIZE);
   ResetFreeMemoryRanges();
 
-  // iCube IR M3: enable the upstream JitBaseBlockCache link/unlink machinery when block linking is on, so
+  // Iridia IR M3: enable the upstream JitBaseBlockCache link/unlink machinery when block linking is on, so
   // FinalizeBlock(block_link) -> LinkBlock -> WriteLinkBlock resolves the EndBlockLink ops and DestroyBlock
   // -> UnlinkBlock -> WriteLinkBlock(.., nullptr) clears them. When off, no LinkData is pushed and this is
   // byte-identical to the prior no-linking path.
@@ -489,7 +489,7 @@ s32 CachedInterpreterIR::EndBlock(PowerPC::PowerPCState& ppc_state,
   return 0;
 }
 
-// iCube IR M3: linkable-terminal handler. The accounting (pc/downcount/PMC) is IDENTICAL to EndBlock<false>
+// Iridia IR M3: linkable-terminal handler. The accounting (pc/downcount/PMC) is IDENTICAL to EndBlock<false>
 // and runs on EVERY exit (linked or not), so the architectural result is exactly what a plain EndBlock
 // would have produced. The RETURN VALUE is the link decision, not a tape distance: 1 == "the chain MAY
 // follow link_target_ir", 0 == "exit to the dispatcher". The downcount<=0 and npc!=expected_pc guards
@@ -652,7 +652,7 @@ s32 CachedInterpreterIR::DispatchIRInst(PowerPC::PowerPCState& ppc_state, const 
   case IROp::EndBlockProfiled:
     return EndBlock<true>(ppc_state, inst.u.end_block_profiled);
   case IROp::EndBlockLink:
-    // iCube IR M3: ExecuteOneBlock handles this op inline (it owns the chain + Running/hop-cap guards). If
+    // Iridia IR M3: ExecuteOneBlock handles this op inline (it owns the chain + Running/hop-cap guards). If
     // ever dispatched here, treat it as a block exit: EndBlockLink's accounting runs, and we map any
     // "may-follow" (nonzero) to 0 so a caller using the 0==exit contract still terminates correctly rather
     // than mis-following a link it cannot act on.
@@ -681,30 +681,30 @@ s32 CachedInterpreterIR::DispatchIRInst(PowerPC::PowerPCState& ppc_state, const 
   case IROp::InterpretDeadFlagValidate:
     return InterpretDeadFlagValidate(ppc_state, inst.u.dead_flag_validate);
   case IROp::SetRegConst:
-    // iCube IR M4: fast-pathed inline in ExecuteOneBlock; handled here too as the switch fallback and to
+    // Iridia IR M4: fast-pathed inline in ExecuteOneBlock; handled here too as the switch fallback and to
     // satisfy -Wswitch on the new enumerator.
     return SetRegConst(ppc_state, inst.u.set_reg_const);
   case IROp::SetRegConstValidate:
     return SetRegConstValidate(ppc_state, inst.u.set_reg_const_validate);
   case IROp::FusedAluRun:
-    // iCube IR M5: fast-pathed inline in ExecuteOneBlock; handled here too as the switch fallback and to
+    // Iridia IR M5: fast-pathed inline in ExecuteOneBlock; handled here too as the switch fallback and to
     // satisfy -Wswitch on the new enumerator.
     return FusedAluRun(ppc_state, inst.u.fused_alu_run);
   case IROp::FusedAluRunValidate:
     return FusedAluRunValidate(ppc_state, inst.u.fused_alu_run_validate);
   case IROp::LoadStorePIC:
-    // iCube IR M6: fast-pathed inline in ExecuteOneBlock; handled here too as the switch fallback and to
+    // Iridia IR M6: fast-pathed inline in ExecuteOneBlock; handled here too as the switch fallback and to
     // satisfy -Wswitch on the new enumerator.
     return LoadStorePIC<false>(ppc_state, inst.u.load_store_pic);
   case IROp::LoadStorePICPC:
     return LoadStorePIC<true>(ppc_state, inst.u.load_store_pic);
   case IROp::LoadStorePICValidate:
-    // iCube IR M6: write_pc carried in cr_out bit 7 (load/stores write no CR field, so the bit is free).
+    // Iridia IR M6: write_pc carried in cr_out bit 7 (load/stores write no CR field, so the bit is free).
     return (inst.cr_out & 0x80) ?
                LoadStorePICValidate<true>(ppc_state, inst.u.load_store_pic_validate) :
                LoadStorePICValidate<false>(ppc_state, inst.u.load_store_pic_validate);
   case IROp::Specialized:
-    // iCube IR M7: fast-pathed inline in ExecuteOneBlock; handled here too as the switch fallback and to
+    // Iridia IR M7: fast-pathed inline in ExecuteOneBlock; handled here too as the switch fallback and to
     // satisfy -Wswitch on the new enumerator. write_pc is encoded in the op TAG (Specialized vs SpecializedPC),
     // NOT in cr_out — specialized ALU ops can have a nonzero cr_out (cmp/andx. etc.), so the M6 cr_out-bit-7
     // trick is unsafe here.
@@ -712,7 +712,7 @@ s32 CachedInterpreterIR::DispatchIRInst(PowerPC::PowerPCState& ppc_state, const 
   case IROp::SpecializedPC:
     return Specialized<true>(ppc_state, inst.u.specialized);
   case IROp::SpecializedValidate:
-    // iCube IR M7: write_pc is always false for the whitelist (no canEndBlock op), so there is one enumerator.
+    // Iridia IR M7: write_pc is always false for the whitelist (no canEndBlock op), so there is one enumerator.
     return SpecializedValidate<false>(ppc_state, inst.u.specialized_validate);
   }
   return 0;
@@ -732,7 +732,7 @@ void CachedInterpreterIR::ReleaseBlockIR(const JitBlock& block)
     m_block_ir.erase(it);
   }
 
-  // iCube IR M5: retire this block's fused-run pool the same way (parallel map keyed by the same normalEntry).
+  // Iridia IR M5: retire this block's fused-run pool the same way (parallel map keyed by the same normalEntry).
   // The pool's heap address is stable across the unique_ptr move, so any in-flight FusedAluRun operand
   // pointing at it stays valid until the next dispatch boundary frees the pending list. Absent unless the M5
   // pass produced a fused run for this block.
@@ -744,7 +744,7 @@ void CachedInterpreterIR::ReleaseBlockIR(const JitBlock& block)
   }
 }
 
-// iCube IR M3: patch (dest != nullptr) or clear (dest == nullptr) the source block's link.
+// Iridia IR M3: patch (dest != nullptr) or clear (dest == nullptr) the source block's link.
 //
 // source.exitPtrs was set in EmitEndBlockLink to the source block's anchor slot (the AnyCallback at
 // normalEntry). The anchor's IRBlockAnchorOperands carries a raw pointer to the source block's IR vector,
@@ -796,7 +796,7 @@ void CachedInterpreterIR::PatchBlockLink(const JitBlock::LinkData& source, const
 }
 
 // ============================================================================
-// iCube M2: IR optimizer-pass framework + first pass (dead CR-flag elimination).
+// Iridia M2: IR optimizer-pass framework + first pass (dead CR-flag elimination).
 // ============================================================================
 
 // The pass stage: a flat chain of `if (flag) Pass(ir);`. Registering a future pass (const-fold,
@@ -806,7 +806,7 @@ void CachedInterpreterIR::PatchBlockLink(const JitBlock::LinkData& source, const
 void CachedInterpreterIR::RunIROptimizationPasses(std::vector<IRInst>& ir,
                                                   std::vector<CachedInterpreterIRFusedOp>& fused_pool) const
 {
-  // iCube IR M6: PIC direct-pointer load/store. Registered FIRST so it rewrites eligible plain Interpret
+  // Iridia IR M6: PIC direct-pointer load/store. Registered FIRST so it rewrites eligible plain Interpret
   // load/stores before the other passes look at the vector. Load/stores are FL_LOADSTORE, so M4/M5 never
   // select them (IsFusibleAluOp / ConstAddrFusionApplies require non-load/store ops), making the ordering
   // independent — but running first keeps the substitution unambiguous. Gated on MAIN_CIR_PIC_LOADSTORE.
@@ -814,10 +814,10 @@ void CachedInterpreterIR::RunIROptimizationPasses(std::vector<IRInst>& ir,
     PassPICLoadStore(ir);
   if (s_ir_dead_flag_elim)
     PassDeadFlagElim(ir);
-  // iCube IR M4: constant-address fusion (lis+addi/addis/ori -> SetRegConst). Default OFF.
+  // Iridia IR M4: constant-address fusion (lis+addi/addis/ori -> SetRegConst). Default OFF.
   if (s_ir_const_fusion)
     PassConstAddrFusion(ir);
-  // iCube IR M5: micro-op fusion (coalesce runs of plain Interpret<false> integer ALU ops -> FusedAluRun).
+  // Iridia IR M5: micro-op fusion (coalesce runs of plain Interpret<false> integer ALU ops -> FusedAluRun).
   // Registered LAST on purpose: addi/addis (OPCD 14/15) are in the fusible allowlist, so running this before
   // const-fusion would swallow lis+addi pairs into runs and starve M4 (2 ops -> 1 store is strictly better
   // than 2 ops -> 1 fused dispatch for that pair). DeadFlagElim's Rc-cleared ops stay IROp::Interpret and so
@@ -825,7 +825,7 @@ void CachedInterpreterIR::RunIROptimizationPasses(std::vector<IRInst>& ir,
   // a run, which is correct. Default OFF.
   if (s_ir_microop_fusion)
     PassMicroOpFusion(ir, fused_pool);
-  // iCube IR M7: specialized-op direct dispatch. Registered LAST on purpose. addi/addis/ori are in BOTH this
+  // Iridia IR M7: specialized-op direct dispatch. Registered LAST on purpose. addi/addis/ori are in BOTH this
   // whitelist and M4's const-fusion / M5's fusible allowlist, so running this before them would rewrite those
   // ops to IROp::Specialized and starve M4/M5 (which match only IROp::Interpret) — running last makes
   // specialized the mop-up for ALU ops that did not fuse. The integer load/stores were already claimed by M6's
@@ -838,7 +838,7 @@ void CachedInterpreterIR::RunIROptimizationPasses(std::vector<IRInst>& ir,
   //   if (s_ir_const_fold) PassConstFold(ir);
 }
 
-// iCube M2 dead-flag-elim predicate. Byte-identical logic to the shipping CIR's DeadFlagElimApplies, but
+// Iridia M2 dead-flag-elim predicate. Byte-identical logic to the shipping CIR's DeadFlagElimApplies, but
 // reading the per-inst metadata the lowering copied from PPCAnalyst (crOut/crDiscardable/opinfo flags/Rc)
 // instead of a live CodeOp. True IFF this op writes CR fields that are ALL discardable AND the Rc bit is the
 // genuine mechanism that controls that CR write — so clearing Rc in the inst word skips the dead CR while
@@ -906,7 +906,7 @@ void CachedInterpreterIR::PassDeadFlagElim(std::vector<IRInst>& ir) const
 }
 
 // ============================================================================
-// iCube IR M4: constant-address fusion pass + handlers.
+// Iridia IR M4: constant-address fusion pass + handlers.
 //
 // This is the FIRST optimization that the shipping data-interpreted CachedInterpreter cannot easily do: it
 // folds two adjacent interpreter dispatches into one, which needs the explicit IRInst layer to rewrite a
@@ -922,7 +922,7 @@ static constexpr u32 PPC_OPCD_ADDI = 14;   // addi / li / subi
 static constexpr u32 PPC_OPCD_ADDIS = 15;  // addis / lis
 static constexpr u32 PPC_OPCD_ORI = 24;    // ori
 
-// iCube IR M4: const-fusion recognizer. See header. Mirrors the interpreter's own arithmetic EXACTLY so the
+// Iridia IR M4: const-fusion recognizer. See header. Mirrors the interpreter's own arithmetic EXACTLY so the
 // folded constant equals running both ops (see Interpreter::addi/addis/ori).
 bool CachedInterpreterIR::ConstAddrFusionApplies(const IRInst& first, const IRInst& second,
                                                  u32& out_reg, u32& out_value)
@@ -980,7 +980,7 @@ bool CachedInterpreterIR::ConstAddrFusionApplies(const IRInst& first, const IRIn
   return true;
 }
 
-// iCube IR M4: constant-address fusion pass. IRInst is NOT move-assignable (the operand union holds
+// Iridia IR M4: constant-address fusion pass. IRInst is NOT move-assignable (the operand union holds
 // reference members, so copy/move assignment is deleted — this is why M2's PassDeadFlagElim mutates in place
 // rather than erasing/inserting). Collapsing two elements into one therefore cannot use vector erase/insert;
 // instead we build a FRESH vector by construction (push_back is fine) and swap it in. Walk by index: a
@@ -1031,7 +1031,7 @@ void CachedInterpreterIR::PassConstAddrFusion(std::vector<IRInst>& ir) const
   ir.swap(out);
 }
 
-// iCube IR M4: fused constant-set handler. The whole point of the pass: one dispatch, one store, instead of
+// Iridia IR M4: fused constant-set handler. The whole point of the pass: one dispatch, one store, instead of
 // two interpreter dispatches. No flags, no CR/CA, no memory, no pc write.
 s32 CachedInterpreterIR::SetRegConst(PowerPC::PowerPCState& ppc_state,
                                      const SetRegConstOperands& operands)
@@ -1040,7 +1040,7 @@ s32 CachedInterpreterIR::SetRegConst(PowerPC::PowerPCState& ppc_state,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube IR M4: const-fusion validate handler. Mirrors the M2 validate discipline: run the REFERENCE (the
+// Iridia IR M4: const-fusion validate handler. Mirrors the M2 validate discipline: run the REFERENCE (the
 // original two ops, via the interpreter) on a snapshot of rX, capture the result, RESTORE rX, then commit the
 // SHIPPING form (gpr[rX] = precomputed value, run LAST), and ASSERT the two rX results match. The folded ops
 // write ONLY gpr[rX] (addi/addis/ori with RA==dest==source: no CR/CA, no memory, no pc), so the diff is
@@ -1070,7 +1070,7 @@ s32 CachedInterpreterIR::SetRegConstValidate(PowerPC::PowerPCState& ppc_state,
 }
 
 // ============================================================================
-// iCube IR M5: micro-op fusion pass + handlers.
+// Iridia IR M5: micro-op fusion pass + handlers.
 //
 // Ports the shipping CachedInterpreter's proven micro-op fusion (MAIN_CIR_MICROOP_FUSION) to the IR engine as
 // an optimizer pass. The CIR re-implements each fused ALU op as a hand-rolled MicroOp (CONST32/ADDI/...) run
@@ -1080,7 +1080,7 @@ s32 CachedInterpreterIR::SetRegConstValidate(PowerPC::PowerPCState& ppc_state,
 // PREDICATE (is_simple_mop) and its run-build break conditions; the arithmetic is the interpreter's own.
 // ============================================================================
 
-// iCube IR M5: COPIED VERBATIM from CachedInterpreter::DoJit's is_simple_mop lambda — the exact opcode
+// Iridia IR M5: COPIED VERBATIM from CachedInterpreter::DoJit's is_simple_mop lambda — the exact opcode
 // allowlist the shipping CIR's micro-op fusion deems fusible. Every opcode here has no record/Rc-controlled
 // CR write that the IR path can't already handle, no exception, no PC write, and no load/store, so a run of
 // them can be dispatched in one inner loop with no per-op pc/exception bookkeeping. cmp/cmpl/cmpi/cmpli write
@@ -1153,7 +1153,7 @@ bool CachedInterpreterIR::IsFusibleAluOp(UGeckoInstruction inst)
   }
 }
 
-// iCube IR M5: micro-op fusion pass. IRInst is NOT move-assignable (operand union holds reference members),
+// Iridia IR M5: micro-op fusion pass. IRInst is NOT move-assignable (operand union holds reference members),
 // so — exactly like M4's PassConstAddrFusion — we build a FRESH vector by construction and swap it in rather
 // than erasing in place. Walk by index; a maximal run of >= 2 consecutive run-members collapses to one
 // FusedAluRun (the run's (func,inst) pairs appended to `pool`, the op carrying pool+offset+count). A lone
@@ -1235,7 +1235,7 @@ void CachedInterpreterIR::PassMicroOpFusion(std::vector<IRInst>& ir,
   ir.swap(out);
 }
 
-// iCube IR M5: fused-ALU-run handler. The perf win: one IRInst dispatch instead of N. Each op is a plain
+// Iridia IR M5: fused-ALU-run handler. The perf win: one IRInst dispatch instead of N. Each op is a plain
 // Interpret<false> (func only — no pc/npc, no exception check), so this loop is byte-identical to running
 // those N IROp::Interpret ops back to back in ExecuteOneBlock.
 s32 CachedInterpreterIR::FusedAluRun(PowerPC::PowerPCState& ppc_state,
@@ -1247,7 +1247,7 @@ s32 CachedInterpreterIR::FusedAluRun(PowerPC::PowerPCState& ppc_state,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube IR M5: fused-run validate handler. Snapshot -> un-fused per-op REFERENCE run -> capture -> restore ->
+// Iridia IR M5: fused-run validate handler. Snapshot -> un-fused per-op REFERENCE run -> capture -> restore ->
 // fused run (the SHIPPING path, committed last) -> capture -> assert bit-identical.
 //
 // SCOPE OF WHAT THIS PROVES — be precise: unlike M2 (Rc-set vs Rc-cleared) and M4 (interpreter-run vs
@@ -1330,14 +1330,14 @@ s32 CachedInterpreterIR::FusedAluRunValidate(PowerPC::PowerPCState& ppc_state,
 }
 
 // ============================================================================
-// iCube IR M6: PIC direct-pointer load/store fast path. Ports the shipping CachedInterpreter's
+// Iridia IR M6: PIC direct-pointer load/store fast path. Ports the shipping CachedInterpreter's
 // LoadStoreDFormPIC / LoadStoreXFormPIC / Cold_LoadStoreFallback to the IR engine as an optimizer pass.
 // The handler bodies below are PORTED VERBATIM from CachedInterpreter.cpp (same EA-compute, same region
 // resolution, same per-opcode byte-swap / sign-extend / update-form rA writeback, same alignment guards,
 // same RAM-vs-fallback decision). Do NOT paraphrase the access semantics — the CIR is the proven reference.
 // ============================================================================
 
-// iCube IR M6: the PIC eligibility predicate. EXACT mirror of the CIR emission-site guard's
+// Iridia IR M6: the PIC eligibility predicate. EXACT mirror of the CIR emission-site guard's
 // FL_LOADSTORE && !FL_USE_FPU half (the !jo.memcheck && jo.fastmem half is block-invariant, checked once in
 // PassPICLoadStore). Only plain Interpret / InterpretPC ops are candidates: memcheck loadstores are lowered to
 // InterpretChk in DoJit, and FP-exception loadstores too, so those never reach here. opinfo_flags is stamped
@@ -1350,13 +1350,13 @@ bool CachedInterpreterIR::PICLoadStoreApplies(const IRInst& inst)
     return false;
   if ((inst.opinfo_flags & FL_USE_FPU) == 0)
     return true;
-  // iCube 2026-09-16: FP D-form loads/stores (opcodes 48-55) have exact LoadStorePIC cases now; X-form FP
+  // Iridia 2026-09-16: FP D-form loads/stores (opcodes 48-55) have exact LoadStorePIC cases now; X-form FP
   // and the quantized psq_* forms stay on the generic path (no PIC case for them).
   const u32 opcd = inst.u.interpret.inst.OPCD;
   return opcd >= 48 && opcd <= 55;
 }
 
-// iCube IR M6: PIC direct-pointer load/store pass. IRInst is NOT move-assignable (operand union holds a
+// Iridia IR M6: PIC direct-pointer load/store pass. IRInst is NOT move-assignable (operand union holds a
 // reference member), so — exactly like M4/M5 — build a FRESH vector by construction and swap it in rather than
 // rewriting in place. Each eligible plain Interpret/InterpretPC integer load/store is rewritten into a
 // LoadStorePIC/LoadStorePICPC op (or LoadStorePICValidate when the validate flag is on); everything else is
@@ -1413,7 +1413,7 @@ void CachedInterpreterIR::PassPICLoadStore(std::vector<IRInst>& ir) const
   ir.swap(out);
 }
 
-// iCube IR M6: cold fallback — runs the exact generic interpreter handler captured at pass time. PORTED from
+// Iridia IR M6: cold fallback — runs the exact generic interpreter handler captured at pass time. PORTED from
 // CachedInterpreter::Cold_LoadStoreFallback. pc/npc were already written by the PIC body (write_pc) before any
 // fallback, matching Interpret<write_pc>. Unlike the CIR, the IR engine's plain load/stores were never on an
 // InterpretChk path (memcheck loadstores are diverted earlier), so the fallback runs the handler and lets any
@@ -1425,10 +1425,10 @@ s32 CachedInterpreterIR::PICLoadStoreFallback(PowerPC::PowerPCState& ppc_state,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube IR M6: PIC direct-pointer load/store handler. PORTED VERBATIM (merged D-form + X-form) from the CIR's
+// Iridia IR M6: PIC direct-pointer load/store handler. PORTED VERBATIM (merged D-form + X-form) from the CIR's
 // LoadStoreDFormPIC / LoadStoreXFormPIC. INTEGER ONLY (FP excluded by PICLoadStoreApplies). Any opcode /
 // alignment / region this switch does not handle delegates to PICLoadStoreFallback (the exact generic handler).
-// iCube 2026-09-16: lmw/stmw outlined from LoadStorePIC. Their two loops (per-word region pre-scan,
+// Iridia 2026-09-16: lmw/stmw outlined from LoadStorePIC. Their two loops (per-word region pre-scan,
 // then the copy) were the only high-register-pressure region in the handler, and LLVM answered by saving
 // six callee-saved pairs right after the EA computation — on the path EVERY D-form load/store takes (about a
 // sixth of the handler's self time on device was that prologue/epilogue, NSMBW + F-Zero Time Profiler).
@@ -1748,7 +1748,7 @@ s32 CachedInterpreterIR::LoadStorePIC(PowerPC::PowerPCState& ppc_state,
       ppc_state.gpr[ra] = ea;
       return sizeof(AnyCallback) + sizeof(operands);
     }
-    // iCube 2026-09-16: FP D-form loads/stores. Bit-identical to Interpreter_LoadStore.cpp: lfs fills both
+    // Iridia 2026-09-16: FP D-form loads/stores. Bit-identical to Interpreter_LoadStore.cpp: lfs fills both
     // halves with ConvertToDouble(single), lfd sets PS0 only, stfs stores ConvertToSingle(PS0), stfd stores
     // PS0; all four require 4-byte alignment (else the generic handler raises the alignment exception),
     // update forms need rA != 0. FPU availability is the block-level CheckFPU's job, exactly as for the
@@ -1812,7 +1812,7 @@ s32 CachedInterpreterIR::LoadStorePIC(PowerPC::PowerPCState& ppc_state,
   return PICLoadStoreFallback(ppc_state, operands);
 }
 
-// iCube IR M6: PIC load/store validate handler (MAIN_CIR_IR_PIC_LOADSTORE_VALIDATE). Dual-runs the plain
+// Iridia IR M6: PIC load/store validate handler (MAIN_CIR_IR_PIC_LOADSTORE_VALIDATE). Dual-runs the plain
 // interpreter op (REFERENCE) vs the PIC body (the SHIPPING path, committed last) on a PPC-state + memory
 // snapshot and asserts the loaded register / stored memory / update-form rA writeback are bit-identical. A
 // wrong fast path corrupts game memory/registers, so this is the bit-identical-or-trap gate, mirroring the
@@ -1850,7 +1850,7 @@ s32 CachedInterpreterIR::LoadStorePICValidate(PowerPC::PowerPCState& ppc_state,
 
   const auto region = IR_GetRegionInfo(ea, ppc_state.msr.DR, *operands.bases);
 
-  // iCube IR M6: if the EA resolves to NO fast region, this op does NOT take the PIC path — LoadStorePIC
+  // Iridia IR M6: if the EA resolves to NO fast region, this op does NOT take the PIC path — LoadStorePIC
   // delegates to the generic interpreter handler (MMIO, translation miss, fault). We must NOT dual-run such an
   // op: a second MMIO access has real side effects (FIFO advance, read-to-clear status regs), a second fault
   // double-raises, and a status register that legitimately changes between two reads would false-trap. Run the
@@ -1928,7 +1928,7 @@ s32 CachedInterpreterIR::LoadStorePICValidate(PowerPC::PowerPCState& ppc_state,
   return rv;
 }
 
-// iCube M2: dead CR-flag elimination validate handler. Direct analogue of the CIR's InterpretDeadFlagValidate,
+// Iridia M2: dead CR-flag elimination validate handler. Direct analogue of the CIR's InterpretDeadFlagValidate,
 // adapted to the IR dispatch model (returns nonzero => ExecuteOneBlock continues). The transform only ever
 // clears Rc on an op whose ENTIRE crOut PPCAnalyst proved discardable; this double-runs the op (reference
 // Rc-set CR vs eliminated Rc-cleared) and asserts every CR field OUTSIDE that crOut mask — every LIVE field
@@ -2001,7 +2001,7 @@ void CachedInterpreterIR::ExecuteOneBlock(const CPU::State* state_ptr)
   // ReleaseBlockIR / m_ir_pending_free) because a block can be destroyed while ExecuteOneBlock is
   // iterating its vector; we are not inside any prior dispatch now, so this is the safe boundary.
   //
-  // iCube IR M3 — DEFERRED-FREE SAFETY UNDER LINKING: this release stays at the OUTER entry, BEFORE the
+  // Iridia IR M3 — DEFERRED-FREE SAFETY UNDER LINKING: this release stays at the OUTER entry, BEFORE the
   // chain loop below, NEVER mid-chain. A block destroyed mid-chain (interpreted dcbf/icbi/dcbst ->
   // DestroyBlock -> ReleaseBlockIR) moves its vector to m_ir_pending_free and keeps the heap address, so
   // the in-flight `for (inst : *ir)` and any link_target_ir we already followed stay valid for the whole
@@ -2011,7 +2011,7 @@ void CachedInterpreterIR::ExecuteOneBlock(const CPU::State* state_ptr)
   // following a link into a vector that is about to be freed at the next outer entry.
   if (!m_ir_pending_free.empty()) [[unlikely]]
     m_ir_pending_free.clear();
-  // iCube IR M5: free the fused-run pools retired alongside their IR vectors. Same deferred-free reasoning:
+  // Iridia IR M5: free the fused-run pools retired alongside their IR vectors. Same deferred-free reasoning:
   // a block destroyed mid-chain moves its pool to m_fused_pending_free (heap address stable across the move,
   // so an in-flight FusedAluRun's pool pointer stays valid for the chain), freed here at the dispatch
   // boundary with no ExecuteOneBlock on the stack iterating it. Empty unless the M5 pass ran on some block.
@@ -2046,7 +2046,7 @@ void CachedInterpreterIR::ExecuteOneBlock(const CPU::State* state_ptr)
 
   auto& ppc_state = m_ppc_state;
 
-  // iCube IR M3: block-linking chain. `ir` is the vector currently being run; on a followed link we swap
+  // Iridia IR M3: block-linking chain. `ir` is the vector currently being run; on a followed link we swap
   // it for the target's vector and keep iterating WITHOUT returning to Dispatch(). linked_hops bounds the
   // chain (reset per outer entry by being a fresh local). When linking is off, no EndBlockLink op is ever
   // lowered, so the inner switch never hits the EndBlockLink case and this is a single block run + return —
@@ -2054,7 +2054,7 @@ void CachedInterpreterIR::ExecuteOneBlock(const CPU::State* state_ptr)
   const std::vector<IRInst>* ir = anchor_ptr->ir;
   u32 linked_hops = 0;
 
-#if ICUBE_IR_THREADED_DISPATCH
+#if IRIDIA_IR_THREADED_DISPATCH
   // Table order MUST match the IROp enumerator order (static_assert'ed on the first and last entries).
   static const void* const kDispatch[] = {
       &&L_StartProfiledBlock, &&L_EndBlock,        &&L_EndBlockProfiled,
@@ -2077,38 +2077,38 @@ void CachedInterpreterIR::ExecuteOneBlock(const CPU::State* state_ptr)
   // block that runs off its real terminal exits through it. Keeping the dispatch to load-op /
   // load-target / branch is what lets LLVM duplicate it into every handler (one indirect branch per
   // handler, each with its own predictor history) instead of folding them into one shared tail.
-#define ICUBE_IR_NEXT()                                                                            \
+#define IRIDIA_IR_NEXT()                                                                            \
   do                                                                                               \
   {                                                                                                \
     inst = ip++;                                                                                   \
     goto* kDispatch[static_cast<u8>(inst->op)];                                                    \
   } while (0)
 
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 
 L_Interpret:
   Interpret<false>(ppc_state, inst->u.interpret);
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_InterpretPC:
   Interpret<true>(ppc_state, inst->u.interpret);
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_SetRegConst:
   ppc_state.gpr[inst->u.set_reg_const.reg] = inst->u.set_reg_const.value;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_FusedAluRun:
 {
   const auto& run = inst->u.fused_alu_run;
   const CachedInterpreterIRFusedOp* const ops = run.pool->data() + run.offset;
   for (u32 k = 0; k < run.count; ++k)
     ops[k].func(run.interpreter, ops[k].inst);
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 }
 L_LoadStorePIC:
   LoadStorePIC<false>(ppc_state, inst->u.load_store_pic);
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_Specialized:
   Specialized<false>(ppc_state, inst->u.specialized);
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_EndBlockLink:
   // Same guards as the switch loop: accounting + link decision, Running re-check, hop cap.
   if (EndBlockLink(ppc_state, inst->u.end_block_link) == 0)
@@ -2119,88 +2119,88 @@ L_EndBlockLink:
     return;
   ir = inst->u.end_block_link.link_target_ir;  // resolved non-null by EndBlockLink's guard
   ip = ir->data();
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_StartProfiledBlock:
   if (StartProfiledBlock(ppc_state, inst->u.start_profiled_block) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_EndBlock:
   if (EndBlock<false>(ppc_state, inst->u.end_block) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_EndBlockProfiled:
   if (EndBlock<true>(ppc_state, inst->u.end_block_profiled) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_InterpretChk:
   if (InterpretAndCheckExceptions<false>(ppc_state, inst->u.interpret_chk) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_InterpretChkPC:
   if (InterpretAndCheckExceptions<true>(ppc_state, inst->u.interpret_chk) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_HLEFunction:
   if (HLEFunction(ppc_state, inst->u.hle) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_WriteBrokenBlockNPC:
   if (WriteBrokenBlockNPC(ppc_state, inst->u.broken_npc) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_CheckFPU:
   if (CheckFPU(ppc_state, inst->u.check_halt) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_CheckBreakpoint:
   if (CheckBreakpoint(ppc_state, inst->u.check_halt) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_CheckIdle:
   if (CheckIdle(ppc_state, inst->u.check_idle) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_FastForwardCtrIdle:
   if (FastForwardCtrIdle(ppc_state, inst->u.ctr_idle) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_InterpretDeadFlagValidate:
   if (InterpretDeadFlagValidate(ppc_state, inst->u.dead_flag_validate) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_SetRegConstValidate:
   if (SetRegConstValidate(ppc_state, inst->u.set_reg_const_validate) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_FusedAluRunValidate:
   if (FusedAluRunValidate(ppc_state, inst->u.fused_alu_run_validate) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_LoadStorePICPC:
   if (LoadStorePIC<true>(ppc_state, inst->u.load_store_pic) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_LoadStorePICValidate:
   if (((inst->cr_out & 0x80) ? LoadStorePICValidate<true>(ppc_state, inst->u.load_store_pic_validate) :
                                LoadStorePICValidate<false>(ppc_state, inst->u.load_store_pic_validate)) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_SpecializedPC:
   if (Specialized<true>(ppc_state, inst->u.specialized) == 0)
     return;
-  ICUBE_IR_NEXT();
+  IRIDIA_IR_NEXT();
 L_SpecializedValidate:
   if (SpecializedValidate<false>(ppc_state, inst->u.specialized_validate) == 0)
     return;
-  ICUBE_IR_NEXT();
-#undef ICUBE_IR_NEXT
+  IRIDIA_IR_NEXT();
+#undef IRIDIA_IR_NEXT
 #else
   while (true)
   {
     bool follow_link = false;
     for (const IRInst& inst : *ir)
     {
-      // iCube IR M9: O(1) jump-table dispatch. The per-IRInst dispatch is now a SINGLE switch(inst.op)
+      // Iridia IR M9: O(1) jump-table dispatch. The per-IRInst dispatch is now a SINGLE switch(inst.op)
       // covering EVERY IROp inline, so the compiler lowers it to one jump table (one indirect branch) —
       // there is NO preceding sequential if-chain. The hottest ops (Interpret/InterpretPC and the M4–M7
       // inlined cases) keep their exact inlined bodies right here in the switch; the rest carry the EXACT
@@ -2217,20 +2217,20 @@ L_SpecializedValidate:
       // ---- Hottest mid-block ops: inlined verbatim (these handlers never return 0 mid-block; the result
       // is intentionally ignored exactly as before — do NOT normalize to the ==0 contract). ----
       case IROp::Interpret:
-        // iCube IR M3: plain Interpret<false> — the hottest per-instruction path.
+        // Iridia IR M3: plain Interpret<false> — the hottest per-instruction path.
         [[likely]] Interpret<false>(ppc_state, inst.u.interpret);
         continue;
       case IROp::InterpretPC:
         Interpret<true>(ppc_state, inst.u.interpret);
         continue;
       case IROp::SetRegConst:
-        // iCube IR M4: fused constant-set (one store, no interpreter dispatch). Byte-identical to the M4
+        // Iridia IR M4: fused constant-set (one store, no interpreter dispatch). Byte-identical to the M4
         // inlined fast path; only present when MAIN_CIR_IR_CONST_FUSION lowered it.
         ppc_state.gpr[inst.u.set_reg_const.reg] = inst.u.set_reg_const.value;
         continue;
       case IROp::FusedAluRun:
       {
-        // iCube IR M5: fused ALU run — one IRInst dispatch + a tight inner loop over the run's interpreter
+        // Iridia IR M5: fused ALU run — one IRInst dispatch + a tight inner loop over the run's interpreter
         // funcs. Byte-identical to the M5 inlined fast path.
         const auto& run = inst.u.fused_alu_run;
         const CachedInterpreterIRFusedOp* const ops = run.pool->data() + run.offset;
@@ -2239,19 +2239,19 @@ L_SpecializedValidate:
         continue;
       }
       case IROp::LoadStorePIC:
-        // iCube IR M6: PIC direct-pointer load/store, mid-block (write_pc=false). Byte-identical to the M6
+        // Iridia IR M6: PIC direct-pointer load/store, mid-block (write_pc=false). Byte-identical to the M6
         // inlined fast path. The block-ending (LoadStorePICPC) variant is a separate case below.
         [[likely]] LoadStorePIC<false>(ppc_state, inst.u.load_store_pic);
         continue;
       case IROp::Specialized:
-        // iCube IR M7: specialized direct dispatch, mid-block (write_pc=false). Byte-identical to the M7
+        // Iridia IR M7: specialized direct dispatch, mid-block (write_pc=false). Byte-identical to the M7
         // inlined fast path. The SpecializedPC variant is a separate case below.
         [[likely]] Specialized<false>(ppc_state, inst.u.specialized);
         continue;
 
       // ---- Linkable terminal: the ONLY case that breaks out of the switch (and thus the for-loop). ----
       case IROp::EndBlockLink:
-        // iCube IR M3: EndBlockLink does the EndBlock accounting and returns whether the chain may follow
+        // Iridia IR M3: EndBlockLink does the EndBlock accounting and returns whether the chain may follow
         // the link. The remaining guards (Running + hop cap) are applied here, in the loop that owns them,
         // exactly as the CIR's ExecuteOneBlock does for its LinkBlock callback.
         if (EndBlockLink(ppc_state, inst.u.end_block_link) == 0)
@@ -2329,7 +2329,7 @@ L_SpecializedValidate:
           return;
         continue;
       case IROp::LoadStorePICValidate:
-        // iCube IR M6: write_pc carried in cr_out bit 7 (load/stores write no CR field, so the bit is free).
+        // Iridia IR M6: write_pc carried in cr_out bit 7 (load/stores write no CR field, so the bit is free).
         if (((inst.cr_out & 0x80) ?
                  LoadStorePICValidate<true>(ppc_state, inst.u.load_store_pic_validate) :
                  LoadStorePICValidate<false>(ppc_state, inst.u.load_store_pic_validate)) == 0)
@@ -2340,7 +2340,7 @@ L_SpecializedValidate:
           return;
         continue;
       case IROp::SpecializedValidate:
-        // iCube IR M7: write_pc is always false for the whitelist (no canEndBlock op), so one enumerator.
+        // Iridia IR M7: write_pc is always false for the whitelist (no canEndBlock op), so one enumerator.
         if (SpecializedValidate<false>(ppc_state, inst.u.specialized_validate) == 0)
           return;
         continue;
@@ -2353,7 +2353,7 @@ L_SpecializedValidate:
       break;  // fell off the end of a vector without a followed link (shouldn't happen — blocks end in a
               // terminal — but treat as a clean block exit)
   }
-#endif  // ICUBE_IR_THREADED_DISPATCH
+#endif  // IRIDIA_IR_THREADED_DISPATCH
 }
 
 // DOLPHIN_IR_VALIDATE=1 self-check. The IR vector was lowered 1:1 in DoJit; in parallel, each Emit*
@@ -2530,7 +2530,7 @@ void CachedInterpreterIR::SingleStep()
 {
   // Enter new timing slice
   m_system.GetCoreTiming().Advance();
-  // iCube IR M3: thread the run-state pointer for the chain's per-hop Running guard (same source Run uses).
+  // Iridia IR M3: thread the run-state pointer for the chain's per-hop Running guard (same source Run uses).
   // On a single step a linked chain cannot form across the one block, so the guard is inert here.
   ExecuteOneBlock(m_system.GetCPU().GetStatePtr());
 }
@@ -2554,7 +2554,7 @@ bool CachedInterpreterIR::HandleFunctionHooking(u32 address)
 
 void CachedInterpreterIR::WriteEndBlock(u32 link_target)
 {
-  // iCube IR M3: linkable IFF all hold: feature on; not profiling (the link terminal is unprofiled — a
+  // Iridia IR M3: linkable IFF all hold: feature on; not profiling (the link terminal is unprofiled — a
   // chained block would skip EndProfiling); not debugging (breakpoints/stepping must round-trip the
   // dispatcher so a single ExecuteOneBlock never runs a whole chain past a breakpoint); and the terminal is
   // a STATIC direct branch (link_target != UINT32_MAX). The last gate is the EE/MSR-safety invariant: only
@@ -2562,7 +2562,7 @@ void CachedInterpreterIR::WriteEndBlock(u32 link_target)
   // excluded and keep their plain EndBlock — we NEVER link past a terminal that can change MSR/feature_flags
   // or toggle EE without the dispatcher getting a turn. This mirrors the shipping CIR's WriteEndBlock gating
   // exactly.
-  // iCube IR M3: also disabled under the M1 DOLPHIN_IR_VALIDATE self-check (m_validate): that check diffs
+  // Iridia IR M3: also disabled under the M1 DOLPHIN_IR_VALIDATE self-check (m_validate): that check diffs
   // the lowered vector against an independent M0 callback tape that has no EndBlockLink concept, so emitting
   // a link terminal would trip a spurious count/op mismatch. The validate path is an opt-in debug build
   // aid; suppressing linking there keeps the 1:1 invariant intact without affecting shipping behavior.
@@ -2611,7 +2611,7 @@ void CachedInterpreterIR::EmitEndBlock(const EndBlockOperands<profiled>& operand
     m_validate_emitter.Write(EndBlock<profiled>, operands);
 }
 
-// iCube IR M3: emit a linkable terminal and record the JitBlock::LinkData the upstream linker resolves.
+// Iridia IR M3: emit a linkable terminal and record the JitBlock::LinkData the upstream linker resolves.
 // The IR-engine specifics: the link target is the target block's IR VECTOR (resolved later by
 // PatchBlockLink), not a byte rel into a tape, so link_target_ir starts null. exitPtrs cannot be set here
 // (the anchor that carries this block's IR-vector pointer is written AFTER the lowering loop, at the end of
@@ -2636,7 +2636,7 @@ template <bool write_pc>
 void CachedInterpreterIR::EmitInterpret(const InterpretOperands& operands)
 {
   IRInst inst{write_pc ? IROp::InterpretPC : IROp::Interpret, {.interpret = operands}};
-  // iCube M2: stamp the PPCAnalyst liveness metadata for this op so the dead-flag optimizer pass can
+  // Iridia M2: stamp the PPCAnalyst liveness metadata for this op so the dead-flag optimizer pass can
   // consume it later (it does not re-run/fork the analysis). js.op is the CodeOp being lowered. Reading
   // these out-of-union fields is free; the handlers and the M1 1:1 validate never look at them, so with the
   // M2 flags off this is byte-identical to before.
@@ -2889,7 +2889,7 @@ bool CachedInterpreterIR::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
       }
       if (op.canEndBlock)
       {
-        // iCube IR M3: pass the STATIC branch target for linking. Exclude idle-loop terminals: their
+        // Iridia IR M3: pass the STATIC branch target for linking. Exclude idle-loop terminals: their
         // preceding CheckIdle/FastForwardCtrIdle forces downcount<=0 via CoreTiming::Idle(), so a link
         // would bail anyway — keep them on the plain EndBlock path. Non-static terminals carry
         // branchTo==UINT32_MAX and so are not linkable inside WriteEndBlock. Mirrors the CIR exactly.
@@ -2912,9 +2912,9 @@ bool CachedInterpreterIR::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
   if (m_validate) [[unlikely]]
     ValidateBlockIR(*ir);
 
-  // iCube M2: run the IR optimizer passes over the lowered vector (in place), after the M1 1:1 check and
+  // Iridia M2: run the IR optimizer passes over the lowered vector (in place), after the M1 1:1 check and
   // before the anchor is written. With every M2 flag off this is a no-op and the vector is unchanged.
-  // iCube IR M5: the micro-op fusion pass appends fused-run (func,inst) pairs into this per-block pool and
+  // Iridia IR M5: the micro-op fusion pass appends fused-run (func,inst) pairs into this per-block pool and
   // makes its FusedAluRun ops point at it. DoJit owns the pool; if the pass produced any runs, it is inserted
   // into m_block_fused below (keyed by normalEntry, freed via the same deferred-free path as the IR vector).
   // With the M5 flag off the micro-op fusion pass never runs, so it never reads/writes the pool; we therefore
@@ -2925,7 +2925,7 @@ bool CachedInterpreterIR::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
   if (s_ir_microop_fusion)
     fused_pool = std::make_unique<std::vector<CachedInterpreterIRFusedOp>>();
   RunIROptimizationPasses(*ir, fused_pool ? *fused_pool : unused_pool);
-  // iCube 2026-09-16: sentinel terminal. The threaded executor has no per-instruction end-of-vector
+  // Iridia 2026-09-16: sentinel terminal. The threaded executor has no per-instruction end-of-vector
   // check (it would sit in front of the indirect branch and stop LLVM from tail-duplicating the dispatch
   // into each handler, collapsing it back to one shared branch). Every block already ends in a terminal
   // that returns or links, so this EndBlock with zero downcount is only ever reached if a vector somehow
@@ -2943,7 +2943,7 @@ bool CachedInterpreterIR::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
     return false;
   }
 
-  // iCube IR M3: fix up the linkable terminal's LinkData.exitPtrs to the anchor address now that it exists.
+  // Iridia IR M3: fix up the linkable terminal's LinkData.exitPtrs to the anchor address now that it exists.
   // EmitEndBlockLink pushed it with exitPtrs == nullptr because the anchor (which carries this block's IR-
   // vector pointer) is only written here, after the lowering loop. PatchBlockLink recovers the source IR
   // vector from this anchor, so exitPtrs must equal anchor_site (== b->normalEntry). There is at most one
@@ -2957,7 +2957,7 @@ bool CachedInterpreterIR::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
 
   m_block_ir.insert_or_assign(b->normalEntry, std::move(ir));
 
-  // iCube IR M5: if the micro-op fusion pass produced any fused runs, take ownership of the pool keyed by the
+  // Iridia IR M5: if the micro-op fusion pass produced any fused runs, take ownership of the pool keyed by the
   // same normalEntry. The FusedAluRun operands point at this exact vector object; moving the unique_ptr here
   // does NOT change the vector's heap address, so those pointers stay valid. When there is no pool (M5 off) or
   // it is empty (no fusible runs in this block), erase any stale entry at this normalEntry — a re-jit of the
@@ -2997,7 +2997,7 @@ std::size_t CachedInterpreterIR::DisassembleFarCode(const JitBlock& block,
 
 void CachedInterpreterIR::ClearCache()
 {
-  // iCube IR M3 — ORDER IS LOAD-BEARING under block linking: Clear() the block cache FIRST. Clearing
+  // Iridia IR M3 — ORDER IS LOAD-BEARING under block linking: Clear() the block cache FIRST. Clearing
   // destroys every block (DestroyBlock -> UnlinkBlock -> WriteLinkBlock -> PatchBlockLink), and
   // PatchBlockLink dereferences each source block's anchor->ir to clear its link. Those anchors (in code
   // space, not yet poisoned) and their IR vectors must still be valid at that moment. DestroyBlock ->
@@ -3009,7 +3009,7 @@ void CachedInterpreterIR::ClearCache()
   m_block_cache.Clear();
   m_block_ir.clear();
   m_ir_pending_free.clear();
-  // iCube IR M5: free the fused-run pools in lockstep with the IR vectors (same dispatch-boundary safety:
+  // Iridia IR M5: free the fused-run pools in lockstep with the IR vectors (same dispatch-boundary safety:
   // ClearCache only runs with no ExecuteOneBlock on the stack). m_block_fused is already drained into
   // m_fused_pending_free by the DestroyBlock -> ReleaseBlockIR walk above; clear both for completeness.
   m_block_fused.clear();
@@ -3185,10 +3185,10 @@ s32 CachedInterpreterIR::LoadStorePICValidate(std::ostream& stream,
 }
 
 // ============================================================================
-// iCube IR M7: specialized-op direct dispatch (MAIN_CIR_SPECIALIZED_OPS).
+// Iridia IR M7: specialized-op direct dispatch (MAIN_CIR_SPECIALIZED_OPS).
 // ============================================================================
 
-// iCube IR M7: specialized direct-dispatch pass. IRInst is NOT move-assignable (operand union holds a reference
+// Iridia IR M7: specialized direct-dispatch pass. IRInst is NOT move-assignable (operand union holds a reference
 // member), so — exactly like M4/M5/M6 — build a FRESH vector by construction and swap it in rather than rewriting
 // in place. Each eligible plain Interpret/InterpretPC op (its chosen handler is on the whitelist) is rewritten
 // into a Specialized/SpecializedPC op carrying the compact op-id inline (or SpecializedValidate when the validate
@@ -3216,7 +3216,7 @@ void CachedInterpreterIR::PassSpecializedOps(std::vector<IRInst>& ir) const
       out.push_back(inst);
       continue;
     }
-    // iCube: FP/PS arith ops are gated on their OWN default-OFF flag (mirrors the CIR emit-site
+    // Iridia: FP/PS arith ops are gated on their OWN default-OFF flag (mirrors the CIR emit-site
     // IsFpArithSpecializedOp gate). When off, copy the plain Interpret op through untouched so the lowered
     // vector is byte-identical to the flag-off baseline; every other specialized op stays gated by the
     // s_ir_specialized_ops that already guarded the whole pass run.
@@ -3251,7 +3251,7 @@ void CachedInterpreterIR::PassSpecializedOps(std::vector<IRInst>& ir) const
   ir.swap(out);
 }
 
-// iCube IR M7: specialized direct-dispatch handler. The ONLY behavioral difference from Interpret<write_pc> is
+// Iridia IR M7: specialized direct-dispatch handler. The ONLY behavioral difference from Interpret<write_pc> is
 // that the per-op handler is invoked by its compile-time-constant pointer (direct/inlinable) via the jump-table
 // switch instead of operands.func (indirect). write_pc pc/npc writes and the return distance are reproduced
 // exactly, so this is a correct STANDALONE callback if ever reached through DispatchIRInst.
@@ -3276,7 +3276,7 @@ s32 CachedInterpreterIR::Specialized(std::ostream& stream, const SpecializedOper
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube IR M7: specialized-op validate handler. Two regimes keyed on op category, mirroring the CIR's
+// Iridia IR M7: specialized-op validate handler. Two regimes keyed on op category, mirroring the CIR's
 // InterpretSpecialized validate (CachedInterpreter.cpp ~line 1156). The specialized func IS &Interpreter::name,
 // so both runs call the SAME handler — this catches op-id->handler MAPPING bugs (pass construction), not
 // arithmetic divergence. The shipping (specialized) result is committed last.
@@ -3420,7 +3420,7 @@ std::size_t CachedInterpreterIR::Disassemble(const JitBlock& block, std::ostream
       LOOKUP_KV(CachedInterpreterIR::StartProfiledBlock),
       LOOKUP_KV(CachedInterpreterIR::EndBlock<false>),
       LOOKUP_KV(CachedInterpreterIR::EndBlock<true>),
-      // iCube IR M3: linkable terminal. Lives only in the IR vector (never written to the emitter buffer
+      // Iridia IR M3: linkable terminal. Lives only in the IR vector (never written to the emitter buffer
       // this table walks), so it is never matched here — listed for lookup completeness.
       LOOKUP_KV(CachedInterpreterIR::EndBlockLink),
       LOOKUP_KV(CachedInterpreterIR::Interpret<false>),
@@ -3433,18 +3433,18 @@ std::size_t CachedInterpreterIR::Disassemble(const JitBlock& block, std::ostream
       LOOKUP_KV(CachedInterpreterIR::CheckBreakpoint),
       LOOKUP_KV(CachedInterpreterIR::CheckIdle),
       LOOKUP_KV(CachedInterpreterIR::FastForwardCtrIdle),
-      // iCube M2: validate op. Lives only in the IR vector (never written to the emitter buffer this table
+      // Iridia M2: validate op. Lives only in the IR vector (never written to the emitter buffer this table
       // walks), so it is never matched here — listed for lookup completeness / future IR-vector disassembly.
       LOOKUP_KV(CachedInterpreterIR::InterpretDeadFlagValidate),
-      // iCube IR M4: const-fusion ops. Live only in the IR vector (never written to the emitter buffer this
+      // Iridia IR M4: const-fusion ops. Live only in the IR vector (never written to the emitter buffer this
       // table walks), so never matched here — listed for lookup completeness / future IR-vector disassembly.
       LOOKUP_KV(CachedInterpreterIR::SetRegConst),
       LOOKUP_KV(CachedInterpreterIR::SetRegConstValidate),
-      // iCube IR M5: micro-op fusion ops. Live only in the IR vector (never written to the emitter buffer this
+      // Iridia IR M5: micro-op fusion ops. Live only in the IR vector (never written to the emitter buffer this
       // table walks), so never matched here — listed for lookup completeness / future IR-vector disassembly.
       LOOKUP_KV(CachedInterpreterIR::FusedAluRun),
       LOOKUP_KV(CachedInterpreterIR::FusedAluRunValidate),
-      // iCube IR M6: PIC direct-pointer load/store ops. Live only in the IR vector (never written to the
+      // Iridia IR M6: PIC direct-pointer load/store ops. Live only in the IR vector (never written to the
       // emitter buffer this table walks), so never matched here — listed for lookup completeness / future
       // IR-vector disassembly.
       LOOKUP_KV(CachedInterpreterIR::LoadStorePIC<false>),

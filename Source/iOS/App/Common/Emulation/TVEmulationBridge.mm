@@ -8,7 +8,7 @@
 #import "EmulationCoordinator.h"
 #import "EmulationBootParameter.h"
 #import "EmulationBootType.h"
-#import "iCube-Swift.h"
+#import "Iridia-Swift.h"
 #import "HostQueue.h"
 
 #import "TVControllerMappingBridge.h"
@@ -74,7 +74,7 @@ static void ApplyConfiguredFastForwardSpeed() {
 // sets the CPU stepping flag. While the core is Starting or Stopping, State::LoadAs/SaveAs run their
 // work inline on the calling thread instead of the CPU thread (State's load check accepts Starting,
 // SaveAs checks nothing), and the subsystems' DoState assert they are on the CPU thread — DVDThread
-// "Condition: Core::IsCPUThread()", Sentry ICUBE-9Y, reached from the Load State menu while a game
+// "Condition: Core::IsCPUThread()", Sentry IRIDIA-9Y, reached from the Load State menu while a game
 // boots. Answering "No" to that dialog crashes the app; "Yes" serializes a core that isn't running.
 static bool StateOperationAllowed(Core::System& system, const char* operation)
 {
@@ -93,7 +93,7 @@ static bool StateOperationAllowed(Core::System& system, const char* operation)
 + (void)writeAutoThumbnailForStateAtPath:(NSString*)statePath {
   NSFileManager* fm = [NSFileManager defaultManager];
   NSString* thumb = [statePath stringByAppendingPathExtension:@"png"];
-  NSString* preview = [NSTemporaryDirectory() stringByAppendingPathComponent:@"icube_pause_preview.png"];
+  NSString* preview = [NSTemporaryDirectory() stringByAppendingPathComponent:@"iridia_pause_preview.png"];
   NSDate* previewDate = [[fm attributesOfItemAtPath:preview error:nil] fileModificationDate];
   NSDate* thumbDate = [[fm attributesOfItemAtPath:thumb error:nil] fileModificationDate];
   if (previewDate && -[previewDate timeIntervalSinceNow] < 600 &&

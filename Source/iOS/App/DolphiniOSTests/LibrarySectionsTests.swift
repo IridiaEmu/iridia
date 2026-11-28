@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class LibrarySectionsTests: XCTestCase {
   private func games(_ pairs: [(String, LibraryPlatformCategory)]) -> [LibraryGameRef] {

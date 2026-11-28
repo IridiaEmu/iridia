@@ -5,12 +5,12 @@ import Foundation
 import PVContinuity
 import PVSyncRules
 
-/// Translation between iCube's on-disk layout and the User-directory-relative
+/// Translation between Iridia's on-disk layout and the User-directory-relative
 /// paths continuity manifests speak.
 ///
 /// There is exactly one root, `UserFolderUtil.getUserFolder()`, and it is NOT
 /// the documents directory: on tvOS it is Caches, and on a jailbroken build it
-/// is `/private/var/mobile/Documents/iCube`. Anchoring anything here on
+/// is `/private/var/mobile/Documents/Iridia`. Anchoring anything here on
 /// `.documentDirectory` would compile everywhere and silently resolve to the
 /// wrong place on the platform where this feature has no alternative discovery
 /// path at all.

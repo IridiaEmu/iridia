@@ -545,6 +545,11 @@ static void _emitPVPSAccessCode(LatteDecompilerShaderContext* shaderContext, Lat
  * For static access, this is a number
  * For dynamic access, this is AR.* + base
  */
+static sint32 _uniformBufferSize(LatteDecompilerShaderContext* shaderContext, sint32 bufferIndex)
+{
+	return shaderContext->analyzer.uniformBufferAccessTracker[bufferIndex].DetermineSize(shaderContext->shaderBaseHash, LATTE_GLSL_DYNAMIC_UNIFORM_BLOCK_SIZE);
+}
+
 static void _emitUniformAccessIndexCode(LatteDecompilerShaderContext* shaderContext, LatteDecompilerALUInstruction* aluInstruction, sint32 operandIndex)
 {
 	StringBuf* src = shaderContext->shaderSource;
@@ -645,8 +650,13 @@ static void _emitUniformAccessCode(LatteDecompilerShaderContext* shaderContext, 
 	{
 		// uniform registers are accessed with unpredictable (dynamic) offset
 		_emitTypeConversionPrefixMSL(shaderContext, LATTE_DECOMPILER_DTYPE_SIGNED_INT, requiredType);
+		const bool dynamicIndex = aluInstruction->sourceOperand[operandIndex].rel != 0;
 		src->add("supportBuffer.uniformRegister[");
+		if (dynamicIndex)
+			src->add("min(uint(");
 		_emitUniformAccessIndexCode(shaderContext, aluInstruction, operandIndex);
+		if (dynamicIndex)
+			src->addFmt("), {}u)", shaderContext->analyzer.uniformRegisterAccessTracker.DetermineSize(shaderContext->shaderBaseHash, 256) - 1);
 		src->add("]");
 
 		_appendChannelAccess(src, aluInstruction->sourceOperand[operandIndex].chan);
@@ -668,8 +678,14 @@ static void _emitUniformAccessCode(LatteDecompilerShaderContext* shaderContext, 
 			uniformBufferIndex = aluInstruction->cfInstruction->cBank1Index;
 		}
 		_emitTypeConversionPrefixMSL(shaderContext, LATTE_DECOMPILER_DTYPE_FLOAT, requiredType);
+		// Metal has no robust buffer access: keep a computed index inside the declared array
+		const bool dynamicIndex = aluInstruction->sourceOperand[operandIndex].rel != 0;
 		src->addFmt("ubuff{}.d[", uniformBufferIndex);
+		if (dynamicIndex)
+			src->add("min(uint(");
 		_emitUniformAccessIndexCode(shaderContext, aluInstruction, operandIndex);
+		if (dynamicIndex)
+			src->addFmt("), {}u)", _uniformBufferSize(shaderContext, uniformBufferIndex) - 1);
 		src->addFmt("]");
 
 		_appendChannelAccess(src, aluInstruction->sourceOperand[operandIndex].chan);
@@ -2938,13 +2954,13 @@ static void _emitTEXVFetchCode(LatteDecompilerShaderContext* shaderContext, Latt
 	else
 		src->add("(");
 
-	src->addFmt("ubuff{}.d[", texInstruction->textureFetch.textureIndex - 0x80);
+	src->addFmt("ubuff{}.d[min(uint(", texInstruction->textureFetch.textureIndex - 0x80);
 
 	if (shaderContext->typeTracker.defaultDataType == LATTE_DECOMPILER_DTYPE_SIGNED_INT)
 		src->addFmt("{}.{}", _getRegisterVarName(shaderContext, texInstruction->srcGpr), resultElemTable[texInstruction->textureFetch.srcSel[0]]);
 	else
 		src->addFmt("as_type<int>({}.{})", _getRegisterVarName(shaderContext, texInstruction->srcGpr), resultElemTable[texInstruction->textureFetch.srcSel[0]]);
-	src->add("].");
+	src->addFmt("), {}u)].", _uniformBufferSize(shaderContext, texInstruction->textureFetch.textureIndex - 0x80) - 1);
 
 
 	for (sint32 f=0; f<4; f++)
@@ -4229,7 +4245,7 @@ void LatteDecompiler_emitMSLShader(LatteDecompilerShaderContext* shaderContext, 
 			if (shaderContext->typeTracker.defaultDataType == LATTE_DECOMPILER_DTYPE_SIGNED_INT)
 				src->addFmt("{} = int4(vid, 0, 0, iid);" _CRLF, _getRegisterVarName(shaderContext, 0));
 			else if (shaderContext->typeTracker.defaultDataType == LATTE_DECOMPILER_DTYPE_FLOAT)
-				src->addFmt("{} = float4(vid, 0, 0, iid);" _CRLF, _getRegisterVarName(shaderContext, 0)); // TODO: as_type<int4>(float4(vid, 0, 0, iid))?
+				src->addFmt("{} = as_type<float4>(int4(vid, 0, 0, iid));" _CRLF, _getRegisterVarName(shaderContext, 0));
 			else
 				cemu_assert_unimplemented();
 		}

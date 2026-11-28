@@ -1,3 +1,5 @@
+#include <string>
+#include <vector>
 #include <set>
 #include <unordered_map>
 #include <map>
@@ -1045,6 +1047,63 @@ public:
 	{
 		static constexpr auto table = tbTwoTable(std::make_index_sequence<kTBPairableCount>());
 		return table[a][b];
+	}
+	// Whole-run handlers: the commonest straight runs of specialized and stock steps (IridiaWholeBlocks.inc, generated
+	// from instruction-shape profiles of several games) run as one function with guest GPRs kept in locals, keyed by
+	// step kinds plus which registers repeat. Same work in the same order as the separate steps.
+#include "IridiaWholeBlocks.inc"
+	static const char* wb2StockName(PPCTBFn fn)
+	{
+		static const std::unordered_map<PPCTBFn, const char*> map(std::begin(kWb2Stock), std::end(kWb2Stock));
+		auto it = map.find(fn);
+		return it == map.end() ? nullptr : it->second;
+	}
+	static PPCTBFn tbWholeFn(const PPCTBEntry* s, uint32 n)
+	{
+		static const std::unordered_map<std::string, PPCTBFn> shapes = [] {
+			std::unordered_map<std::string, PPCTBFn> m;
+			for (const Wb2Shape& w : kWb2Shapes)
+				m.emplace(w.key, w.fn);
+			return m;
+		}();
+		std::string key;
+		int slot[32];
+		std::fill(std::begin(slot), std::end(slot), -1);
+		int next = 0;
+		for (uint32 k = 0; k < n; k++)
+		{
+			if (k) key += ' ';
+			const int pi = tbPairIndex(s[k].fn);
+			if (pi < 0)
+			{
+				const char* name = wb2StockName(s[k].fn);
+				if (!name)
+					return nullptr;
+				key += "G:";
+				key += name;
+				continue;
+			}
+			key += 'P' + std::to_string(pi) + ':';
+			const uint8 regs[4] = { s[k].r0, s[k].r1, s[k].r2, s[k].r3 };
+			bool first = true;
+			for (int f = 0; f < 4; f++)
+			{
+				const char role = kWb2Roles[pi][f];
+				if (role == '-') continue;
+				if (!first) key += ',';
+				first = false;
+				const uint8 r = regs[f] & 31;
+				if (role == 'B' && r == 0) key += 'Z';
+				else if (r == 1) key += 'S';
+				else
+				{
+					if (slot[r] < 0) slot[r] = next++;
+					key += std::to_string(slot[r]);
+				}
+			}
+		}
+		auto it = shapes.find(key);
+		return it == shapes.end() ? nullptr : it->second;
 	}
 #undef TB_NEXT
 #undef TB_BODY
@@ -2876,8 +2935,31 @@ namespace
 			return nullptr; // also a block of only folded branches: let the slow path run them
 		// Pair fusion: two neighbouring specialized steps become one (the second entry stays as its data).
 		static const bool s_noPairs = iridia_getenv("IRIDIA_TB_NOPAIRS") != nullptr;
+		// Whole-block handlers first: each maximal run of specialized-body and plain stock-handler steps
+		std::vector<bool> taken(nsteps, false);
+		for (uint32 k = 0; k < nsteps; )
+		{
+			uint32 end = k;
+			for (; end < nsteps; end++)
+			{
+				if (Container::tbPairIndex(steps[end].fn) >= 0)
+					continue;
+				bool ends = false;
+				if (Container::decodeTB(steps[end].opcode, ends) != steps[end].fn || ends)
+					break;
+			}
+			if (end - k >= 2)
+				if (PPCTBFn fn = Container::tbWholeFn(steps + k, end - k))
+				{
+					steps[k].fn = fn;
+					for (uint32 j = k; j < end; j++)
+						taken[j] = true;
+				}
+			k = end + 1;
+		}
 		for (uint32 k = 0; !s_noPairs && k + 1 < nsteps; k++)
 		{
+			if (taken[k] || taken[k + 1]) continue;
 			const int ia = Container::tbPairIndex(steps[k].fn);
 			if (ia < 0) continue;
 			const int ib = Container::tbPairIndex(steps[k + 1].fn);

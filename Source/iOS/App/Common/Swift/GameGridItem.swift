@@ -249,8 +249,8 @@ struct GameGridItem: View {
 
         Text(item.title.isEmpty ? L("Unknown Game") : item.title)
           #if os(tvOS)
-          .icubeText(.body)
-          .foregroundStyle(ICubeDesign.color(.textPrimary))
+          .iridiaText(.body)
+          .foregroundStyle(IridiaDesign.color(.textPrimary))
           .lineLimit(2)
           #else
           .font(.system(size: screenScaledFontSize(base: 17), weight: .bold, design: .rounded))
@@ -264,8 +264,8 @@ struct GameGridItem: View {
         if !item.gameID.isEmpty && showSubtitles {
           Text(item.gameID)
             #if os(tvOS)
-            .icubeText(.tag)
-            .foregroundStyle(ICubeDesign.color(.textSecondary))
+            .iridiaText(.tag)
+            .foregroundStyle(IridiaDesign.color(.textSecondary))
             #else
             .font(.system(size: screenScaledFontSize(base: 10), weight: .semibold, design: .monospaced))
             .foregroundStyle(Color(red: 0.80, green: 0.76, blue: 1.0))
@@ -282,7 +282,7 @@ struct GameGridItem: View {
     .frame(width: w, height: h)
     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     #if !os(tvOS)
-    // iOS only: tvOS cards take their tilt from icubeCardFocus.
+    // iOS only: tvOS cards take their tilt from iridiaCardFocus.
     .rotation3DEffect(
       .degrees(3),
       axis: (x: 0.1, y: 1.0, z: 0),
@@ -354,7 +354,7 @@ struct GameGridItem: View {
             }
           }
         }
-        .icubeCardArtFocus(isFocused: isFocused)
+        .iridiaCardArtFocus(isFocused: isFocused)
 
         if let icon = remoteIconName {
           ZStack {
@@ -398,18 +398,18 @@ struct GameGridItem: View {
         }
       }
 
-      VStack(alignment: .leading, spacing: ICubeDesign.Spacing.xs.rawValue) {
+      VStack(alignment: .leading, spacing: IridiaDesign.Spacing.xs.rawValue) {
         Text(item.title)
-          .icubeText(.body)
-          .foregroundStyle(ICubeDesign.color(.textPrimary))
+          .iridiaText(.body)
+          .foregroundStyle(IridiaDesign.color(.textPrimary))
           .lineLimit(2)
           .multilineTextAlignment(.leading)
 
         if showSubtitles {
           HStack {
             Text(item.gameID)
-              .icubeText(.tag)
-              .foregroundStyle(ICubeDesign.color(.textSecondary))
+              .iridiaText(.tag)
+              .foregroundStyle(IridiaDesign.color(.textSecondary))
 
             Spacer()
 
@@ -437,7 +437,7 @@ struct GameGridItem: View {
       }
     }
     .frame(width: LibraryLayout.cardSize.width)
-    .icubeCardFocus(isFocused: isFocused)
+    .iridiaCardFocus(isFocused: isFocused)
     .focusable(true) { focused in
       withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
         isFocused = focused
@@ -789,7 +789,7 @@ struct GameGridItem: View {
       // Ecosystem — push this game to a sibling emulator app (opens a local
       // share session and hands Provenance a fetch URL; it downloads over
       // HTTP). iOS-only: see `EcosystemSendButton`.
-      EcosystemSendButton(gameID: item.gameID)
+      if IridiaFeatures.networkSharing { EcosystemSendButton(gameID: item.gameID) }
       Button(role: .destructive) { requestDelete(item) } label: { Label(L("Delete"), systemImage: "trash") }
     }
     #endif

@@ -124,8 +124,8 @@ final class ContinuityManager: ObservableObject {
     func registerRoutes(on registrar: any WebRouteRegistering) {
         let servedPath = servedGameFilePath
         let sessionServer = ContinuitySessionServer(
-            fileProvider: ICubeContinuityFileProvider(currentGameFilePath: { servedPath.value }),
-            minter: ICubeSaveStateMinter(),
+            fileProvider: IridiaContinuityFileProvider(currentGameFilePath: { servedPath.value }),
+            minter: IridiaSaveStateMinter(),
             sourceDevice: Self.sourceDevice()
         )
         self.sessionServer = sessionServer
@@ -145,7 +145,7 @@ final class ContinuityManager: ObservableObject {
         // token structurally cannot say. See `ContinuityLibraryServer`.
         let libraryServer = ContinuityLibraryServer(
             identity: identity,
-            libraryProvider: ICubeLibraryProvider(),
+            libraryProvider: IridiaLibraryProvider(),
             trustStore: trustStore,
             grantStore: grantStore,
             approver: LibraryPullApprovalBridge(manager: self),

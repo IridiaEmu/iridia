@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Starting where the other device left off. %d file(s) didn't transfer.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Starting where the other device left off. %#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d file didn't transfer.</string>
+			<key>other</key>
+			<string>%d files didn't transfer.</string>
+		</dict>
+	</dict>
+	<key>On · %d servers</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>On · %#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d server</string>
+			<key>other</key>
+			<string>%d servers</string>
+		</dict>
+	</dict>
+	<key>Tested %d controller(s) + device rumble</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Tested %d controller + device rumble</string>
+			<key>other</key>
+			<string>Tested %d controllers + device rumble</string>
+		</dict>
+	</dict>
+	<key>Tested %d controller(s) rumble</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Tested %d controller's rumble</string>
+			<key>other</key>
+			<string>Tested %d controllers' rumble</string>
+		</dict>
+	</dict>
+	<key>%@ and %ld more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%@ and %#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld more</string>
+			<key>other</key>
+			<string>%ld more</string>
+		</dict>
+	</dict>
+	<key>Added %ld keys to keys.txt.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Added %ld key to keys.txt.</string>
+			<key>other</key>
+			<string>Added %ld keys to keys.txt.</string>
+		</dict>
+	</dict>
+	<key>about %d min left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>about %d min left</string>
+			<key>other</key>
+			<string>about %d min left</string>
+		</dict>
+	</dict>
+	<key>Your shelf · %d games</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Your shelf · %#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d game</string>
+			<key>other</key>
+			<string>%d games</string>
+		</dict>
+	</dict>
+	<key>Your Wii shelf · %d games</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Your Wii shelf · %#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d game</string>
+			<key>other</key>
+			<string>%d games</string>
+		</dict>
+	</dict>
+	<key>Your Wii U shelf · %d games</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Your Wii U shelf · %#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d game</string>
+			<key>other</key>
+			<string>%d games</string>
+		</dict>
+	</dict>
+	<key>%ld games</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld game</string>
+			<key>other</key>
+			<string>%ld games</string>
+		</dict>
+	</dict>
+	<key>%ld selected games will be deleted. You can't undo this.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld selected game will be deleted. You can't undo this.</string>
+			<key>other</key>
+			<string>%ld selected games will be deleted. You can't undo this.</string>
+		</dict>
+	</dict>
+	<key>%ld remote items couldn't be deleted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld remote item couldn't be deleted.</string>
+			<key>other</key>
+			<string>%ld remote items couldn't be deleted.</string>
+		</dict>
+	</dict>
+	<key>Deleted %ld games.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Deleted %ld game.</string>
+			<key>other</key>
+			<string>Deleted %ld games.</string>
+		</dict>
+	</dict>
+	<key>Downloaded %ld cheats, %ld new.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Downloaded %#@a@, %#@b@</string>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld cheat</string>
+			<key>other</key>
+			<string>%ld cheats</string>
+		</dict>
+		<key>b</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld new.</string>
+			<key>other</key>
+			<string>%ld new.</string>
+		</dict>
+	</dict>
+	<key>%ld selected</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld selected</string>
+			<key>other</key>
+			<string>%ld selected</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

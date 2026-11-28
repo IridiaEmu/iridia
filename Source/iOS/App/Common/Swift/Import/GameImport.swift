@@ -550,7 +550,7 @@ extension GameImport {
     }
     var problems: [String] = []
     if outcome.keysAdded > 0 {
-      news.append(outcome.keysAdded == 1 ? L("Added 1 key to keys.txt.") : String(format: L("Added %ld keys to keys.txt."), outcome.keysAdded))
+      news.append(String.localizedStringWithFormat(L("Added %ld keys to keys.txt."), outcome.keysAdded))
     }
     if !outcome.addOns.isEmpty {
       problems.append(String(format: L("Added %@. Updates and extra content don't get their own case: the game uses them when you play it."),
@@ -579,7 +579,7 @@ extension GameImport {
 
   static func shortList(_ names: [String]) -> String {
     guard names.count > 3 else { return names.joined(separator: ", ") }
-    return String(format: L("%@ and %ld more"), names.prefix(3).joined(separator: ", "), names.count - 3)
+    return String.localizedStringWithFormat(L("%@ and %ld more"), names.prefix(3).joined(separator: ", "), names.count - 3)
   }
 }
 #endif

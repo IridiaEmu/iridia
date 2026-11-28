@@ -67,7 +67,7 @@ void SleepCurrentThread(int ms)
   // every caller here is a peripheral/IO thread (Wiimote/EXI/SI/USB/GCAdapter/Hotkey) — not the CPU
   // thread — so a CPU-thread-blocked accumulator would be near-worthless. The interval still shows
   // up in Instruments for cross-thread correlation.
-  ICUBE_STALL_INTERVAL("thread.sleep");
+  IRIDIA_STALL_INTERVAL("thread.sleep");
   Sleep(ms);
 }
 
@@ -163,16 +163,16 @@ void SetCurrentThreadAffinity(u32 mask)
 void SleepCurrentThread(int ms)
 {
   // Signpost only — see the Win32 SleepCurrentThread above for why this is not a StallMetrics site.
-  ICUBE_STALL_INTERVAL("thread.sleep");
+  IRIDIA_STALL_INTERVAL("thread.sleep");
   usleep(1000 * ms);
 }
 
 #ifdef __APPLE__
-// iCube: tag emulation threads with a QoS class so Apple Silicon biases the hot
+// Iridia: tag emulation threads with a QoS class so Apple Silicon biases the hot
 // threads onto P-cores — QoS is the only P/E-core steering knob on AS, and the
 // std::thread CPU/GPU/DSP threads otherwise run at QOS_CLASS_DEFAULT (can be
 // parked on E-cores). Recovered from the pre-2509 fork; hints only, so a name
-// mismatch is a harmless no-op. Lives in the core, so iCube + Provenance share it.
+// mismatch is a harmless no-op. Lives in the core, so Iridia + Provenance share it.
 static void SetCurrentThreadQoS_Apple(const char* name)
 {
   if (!name)
@@ -182,7 +182,7 @@ static void SetCurrentThreadQoS_Apple(const char* name)
   // output (pipeline-cache misses / ubershader replacement), so one tier down = E-core eligible =
   // priority inversion on the thread the emulated core is waiting for (2026-06-06 QoS audit).
   //
-  // iCube B1: the dual-core "Video thread" (the GPU/FIFO worker) must also ride USER_INTERACTIVE.
+  // Iridia B1: the dual-core "Video thread" (the GPU/FIFO worker) must also ride USER_INTERACTIVE.
   // On the dual-core path the CPU thread (USER_INTERACTIVE) blocks in FifoManager::FlushGpu()
   // waiting on this GPU thread to drain the FIFO. If the GPU thread sits one tier lower
   // (USER_INITIATED) it is E-core eligible, so the interactive CPU thread waits on a

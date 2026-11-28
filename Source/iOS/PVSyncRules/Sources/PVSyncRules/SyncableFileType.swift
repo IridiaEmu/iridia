@@ -3,7 +3,7 @@
 
 import Foundation
 
-/// A category of file that iCube is willing to move off-device — either to
+/// A category of file that Iridia is willing to move off-device — either to
 /// CloudKit (WS-5) or to a nearby device during a continuity handoff (WS-4).
 ///
 /// Both features share this type deliberately. "What may leave the device" is
@@ -26,8 +26,8 @@ public enum SyncableFileType: String, Codable, Sendable, CaseIterable {
     case config
     /// `GameSettings/{GameID}.ini` — per-game settings.
     ///
-    /// - Important: in iCube this one file also carries **cheats**. iFly keeps
-    ///   the two apart; iCube cannot without splitting the INI, so anything
+    /// - Important: in Iridia this one file also carries **cheats**. iFly keeps
+    ///   the two apart; Iridia cannot without splitting the INI, so anything
     ///   reasoning about "sync cheats" must reason about this case.
     case gameSettings
 

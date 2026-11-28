@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `EmulationState` is the one answer to "is a game running?" for library background work. These
 /// tests drive it through its own `NotificationCenter` so the app's real notifications stay out of it.

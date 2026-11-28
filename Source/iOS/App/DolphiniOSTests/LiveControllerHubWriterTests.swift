@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `LiveControllerHubWriter` itself, against an injected `PlayerScreenIO` and hub reader: what
 /// `assign` reports, what `clear` writes, the gyro-pointer re-enable, the pointer settings that

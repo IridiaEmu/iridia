@@ -10,7 +10,9 @@ Every commit in the range is checked, including files added and later removed:
   - files over 2 MB (20 MB inside Externals/, which holds other projects' code);
   - images outside ALLOWED_IMAGE_DIRS (screenshots of games are game images);
   - added lines outside Externals/: private keys, App Store Connect keys, passwords and tokens,
-    home folder paths, email addresses.
+    home folder paths, email addresses;
+  - the name of another emulator app in commit messages, file names and added lines (OTHER_APP; translations and
+    other projects' code are skipped, and words like "find" or "final" never match).
 """
 import re
 import subprocess
@@ -33,6 +35,12 @@ CONTENT = {
     "home folder path": re.compile(r"/Users/(?!Shared\b)[A-Za-z][\w.-]*"),
     "email address": re.compile(r"[\w.+-]+@[\w-]+\.[A-Za-z][\w.-]*"),
 }
+OTHER_APP = re.compile(r"(?<![A-Za-z])(?:Fin(?:'s|s)?(?![a-z])|FIN(?![A-Za-z]))"
+                       r"|(?i:(?<![a-z])fin(?:_|[- ](?:game|app|emu))|tail-?fin|muffinfluffin|chronic\.finn)")
+# "Fin" is the ordinary word for "end" in Spanish and French
+L10N = "Source/iOS/App/Common/UI/Localization/"
+OTHER_APP_SKIP = (VENDORED, "Languages/", "Data/Sys/", "Packages/", "scripts/check_private_files.py",
+                  L10N + "es.lproj/", L10N + "fr.lproj/")
 SMALL, LARGE = 2_000_000, 20_000_000
 
 
@@ -52,10 +60,17 @@ def main():
             if email.lower() not in ALLOWED_EMAILS:
                 problems.append(f"{commit}: email {email}")
 
+    for line in git("log", "--format=%h %s%n%b%x00", span).split("\0"):
+        line = line.strip()
+        if line and OTHER_APP.search(line):
+            problems.append(f"{line.split()[0]}: commit message names another app: {OTHER_APP.search(line).group(0)}")
+
     added = set(git("log", "--format=", "--name-only", "--diff-filter=AMR", span).split("\n")) - {""}
     for name in sorted(added):
         if BAD_NAMES.search(name):
             problems.append(f"file name: {name}")
+        if OTHER_APP.search(name) and not name.startswith(OTHER_APP_SKIP):
+            problems.append(f"file name names another app: {name}")
         if IMAGE.search(name) and not name.startswith(ALLOWED_IMAGE_DIRS):
             problems.append(f"image outside the allowed folders: {name}")
 
@@ -77,6 +92,8 @@ def main():
         elif line.startswith("+++ b/"):
             path = line[6:]
         elif line.startswith("+") and not line.startswith("+++"):
+            if not path.startswith(OTHER_APP_SKIP) and (m := OTHER_APP.search(line)):
+                problems.append(f"{commit} {path}: names another app: {m.group(0)}")
             for label, pattern in CONTENT.items():
                 for match in pattern.finditer(line):
                     text = match.group(0)

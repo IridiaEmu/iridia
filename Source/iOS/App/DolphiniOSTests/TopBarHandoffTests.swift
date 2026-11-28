@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// The popover-to-sheet sequencing: a destination chosen in a popover is held back until the popover has
 /// gone, and the bar stays held up across the whole hand-off.

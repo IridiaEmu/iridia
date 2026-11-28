@@ -4,9 +4,9 @@
 import Darwin
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
-/// ICUBE-AC: launched by a debugger for JIT, the app's stdout/stderr are a pipe the debugger reads.
+/// IRIDIA-AC: launched by a debugger for JIT, the app's stdout/stderr are a pipe the debugger reads.
 /// Once it detaches nobody drains it, and when the pipe fills every NSLog/printf blocks — on main
 /// that is a watchdog kill. Writes to such a pipe must return instead of blocking.
 final class DebuggerStdioTests: XCTestCase {

@@ -1,7 +1,7 @@
 # discord-issue-bridge
 
 Mirrors bug reports posted in three Discord channels into GitHub issues on
-`Provenance-Emu/iCube` (configurable). A new top-level message in a mapped
+`IridiaEmu/iridia` (configurable). A new top-level message in a mapped
 text channel, or a new post in a mapped forum channel, becomes one GitHub
 issue. Later replies in that thread/message become comments on the same
 issue. Plain Node 20+ ESM, no build step.
@@ -30,7 +30,7 @@ Everything except `src/index.js` is covered by `npm test` without any network ac
 ## 2. Create the GitHub token
 
 1. GitHub → Settings → Developer settings → **Fine-grained personal access tokens** → **Generate new token**.
-2. Resource owner: the org/user that owns the target repo. Repository access: **Only select repositories** → the target repo (default `Provenance-Emu/iCube`).
+2. Resource owner: the org/user that owns the target repo. Repository access: **Only select repositories** → the target repo (default `IridiaEmu/iridia`).
 3. Permissions → **Issues**: **Read and write**.
 4. Copy the token → this is `GITHUB_TOKEN`.
 
@@ -56,7 +56,7 @@ the API used here):
 |---|---|---|---|
 | `DISCORD_BOT_TOKEN` | yes | — | Bot tab → Token |
 | `GITHUB_TOKEN` | yes | — | fine-grained PAT, Issues: read/write |
-| `GITHUB_REPO` | no | `Provenance-Emu/iCube` | `owner/name`, used when a channel entry has no `repo` override |
+| `GITHUB_REPO` | no | `IridiaEmu/iridia` | `owner/name`, used when a channel entry has no `repo` override |
 | `CHANNEL_MAP` | no | see below | JSON: `{"channelId": {"label": "...", "repo": "owner/name (optional)"}}` |
 | `STORE_PATH` | no | `./data/store.json` | dedupe/thread->issue persistence; must be on writable, persistent storage |
 | `DRY_RUN` | no | `false` | `true`/`1` logs what would be created instead of calling GitHub |

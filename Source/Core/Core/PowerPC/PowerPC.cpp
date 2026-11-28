@@ -211,7 +211,7 @@ void PowerPCManager::InitializeCPUCore(CPUCore cpu_core)
   if (const char* env = std::getenv("DOLPHIN_FORCE_CI"); env && env[0] == '1')
     cpu_core = CPUCore::CachedInterpreter;
 
-  // iCube M0: force the experimental IR engine for A/B testing. Checked AFTER DOLPHIN_FORCE_CI so the
+  // Iridia M0: force the experimental IR engine for A/B testing. Checked AFTER DOLPHIN_FORCE_CI so the
   // IR override wins if both are set. Mirrors the DOLPHIN_FORCE_CI pattern above.
   if (const char* env = std::getenv("DOLPHIN_FORCE_CIR_IR"); env && env[0] == '1')
     cpu_core = CPUCore::CachedInterpreterIR;
@@ -262,7 +262,7 @@ std::span<const CPUCore> AvailableCPUCores()
       CPUCore::JITARM64,
 #endif
       CPUCore::CachedInterpreter,
-      // iCube M0: experimental IR engine, opt-in via the in-app picker / MAIN_CPU_CORE=6.
+      // Iridia M0: experimental IR engine, opt-in via the in-app picker / MAIN_CPU_CORE=6.
       CPUCore::CachedInterpreterIR,
       CPUCore::Interpreter,
   };
@@ -440,7 +440,7 @@ void PowerPCManager::WriteFullTimeBaseValue(u64 value)
   std::memcpy(&TL(m_ppc_state), &value, sizeof(value));
 }
 
-// UpdatePerformanceMonitor moved to PowerPC.h as a branchless inline (iCube 2026-09-16).
+// UpdatePerformanceMonitor moved to PowerPC.h as a branchless inline (Iridia 2026-09-16).
 
 void PowerPCManager::CheckExceptions()
 {
@@ -658,9 +658,9 @@ void PowerPCManager::MSRUpdated()
 
 // FPSCR update functions
 
-// iCube: dead-FPRF elimination hint: see g_dead_fprf_elim_hint in PowerPC.h.
+// Iridia: dead-FPRF elimination hint: see g_dead_fprf_elim_hint in PowerPC.h.
 
-// iCube: psq FLOAT fast-path enable + validate. See PowerPC.h. Plain file-statics (not thread_local): they
+// Iridia: psq FLOAT fast-path enable + validate. See PowerPC.h. Plain file-statics (not thread_local): they
 // are written once on the CPU thread at CachedInterpreter::Init before emulation runs and only read
 // thereafter, so no per-op synchronization is needed. Default false; when the enable is false the psq
 // handlers never branch into the fast path and the generic switch runs byte-for-byte as upstream.
@@ -689,7 +689,7 @@ void SetPsqFastpathValidate(bool value)
 
 void PowerPCState::UpdateFPRFDouble(double dvalue)
 {
-  // iCube: skip the FPRF classify+store when the CIR proved this op's FPRF is dead. This writes ONLY the
+  // Iridia: skip the FPRF classify+store when the CIR proved this op's FPRF is dead. This writes ONLY the
   // FPRF field, so an early-return is EXACTLY the op minus the FPRF write — result/rounding/exceptions/
   // all other FPSCR bits are unaffected.
   if (g_dead_fprf_elim_hint) [[unlikely]]

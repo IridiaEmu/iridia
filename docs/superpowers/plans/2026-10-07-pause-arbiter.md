@@ -6,7 +6,7 @@
 
 **Architecture:** A `@MainActor` `PauseArbiter` singleton hands out claim tokens; the core is paused on the first claim and resumed on the last release (deferred one main-queue turn so a release-then-claim inside one SwiftUI transition never resumes). Every presentation claims through a `.pauseClaim("reason")` view modifier. All `TVEmulationBridge.pause()` / `.resume()` calls in the Swift UI layer move into the arbiter; a source-scanning test keeps them there.
 
-**Tech Stack:** Swift 5, SwiftUI, XCTest in the `iCubeTests` target (iOS simulator only, run with `make test`), Tuist-generated project.
+**Tech Stack:** Swift 5, SwiftUI, XCTest in the `IridiaTests` target (iOS simulator only, run with `make test`), Tuist-generated project.
 
 **Spec:** `docs/superpowers/specs/2026-10-07-unified-menu-ux-design.md` §1 (pause leak), §4.3, §8, §9, §10 item 1.
 
@@ -16,8 +16,8 @@
 - Every changed Swift file must compile for iOS **and** tvOS. `TVEmulationBridge`, `ControllerManager`, `PauseGestureTracker` are shared by both.
 - Conventional commits, subject < 72 chars, no LLM attribution trailers (per the owner's memory rule; the harness trailer is stripped at merge).
 - New test files are picked up by the `DolphiniOSTests/**/*.swift` glob but the Xcode project must be regenerated: run `cd Source/iOS/App && tuist generate --no-open` after adding a test file, or the test silently does not exist.
-- Run tests with `cd Source/iOS/App && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/<ClassName>"`. A full `make test` takes several minutes; use `-only-testing` while iterating.
-- tvOS compile check: `cd Source/iOS/App && xcodebuild build -workspace iCube.xcworkspace -scheme "iCube-tvOS (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos 2>&1 | tail -20` (scheme name: confirm with `xcodebuild -list -workspace iCube.xcworkspace`).
+- Run tests with `cd Source/iOS/App && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/<ClassName>"`. A full `make test` takes several minutes; use `-only-testing` while iterating.
+- tvOS compile check: `cd Source/iOS/App && xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia-tvOS (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos 2>&1 | tail -20` (scheme name: confirm with `xcodebuild -list -workspace Iridia.xcworkspace`).
 - Work in a worktree on branch `fix/pause-arbiter` created from `develop`. After `git worktree add`, run `git config --worktree core.worktree <absolute worktree path>` and confirm `git rev-parse --show-toplevel` prints the worktree path (submodule worktree trap). DO NOT git reset / rebase / push / touch develop.
 - Paths below are relative to `Source/iOS/App/` unless they start with `docs/`.
 
@@ -83,7 +83,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `PauseArbiter` against a fake core and a manual scheduler: the deferred resume runs only when the
 /// test says so, which is what lets a release-then-claim within one transition be asserted.
@@ -249,7 +249,7 @@ final class PauseArbiterTests: XCTestCase {
 
 Run:
 ```bash
-cd Source/iOS/App && tuist generate --no-open && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PauseArbiterTests" 2>&1 | grep -E "error:|Executed|BUILD" | head
+cd Source/iOS/App && tuist generate --no-open && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PauseArbiterTests" 2>&1 | grep -E "error:|Executed|BUILD" | head
 ```
 Expected: compile error "cannot find 'PauseArbiter' in scope".
 
@@ -532,7 +532,7 @@ The `split(separator: "/")` strips a trailing `// comment`, so a doc comment tha
 
 Run:
 ```bash
-cd Source/iOS/App && tuist generate --no-open && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/UILayerPauseCallsTests" 2>&1 | grep -E "swift:[0-9]+:|Executed" | head -30
+cd Source/iOS/App && tuist generate --no-open && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/UILayerPauseCallsTests" 2>&1 | grep -E "swift:[0-9]+:|Executed" | head -30
 ```
 Expected: FAIL, listing `EmulationScreen.swift`, `PauseMenuView.swift`, `EmulationTopBar.swift`, `ControllerManager.swift`, `PauseGestureTracker.swift` lines.
 
@@ -674,7 +674,7 @@ Line 1346 (`recenterPointer`): replace `TVEmulationBridge.resume()` with `PauseA
 
 Run:
 ```bash
-cd Source/iOS/App && xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios 2>&1 | grep -E "error:|BUILD" | head
+cd Source/iOS/App && xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-ios 2>&1 | grep -E "error:|BUILD" | head
 ```
 and the tvOS command from Global Constraints. Expected: `BUILD SUCCEEDED` for both.
 

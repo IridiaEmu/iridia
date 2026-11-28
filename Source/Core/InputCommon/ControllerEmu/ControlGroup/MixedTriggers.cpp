@@ -46,7 +46,7 @@ void MixedTriggers::GetState(u16* const digital, const u16* bitmasks, ControlSta
   {
     const ControlState button_value = ApplyDeadzone(controls[i]->GetState(), deadzone);
     ControlState analog_value =
-        std::min(ApplyDeadzone(controls[trigger_count + i]->GetState(), deadzone), 1.0);
+        std::min(LightPressed(ApplyDeadzone(controls[trigger_count + i]->GetState(), deadzone)), 1.0);
 
     // Apply threshold:
     if (button_value >= threshold)
@@ -82,7 +82,8 @@ void MixedTriggers::GetState(u16* digital, const u16* bitmasks, ControlState* an
   {
     bool button_bool = false;
     const ControlState button_value = ApplyDeadzone(controls[i]->GetState(), deadzone);
-    ControlState analog_value = ApplyDeadzone(controls[trigger_count + i]->GetState(), deadzone);
+    ControlState analog_value =
+        LightPressed(ApplyDeadzone(controls[trigger_count + i]->GetState(), deadzone));
 
     // Apply threshold:
     if (button_value >= threshold)
@@ -117,6 +118,32 @@ ControlState MixedTriggers::GetDeadzone() const
 ControlState MixedTriggers::GetThreshold() const
 {
   return m_threshold_setting.GetValue() / 100;
+}
+
+void MixedTriggers::AddLightPressSetting()
+{
+  AddSetting(&m_light_press_setting,
+             {_trans("Light Press"),
+              // i18n: The percent symbol.
+              _trans("%"),
+              // i18n: Refers to the "light press" setting of GameCube triggers.
+              _trans("For triggers that only click: how far a press goes. 0 is off. Bind L or R "
+                     "to another button for the full click.")},
+             0, 0, 100);
+  m_has_light_press = true;
+}
+
+ControlState MixedTriggers::GetLightPress() const
+{
+  return m_has_light_press ? m_light_press_setting.GetValue() / 100 : 0.0;
+}
+
+ControlState MixedTriggers::LightPressed(ControlState analog_value) const
+{
+  const ControlState light = GetLightPress();
+  if (light <= 0.0 || analog_value <= 0.0)
+    return analog_value;
+  return std::min(analog_value, light);
 }
 
 size_t MixedTriggers::GetTriggerCount() const

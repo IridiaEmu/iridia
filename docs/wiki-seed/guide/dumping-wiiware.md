@@ -1,12 +1,12 @@
 # WiiWare, Virtual Console & Channels
 
-WiiWare, Virtual Console, and other Wii channels don't come on discs. They live in your Wii's internal storage (the NAND), so you dump them from the console itself. iCube accepts the results in two forms: a `.wad` file for a single title, or a BootMii NAND backup for the whole console.
+WiiWare, Virtual Console, and other Wii channels don't come on discs. They live in your Wii's internal storage (the NAND), so you dump them from the console itself. Iridia accepts the results in two forms: a `.wad` file for a single title, or a BootMii NAND backup for the whole console.
 
-iCube does not provide, link to, or endorse any source of pre-dumped titles or backups. Dump from a Wii you own.
+Iridia does not provide, link to, or endorse any source of pre-dumped titles or backups. Dump from a Wii you own.
 
 ## Which one do you want?
 
-* **One title, ready to play: a `.wad` file.** iCube lists `.wad` files with your other games. Launching one installs it to iCube's emulated Wii NAND temporarily and boots it, so there is nothing else to set up.
+* **One title, ready to play: a `.wad` file.** Iridia lists `.wad` files with your other games. Launching one installs it to Iridia's emulated Wii NAND temporarily and boots it, so there is nothing else to set up.
 * **Everything on the console: a BootMii NAND backup.** This brings over your Wii saves, installed channels, and system files in one go. The file is about 553 MB, and importing it is iPhone and iPad only (not Apple TV), so use it when you want your saves and not just one game.
 
 ## Dump a single title to a `.wad`
@@ -24,7 +24,7 @@ You need a Wii with the Homebrew Channel installed (see the [Wii Hacks Guide](ht
    * Change the output WAD region: **No**
 7. Copy the `.wad` from the card or drive to your computer.
 
-Then get it onto iCube like any other game, with **Wi-Fi / Web Import** (under Help in this wiki) or **Import Game** in the library's **Import** menu. Launch it from the library.
+Then get it onto Iridia like any other game, with **Wi-Fi / Web Import** (under Help in this wiki) or **Import Game** in the library's **Import** menu. Launch it from the library.
 
 ## Back up the whole console with BootMii
 
@@ -32,12 +32,12 @@ BootMii writes `nand.bin` (the console's storage) and `keys.bin` (1,024 bytes of
 
 ### Check the size, then append the keys only if they're missing
 
-Dolphin on a computer asks for `keys.bin` separately. iCube can't, so it accepts exactly two file sizes for this import:
+Dolphin on a computer asks for `keys.bin` separately. Iridia can't, so it accepts exactly two file sizes for this import:
 
 * **553,649,152 bytes:** `nand.bin` already has the keys at the end. Import it as it is.
 * **553,648,128 bytes:** the keys are missing. Append `keys.bin` first. The result should be 553,649,152 bytes.
 
-Check your file's size before you touch it (`ls -l` on macOS or Linux, `dir` on Windows, or Get Info in Finder). Don't append `keys.bin` to a 553,649,152-byte file. That makes it 553,650,176 bytes, and iCube rejects it.
+Check your file's size before you touch it (`ls -l` on macOS or Linux, `dir` on Windows, or Get Info in Finder). Don't append `keys.bin` to a 553,649,152-byte file. That makes it 553,650,176 bytes, and Iridia rejects it.
 
 To append the keys to a 553,648,128-byte file, on macOS or Linux:
 
@@ -53,11 +53,11 @@ copy /b nand.bin + keys.bin nand_with_keys.bin
 
 ### Import it
 
-1. Put the 553,649,152-byte file (`nand.bin`, or `nand_with_keys.bin` if you appended the keys) somewhere the Files app can see it, such as iCloud Drive or **On My iPhone**. iCube opens it with the standard Files picker.
-2. In iCube's library, open the **Import** menu and choose **Import BootMii NAND Backup…**. This menu item is on iPhone and iPad only, not Apple TV.
+1. Put the 553,649,152-byte file (`nand.bin`, or `nand_with_keys.bin` if you appended the keys) somewhere the Files app can see it, such as iCloud Drive or **On My iPhone**. Iridia opens it with the standard Files picker.
+2. In Iridia's library, open the **Import** menu and choose **Import BootMii NAND Backup…**. This menu item is on iPhone and iPad only, not Apple TV.
 3. Pick the `.bin` file and wait for **Importing NAND backup** to finish.
 
-The import writes the backup's files into iCube's emulated Wii NAND, which by default is the `Wii` folder in the User Folder, replacing any file at the same path. If you've already played Wii games in iCube and want to keep that progress, copy your User Folder somewhere safe first. You can see where it is in **Settings → Debug → Environment → User Folder**.
+The import writes the backup's files into Iridia's emulated Wii NAND, which by default is the `Wii` folder in the User Folder, replacing any file at the same path. If you've already played Wii games in Iridia and want to keep that progress, copy your User Folder somewhere safe first. You can see where it is in **Settings → Debug → Environment → User Folder**.
 
 ### Import messages
 
@@ -67,4 +67,4 @@ The import writes the backup's files into iCube's emulated Wii NAND, which by de
 
 ## Playing a specific title
 
-A NAND import fills the emulated NAND. For a specific WiiWare or Virtual Console title, dump a `.wad`. iCube treats `.wad` as a game file, so it imports and launches like a disc image.
+A NAND import fills the emulated NAND. For a specific WiiWare or Virtual Console title, dump a `.wad`. Iridia treats `.wad` as a game file, so it imports and launches like a disc image.

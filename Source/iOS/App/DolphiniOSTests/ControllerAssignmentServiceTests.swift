@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 private final class FakeWriter: ControllerConfigWriting {
   var calls: [String] = []
@@ -41,7 +41,7 @@ private final class FakeWriter: ControllerConfigWriting {
     bindCheckedAfter.append(calls)
     return mappingBindsByPort[port] ?? false
   }
-  func defaultProfileName(forQualifier q: String) -> String? {
+  func defaultProfileName(forQualifier q: String, system: EmulatedSystem) -> String? {
     if q.hasPrefix("MFi") { return "Physical Controller" }
     if q.hasPrefix("iOS/") { return "Touchscreen" }
     return nil
@@ -250,7 +250,7 @@ private final class SimulatedConfig: ControllerConfigWriting {
     return current.device.hasPrefix("iOS/") == current.mapping.hasPrefix("touch:")
   }
 
-  func defaultProfileName(forQualifier qualifier: String) -> String? {
+  func defaultProfileName(forQualifier qualifier: String, system: EmulatedSystem) -> String? {
     qualifier.hasPrefix("iOS/") ? "Touchscreen" : "Physical Controller"
   }
 

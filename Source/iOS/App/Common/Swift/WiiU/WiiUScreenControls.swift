@@ -383,13 +383,19 @@ struct WiiUWindowHandle: View {
           .onEnded { g in
             let c = CGPoint(x: window.midX + g.translation.width, y: window.midY + g.translation.height)
             dragOffset = .zero
-            model.prefs.anchor = WiiUScreenLayout.nearestAnchor(to: c, in: size)
+            if size.width > size.height {
+              // Landscape: the window stays where it is dropped.
+              model.prefs.windowSpot = [Double(c.x / size.width), Double(c.y / size.height)]
+            } else {
+              model.prefs.anchor = WiiUScreenLayout.nearestAnchor(to: c, in: size)
+            }
           })
         .accessibilityLabel(L("Move the small window"))
         .accessibilityAdjustableAction { dir in
           let all = WiiUWindowAnchor.allCases
           let i = all.firstIndex(of: model.prefs.anchor) ?? 0
           model.prefs.anchor = all[(i + (dir == .increment ? 1 : all.count - 1)) % all.count]
+          model.prefs.windowSpot = nil
         }
       Image(systemName: "arrow.up.left.and.arrow.down.right")
         .frame(width: 44, height: 30)

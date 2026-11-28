@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class QuickSlotTests: XCTestCase {
   func testSaveOutcomeFollowsWhetherTheSaveHappened() {

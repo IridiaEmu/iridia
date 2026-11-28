@@ -2,7 +2,7 @@
 
 Executes `docs/superpowers/specs/2026-09-24-remap-ui-design.md`. This file records
 where the code diverges from that spec (found while reading the C++ side) and the
-commit sequence. Gate for every commit: iOS + tvOS `iCube (NJB)` Debug
+commit sequence. Gate for every commit: iOS + tvOS `Iridia (NJB)` Debug
 (Non-Jailbroken) generic builds.
 
 ## Brainstorm: spec corrections

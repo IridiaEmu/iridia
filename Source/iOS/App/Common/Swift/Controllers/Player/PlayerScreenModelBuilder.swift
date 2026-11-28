@@ -251,6 +251,9 @@ enum PlayerScreenModelBuilder {
     guard state.showsAdvanced else { return sections }
     for group in state.advanced where !group.settings.isEmpty {
       var items = group.settings.map { settingItem($0, sensorBarOnTop: state.isSensorBarOnTop, actions: actions) }
+      if group.owner == .gcPad && group.groupId == AdvancedSettingGroups.gcTriggersGroup {
+        items.insert(MenuItem(id: "advanced-trigger-readout", title: L("Trigger Test"), role: .custom(actions.triggerReadout())), at: 0)
+      }
       if let offset = group.settings.first(where: isVerticalOffset), !offset.isExpression, offset.value != offset.defaultValue {
         items.append(MenuItem(
           id: "advanced-reset-vertical-offset", title: L("Reset Vertical Offset"),

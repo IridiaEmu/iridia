@@ -3,19 +3,19 @@
 > **SUPERSEDED / DONE — 2026-09-21.** Every task in this plan landed on `develop`; the
 > checkboxes below were simply never ticked. Verified by reading the merged code and by
 > `git merge-base --is-ancestor` on the cited SHAs (all true against current `develop`):
-> `33d42a8195`, `5c670ea3fb`, `c46ec4f263`, `17c008f41e`, `40fc5e427b`. iCube already has
+> `33d42a8195`, `5c670ea3fb`, `c46ec4f263`, `17c008f41e`, `40fc5e427b`. Iridia already has
 > a single `NWListener` on one port, per-request WebDAV-vs-browser classification, the
 > package-resource upload page, a benchmark script, and real `swift test` coverage. Do
 > **not** re-run this plan. Remaining lifecycle work (who calls `start()`/`stop()`, and
 > when) is tracked separately as WS-3 in
-> `docs/superpowers/plans/2026-09-21-icube-post-jit-roadmap.md`. This file is kept for
+> `docs/superpowers/plans/2026-09-21-iridia-post-jit-roadmap.md`. This file is kept for
 > history; its checkboxes are left unticked on purpose rather than hand-waved, since no
 > one has re-verified each one individually against this exact wording — the SHAs above
 > are the actual evidence.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Bring iCube's `PVWebServer` package up to iFly's server: one port for WebDAV and the browser UI, no silent upload corruption, no symlink escape, iFly's upload page, real unit tests, and a benchmark.
+**Goal:** Bring Iridia's `PVWebServer` package up to iFly's server: one port for WebDAV and the browser UI, no silent upload corruption, no symlink escape, iFly's upload page, real unit tests, and a benchmark.
 
 **Architecture:** `ROMUploadServer.swift` stays the single NWListener engine, but its private helper types move into their own internal files so `swift test` can reach them. Pure decision logic (path safety, client-mode classification, upload-failure classification, template rendering) lives in small enums with no socket dependency. The upload page becomes package resources rendered through a `{{TOKEN}}` template engine.
 
@@ -85,7 +85,7 @@ final class SerialFileWriterTests: XCTestCase {
 
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("icube-writer-\(ProcessInfo.processInfo.globallyUniqueString)")
+            .appendingPathComponent("iridia-writer-\(ProcessInfo.processInfo.globallyUniqueString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
@@ -149,7 +149,7 @@ final class UploadFailureTests: XCTestCase {
 
     func testClassifyHealthyWriterIsNil() throws {
         let target = FileManager.default.temporaryDirectory
-            .appendingPathComponent("icube-uf-\(ProcessInfo.processInfo.globallyUniqueString)")
+            .appendingPathComponent("iridia-uf-\(ProcessInfo.processInfo.globallyUniqueString)")
         defer { try? FileManager.default.removeItem(at: target) }
         let writer = try XCTUnwrap(SerialFileWriter(at: target))
         XCTAssertNil(UploadFailure.classify(writer: writer, truncated: false))
@@ -158,7 +158,7 @@ final class UploadFailureTests: XCTestCase {
 
     func testClassifyFailedWriterOutranksTruncation() throws {
         let target = FileManager.default.temporaryDirectory
-            .appendingPathComponent("icube-uf-\(ProcessInfo.processInfo.globallyUniqueString)")
+            .appendingPathComponent("iridia-uf-\(ProcessInfo.processInfo.globallyUniqueString)")
         defer { try? FileManager.default.removeItem(at: target) }
         FileManager.default.createFile(atPath: target.path, contents: nil)
         let handle = try XCTUnwrap(FileHandle(forWritingAtPath: target.path))
@@ -216,7 +216,7 @@ final class SerialFileWriter: @unchecked Sendable {
     }
 
     private static func makeQueue() -> DispatchQueue {
-        DispatchQueue(label: "org.dolphin.iCube.uploadserver.disk.\(UUID().uuidString)", qos: .utility)
+        DispatchQueue(label: "org.dolphin.Iridia.uploadserver.disk.\(UUID().uuidString)", qos: .utility)
     }
 
     func write(_ data: Data) {
@@ -341,7 +341,7 @@ import XCTest
 @testable import PVWebServer
 
 final class WebServerPathSafetyTests: XCTestCase {
-    private let base = URL(fileURLWithPath: "/tmp/icube-roms", isDirectory: true)
+    private let base = URL(fileURLWithPath: "/tmp/iridia-roms", isDirectory: true)
 
     func testInsideSandboxIsOK() {
         guard case .ok(let url) = WebServerPathSafety.resolve("Wii/Game.rvz", within: base) else {
@@ -363,13 +363,13 @@ final class WebServerPathSafetyTests: XCTestCase {
     }
 
     func testSiblingPrefixNotAccepted() {
-        XCTAssertEqual(WebServerPathSafety.resolve("../icube-roms-evil/x", within: base), .lexicalEscape)
+        XCTAssertEqual(WebServerPathSafety.resolve("../iridia-roms-evil/x", within: base), .lexicalEscape)
     }
 
     func testSymlinkEscapeRejected() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("icube-pathtest-\(ProcessInfo.processInfo.globallyUniqueString)")
-        let outside = fm.temporaryDirectory.appendingPathComponent("icube-outside-\(ProcessInfo.processInfo.globallyUniqueString)")
+        let root = fm.temporaryDirectory.appendingPathComponent("iridia-pathtest-\(ProcessInfo.processInfo.globallyUniqueString)")
+        let outside = fm.temporaryDirectory.appendingPathComponent("iridia-outside-\(ProcessInfo.processInfo.globallyUniqueString)")
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         try fm.createDirectory(at: outside, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root); try? fm.removeItem(at: outside) }
@@ -383,7 +383,7 @@ final class WebServerPathSafetyTests: XCTestCase {
     func testTmpToPrivateTmpSymlinkIsNotAFalseReject() throws {
         // macOS/iOS: /tmp -> /private/tmp. Base and target resolve the same way.
         let fm = FileManager.default
-        let root = URL(fileURLWithPath: "/tmp").appendingPathComponent("icube-real-\(ProcessInfo.processInfo.globallyUniqueString)")
+        let root = URL(fileURLWithPath: "/tmp").appendingPathComponent("iridia-real-\(ProcessInfo.processInfo.globallyUniqueString)")
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
         guard case .ok = WebServerPathSafety.resolve("game.iso", within: root) else {
@@ -571,7 +571,7 @@ final class ChunkedBodyReaderTests: XCTestCase {
 }
 ```
 
-Create `TESTS/StreamingMultipartParserTests.swift`. Note iCube's parser strips a part's filename to its last path component (subfolders are the job of `PUT /files/`), so the iFly "subfolder preserved" case becomes "subfolder stripped":
+Create `TESTS/StreamingMultipartParserTests.swift`. Note Iridia's parser strips a part's filename to its last path component (subfolders are the job of `PUT /files/`), so the iFly "subfolder preserved" case becomes "subfolder stripped":
 
 ```swift
 import XCTest
@@ -582,7 +582,7 @@ final class StreamingMultipartParserTests: XCTestCase {
 
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("icube-mp-\(ProcessInfo.processInfo.globallyUniqueString)")
+            .appendingPathComponent("iridia-mp-\(ProcessInfo.processInfo.globallyUniqueString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
@@ -968,10 +968,10 @@ final class WebServerPageRendererTests: XCTestCase {
     }
 
     func testUploadPageHasNoUnrenderedTokensAndUsesAppName() {
-        let html = WebServerPageRenderer.uploadPage(appName: "iCube", ipAddress: "10.0.0.5", portSuffix: "",
+        let html = WebServerPageRenderer.uploadPage(appName: "Iridia", ipAddress: "10.0.0.5", portSuffix: "",
                                                     fileRows: "<tr><td>row</td></tr>", currentPath: "Wii")
         XCTAssertFalse(html.contains("{{"), "unrendered token in page")
-        XCTAssertTrue(html.contains("iCube"))
+        XCTAssertTrue(html.contains("Iridia"))
         XCTAssertTrue(html.contains("http://10.0.0.5/"))
         XCTAssertTrue(html.contains("<tr><td>row</td></tr>"))
         XCTAssertTrue(html.contains("Wii"))
@@ -999,8 +999,8 @@ cp "$IFLY/Resources/WebServer/upload-page.html" "$IFLY/Resources/WebServer/uploa
 sed -i '' -e 's/iFly EMU - File Upload/{{APP_NAME}} - File Upload/' \
           -e 's/<h1>iFly EMU &mdash; File Upload<\/h1>/<h1>{{APP_NAME}} \&mdash; File Upload<\/h1>/' \
           -e 's/Transfer ROMs, BIOS files, and saves/Transfer GameCube and Wii games, saves, and texture packs/' \
-          -e 's#https://ifly-emu.com/support#https://icube-emu.com/help/web-import#' \
-          -e 's#ifly-emu.com/support#icube-emu.com/help/web-import#' \
+          -e 's#https://ifly-emu.com/support#https://iridiaemu.github.io/iridia/#' \
+          -e 's#ifly-emu.com/support#iridiaemu.github.io/iridia/help/web-import#' \
           -e 's#<a href="https://discord.gg/QF5ZjVT4Sa"[^<]*</a>#<a href="https://discord.gg/provenance" target="_blank" rel="noopener" style="color:inherit;">Join the Discord</a>#' \
           "$R/upload-page.html"
 # Comment at the top of upload-page.js mentions Naomi/flycast: rewrite it.
@@ -1008,7 +1008,7 @@ sed -i '' -e '1,10{s/meltybld\/gdl-0028c.chd/Textures\/GAME01\/tex.png/;s/flycas
 grep -n -i 'ifly\|flycast\|naomi\|dreamcast' "$R"/* ; echo "(expect no output above)"
 ```
 
-Remove the Live Stats and Settings links from `nav-fragment.html` (iCube has no `/stats` or `/settings` pages). Replace the `<nav>` block with:
+Remove the Live Stats and Settings links from `nav-fragment.html` (Iridia has no `/stats` or `/settings` pages). Replace the `<nav>` block with:
 
 ```html
 <nav class="site-nav" aria-label="Primary">
@@ -1017,7 +1017,7 @@ Remove the Live Stats and Settings links from `nav-fragment.html` (iCube has no 
 </nav>
 ```
 
-(The hidden Live Stats link stays so `syncDebugStatsNav()` in the JS has an element to toggle; `/api/health` in iCube reports `features.stats = false`, so it never shows. Task 6 adjusts the JS to check that flag.)
+(The hidden Live Stats link stays so `syncDebugStatsNav()` in the JS has an element to toggle; `/api/health` in Iridia reports `features.stats = false`, so it never shows. Task 6 adjusts the JS to check that flag.)
 
 - [ ] **Step 4: Declare resources and write the renderer**
 
@@ -1191,7 +1191,7 @@ Expected: `Executed 34 tests, with 0 failures`.
 
 - [ ] **Step 7: Build the app so Tuist picks up the package resources**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && xcodebuild -workspace iCube.xcworkspace -scheme "iCube (NJB)" -configuration "Debug (Non-Jailbroken)" -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E ' error: |BUILD (SUCCEEDED|FAILED)' | sort -u`
+Run: `cd Source/iOS/App && tuist generate --no-open && xcodebuild -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -configuration "Debug (Non-Jailbroken)" -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E ' error: |BUILD (SUCCEEDED|FAILED)' | sort -u`
 Expected: `** BUILD SUCCEEDED **`.
 
 - [ ] **Step 8: Lint and commit**
@@ -1794,7 +1794,7 @@ Replace `handleNewConnection(_:isWebDAV:)`:
 ```swift
     private func handleNewConnection(_ connection: NWConnection) {
         let connID = ObjectIdentifier(connection)
-        let ioQueue = DispatchQueue(label: "org.dolphin.iCube.uploadserver.conn.\(connID)")
+        let ioQueue = DispatchQueue(label: "org.dolphin.Iridia.uploadserver.conn.\(connID)")
 
         let watchdog = DispatchSource.makeTimerSource(queue: ioQueue)
         watchdog.schedule(deadline: .now() + Self.firstRequestGraceSeconds)
@@ -1937,7 +1937,7 @@ and in `startServers()` replace the log line with `NSLog("[PVWebServer] Started 
 `LibraryWebImportView.swift`: replace `urlRow(title: L("WebDAV"), url: webDavURL)` with `urlRow(title: L("Finder / WebDAV"), url: webDavURL)` and the footer text with:
 
 ```swift
-          Text(L("Drop GameCube and Wii files onto iCube from a computer or phone on the same Wi-Fi. Open the address in a browser, or in Finder choose Go › Connect to Server and enter the same address as Guest."))
+          Text(L("Drop GameCube and Wii files onto Iridia from a computer or phone on the same Wi-Fi. Open the address in a browser, or in Finder choose Go › Connect to Server and enter the same address as Guest."))
 ```
 
 `SettingsRootView.swift`: same footer sentence in `webImportFooter`. Both views keep reading `webDavURLString`; it now equals the web URL.
@@ -1949,15 +1949,15 @@ Run: `cd Source/iOS/PVWebServer && swift test 2>&1 | tail -3` → 40 tests pass.
 Build to the iPhone and install:
 
 ```bash
-cd Source/iOS/App && xcodebuild -workspace iCube.xcworkspace -scheme "iCube (NJB)" -configuration "Debug (Non-Jailbroken)" -destination "id=5BD0518D-E8D9-5115-919A-A7C12481E82D" -allowProvisioningUpdates -derivedDataPath ~/Library/Developer/Xcode/DerivedData/iCube-device build 2>&1 | grep -E ' error: |BUILD (SUCCEEDED|FAILED)' | sort -u
-xcrun devicectl device install app --device 5BD0518D-E8D9-5115-919A-A7C12481E82D "$HOME/Library/Developer/Xcode/DerivedData/iCube-device/Build/Products/Debug (Non-Jailbroken)-iphoneos/iCube.app"
-xcrun devicectl device process launch --device 5BD0518D-E8D9-5115-919A-A7C12481E82D com.joemattiello.iCube-debug
+cd Source/iOS/App && xcodebuild -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -configuration "Debug (Non-Jailbroken)" -destination "id=5BD0518D-E8D9-5115-919A-A7C12481E82D" -allowProvisioningUpdates -derivedDataPath ~/Library/Developer/Xcode/DerivedData/Iridia-device build 2>&1 | grep -E ' error: |BUILD (SUCCEEDED|FAILED)' | sort -u
+xcrun devicectl device install app --device 5BD0518D-E8D9-5115-919A-A7C12481E82D "$HOME/Library/Developer/Xcode/DerivedData/Iridia-device/Build/Products/Debug (Non-Jailbroken)-iphoneos/Iridia.app"
+xcrun devicectl device process launch --device 5BD0518D-E8D9-5115-919A-A7C12481E82D com.joemattiello.Iridia-debug
 ```
 
 Open Settings on the phone (starts the server), note the URL, then on the Mac:
 
 1. Finder › Go › Connect to Server › `http://<ip>/` as Guest: browse, drag a file in, rename it, delete it.
-2. `dns-sd -B _webdav._tcp local` and `dns-sd -B _http._tcp local` both list iCube.
+2. `dns-sd -B _webdav._tcp local` and `dns-sd -B _http._tcp local` both list Iridia.
 3. Safari: open `http://<ip>/`, drag a folder with two files, watch the transfer panel, confirm both land and the library snackbar fires.
 4. `curl -s http://<ip>/api/health` and `curl -X PROPFIND -H 'Depth: 1' http://<ip>/ | head -c 300` (multistatus XML).
 5. `rclone lsd :webdav:/ --webdav-url http://<ip>/` if rclone is installed.
@@ -1989,9 +1989,9 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```bash
 cp "$IFLY/Scripts/webserver_transfer_bench.sh" Source/iOS/App/Scripts/webserver_transfer_bench.sh
 chmod +x Source/iOS/App/Scripts/webserver_transfer_bench.sh
-sed -i '' -e 's/SERVICE_NAME="iFly EMU"/SERVICE_NAME="iCube"/' \
-          -e 's/Discovers iFly EMU via Bonjour (_http._tcp "iFly EMU")/Discovers iCube via Bonjour (_http._tcp "iCube")/' \
-          -e 's/Start the iFly web server first/Open iCube Settings so the upload server starts/' \
+sed -i '' -e 's/SERVICE_NAME="iFly EMU"/SERVICE_NAME="Iridia"/' \
+          -e 's/Discovers iFly EMU via Bonjour (_http._tcp "iFly EMU")/Discovers Iridia via Bonjour (_http._tcp "Iridia")/' \
+          -e 's/Start the iFly web server first/Open Iridia Settings so the upload server starts/' \
           Source/iOS/App/Scripts/webserver_transfer_bench.sh
 grep -n -i 'ifly' Source/iOS/App/Scripts/webserver_transfer_bench.sh ; echo "(expect no output)"
 ```

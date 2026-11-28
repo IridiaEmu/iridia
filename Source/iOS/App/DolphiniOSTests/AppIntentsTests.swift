@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import PVLibrarySnapshot
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 private func fixtureGame(
   _ id: String,
@@ -30,7 +30,7 @@ private struct SeededGenerator: RandomNumberGenerator {
 }
 
 final class AppIntentsTests: XCTestCase {
-  // MARK: - iCubeGameEntityQuery
+  // MARK: - IridiaGameEntityQuery
 
   func testSuggestedGamesPrefersRecentsThenFavoritesNoDuplicates() {
     let recent = fixtureGame("GALE01", title: "Melee", lastPlayed: Date())
@@ -42,12 +42,12 @@ final class AppIntentsTests: XCTestCase {
       favorites: [both, favoriteOnly],
       byGameID: [recent.id: recent, favoriteOnly.id: favoriteOnly, both.id: both]
     )
-    let suggested = iCubeGameEntityQuery.suggestedGames(from: snapshot)
+    let suggested = IridiaGameEntityQuery.suggestedGames(from: snapshot)
     XCTAssertEqual(suggested.map(\.id), ["GALE01", "RSBE01", "GAFE01"])
   }
 
   func testSuggestedGamesEmptyLibraryIsEmpty() {
-    XCTAssertTrue(iCubeGameEntityQuery.suggestedGames(from: .empty).isEmpty)
+    XCTAssertTrue(IridiaGameEntityQuery.suggestedGames(from: .empty).isEmpty)
   }
 
   func testMatchingGamesFiltersCaseInsensitivelyAndSortsByTitle() {
@@ -58,21 +58,21 @@ final class AppIntentsTests: XCTestCase {
       updatedAt: Date(), recentlyPlayed: [], favorites: [],
       byGameID: [melee.id: melee, sunshine.id: sunshine, mkart.id: mkart]
     )
-    let matches = iCubeGameEntityQuery.matchingGames("super", in: snapshot)
+    let matches = IridiaGameEntityQuery.matchingGames("super", in: snapshot)
     XCTAssertEqual(matches.map(\.title), ["Super Mario Sunshine", "Super Smash Bros. Melee"])
-    XCTAssertTrue(iCubeGameEntityQuery.matchingGames("zzz-no-match", in: snapshot).isEmpty)
+    XCTAssertTrue(IridiaGameEntityQuery.matchingGames("zzz-no-match", in: snapshot).isEmpty)
   }
 
   func testGamesForIdentifiersDropsUnknownIds() {
     let melee = fixtureGame("GALE01", title: "Melee")
     let snapshot = LibrarySnapshot(updatedAt: Date(), recentlyPlayed: [], favorites: [], byGameID: [melee.id: melee])
-    let games = iCubeGameEntityQuery.games(for: ["GALE01", "NOPE00"], in: snapshot)
+    let games = IridiaGameEntityQuery.games(for: ["GALE01", "NOPE00"], in: snapshot)
     XCTAssertEqual(games.map(\.id), ["GALE01"])
   }
 
   func testEntityMapsSnapshotGameFields() {
     let melee = fixtureGame("GALE01", title: "Melee")
-    let entity = iCubeGameEntity(snapshotGame: melee)
+    let entity = IridiaGameEntity(snapshotGame: melee)
     XCTAssertEqual(entity.id, "GALE01")
     XCTAssertEqual(entity.title, "Melee")
     XCTAssertEqual(entity.platformName, "GameCube")

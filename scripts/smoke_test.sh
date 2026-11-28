@@ -8,7 +8,7 @@
 # Results go to benchmarks/smoke/<run>/; exit status 1 if any program fails.
 
 set -uo pipefail
-BUNDLE="${GCEMU_BUNDLE:-com.yl4f87nwp8.gcemu.iCube}"
+BUNDLE="${GCEMU_BUNDLE:-com.yl4f87nwp8.gcemu.Iridia}"
 UDIR="${GCEMU_USERDIR:-Library/Application Support/Iridia}"
 SECS="${SMOKE_SECS:-8}"; WARMUP="${SMOKE_WARMUP:-4}"; COOL="${SMOKE_COOL:-5}"
 MIN_SPEED="${SMOKE_MIN_SPEED:-0.95}"

@@ -204,7 +204,15 @@ static BOOL IsWiiGameFile(const UICommon::GameFile& game) {
 - (NSString *)title { return _title; }
 - (NSString *)filePath { return _filePath; }
 - (BOOL)isNKit { return _isNKit; }
-- (UIImage *)coverImage { return _coverImage; }
+- (UIImage *)coverImage {
+    // Drawn on first use: the shelves draw their own card when there's no chosen cover, so most
+    // games never need this, and drawing it for every game slowed each library scan.
+    @synchronized (self) {
+        if (!_coverImage)
+            _coverImage = IridiaGeneratedCover(_title.length ? _title : @"Unknown Game");
+        return _coverImage;
+    }
+}
 - (UIImage * _Nullable)bannerImage { return _bannerImage; }
 - (GameFilePtrWrapper *)wrapper { return _wrapper; }
 - (NSString *)gameID { return _gameID; }
@@ -305,8 +313,10 @@ static BOOL IsWiiGameFile(const UICommon::GameFile& game) {
     NSString *path = self.customCoverPath;
     if ([[NSFileManager defaultManager] fileExistsAtPath:path])
         custom = [UIImage imageWithContentsOfFile:path];
-    _hasCoverArt = custom != nil;
-    _coverImage = custom ?: IridiaGeneratedCover(_title.length ? _title : @"Unknown Game");
+    @synchronized (self) {
+        _hasCoverArt = custom != nil;
+        _coverImage = custom;
+    }
 }
 
 /// Iridia's own cover: the shelf's indigo glass with the title, so every game has one.
@@ -476,7 +486,7 @@ static UIImage *DOLDemoCoverImage(NSString *title, NSString *platformLabel, CGFl
     _fileSize = fileSize;
     // A path under a directory that does not exist, so any accidental boot
     // fails cleanly with "file not found" rather than touching real content.
-    _filePath = [NSString stringWithFormat:@"/dev/null/icube-screenshot-demo/%@.rvz", gameID];
+    _filePath = [NSString stringWithFormat:@"/dev/null/iridia-screenshot-demo/%@.rvz", gameID];
     _id = _filePath;
     _isNKit = NO;
     _discNumber = 0;

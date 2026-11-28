@@ -34,7 +34,7 @@ final class SerialFileWriter: @unchecked Sendable {
     }
 
     private static func makeQueue() -> DispatchQueue {
-        DispatchQueue(label: "org.dolphin.iCube.uploadserver.disk.\(UUID().uuidString)", qos: .utility)
+        DispatchQueue(label: "org.dolphin.Iridia.uploadserver.disk.\(UUID().uuidString)", qos: .utility)
     }
 
     func write(_ data: Data) {

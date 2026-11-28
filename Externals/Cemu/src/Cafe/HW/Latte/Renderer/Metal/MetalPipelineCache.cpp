@@ -16,6 +16,9 @@
 #include "config/ActiveSettings.h"
 
 #include <openssl/sha.h>
+#include <pthread.h>
+
+extern std::atomic<int> g_iridiaPendingCompiles; // LatteShaderCache.cpp
 
 static bool g_compilePipelineThreadInit{false};
 static std::mutex g_compilePipelineMutex;
@@ -44,6 +47,7 @@ static void compileThreadFunc(sint32 threadIndex)
 
 		request->Compile(true, false, true);
 		delete request;
+		g_iridiaPendingCompiles--;
 	}
 }
 
@@ -68,6 +72,7 @@ static void initCompileThread()
 
 static void queuePipeline(MetalPipelineCompiler* v)
 {
+	g_iridiaPendingCompiles++;
 	std::unique_lock lock(g_compilePipelineMutex);
 	g_compilePipelineRequests.push(std::move(v));
 	lock.unlock();
@@ -474,6 +479,126 @@ void MetalPipelineCache::LoadPipelineFromCache(std::span<uint8> fileData)
 	delete lcr;
 	delete cachedPipeline;
 	s_spinlockSharedInternal.unlock();
+}
+
+static std::atomic<int> s_backgroundQos{QOS_CLASS_USER_INITIATED};
+
+void MetalPipelineCache::BackgroundSetGameplay(bool gameplay)
+{
+	s_backgroundQos = gameplay ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED;
+}
+
+void MetalPipelineCache::BackgroundBegin(uint64 cacheTitleId)
+{
+	std::error_code ec;
+	fs::create_directories(ActiveSettings::GetCachePath("shaderCache/transferable"), ec);
+	const auto pathCacheFile = ActiveSettings::GetCachePath("shaderCache/transferable/{:016x}_mtlpipeline.bin", cacheTitleId);
+	g_mtlCacheState.pipelineLoadIndex = 0;
+	g_mtlCacheState.pipelineMaxFileIndex = 0;
+	s_cache = FileCache::Open(pathCacheFile, true, LatteShaderCache_getPipelineCacheExtraVersion(cacheTitleId));
+	if (!s_cache)
+		return;
+	s_cache->UseCompression(false);
+	g_mtlCacheState.pipelineMaxFileIndex = s_cache->GetMaximumFileIndex();
+	m_bgWorkers = std::clamp(GetPhysicalCoreCount(), 1u, 8u);
+	for (uint32 i = 0; i < m_bgWorkers; i++)
+		std::thread(&MetalPipelineCache::BackgroundWorker, this).detach();
+}
+
+void MetalPipelineCache::BackgroundWorker()
+{
+	SetThreadName("bgPipeline");
+	int qos = -1;
+	while (true)
+	{
+		BackgroundJob job = m_bgJobs.pop();
+		if (!job.compiler)
+			return;
+		if (int want = s_backgroundQos.load(); want != qos)
+		{
+			pthread_set_qos_class_self_np((qos_class_t)want, 0);
+			qos = want;
+		}
+		job.compiler->Compile(true, true, false);
+		delete job.compiler;
+		job.compiler = nullptr;
+		{
+			std::lock_guard lock(m_bgDoneMutex);
+			m_bgDone.push_back(job);
+		}
+		m_bgInFlight--;
+	}
+}
+
+bool MetalPipelineCache::BackgroundStep(double budgetMs)
+{
+	if (!s_cache)
+		return false;
+	const auto start = std::chrono::steady_clock::now();
+	auto elapsedMs = [&] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(); };
+	{
+		std::lock_guard lock(m_bgDoneMutex);
+		for (BackgroundJob& job : m_bgDone)
+		{
+			PipelineObject*& slot = m_pipelineCache[job.hash];
+			if (!slot && job.obj->m_pipeline)
+				slot = job.obj;
+			else
+			{
+				if (job.obj->m_pipeline)
+					job.obj->m_pipeline->release();
+				delete job.obj;
+			}
+			delete job.lcr;
+		}
+		m_bgDone.clear();
+	}
+	while (elapsedMs() < budgetMs && g_mtlCacheState.pipelineLoadIndex <= g_mtlCacheState.pipelineMaxFileIndex && m_bgInFlight < 64)
+	{
+		uint64 nameA, nameB;
+		std::vector<uint8> fileData;
+		if (!s_cache->GetFileByIndex(g_mtlCacheState.pipelineLoadIndex++, &nameA, &nameB, fileData))
+			continue;
+		CachedPipeline cached;
+		MemStreamReader reader(fileData.data(), fileData.size());
+		if (!DeserializePipeline(reader, cached))
+			continue;
+		auto lcr = new LatteContextRegister();
+		Latte::LoadGPURegisterState(*lcr, cached.gpuState);
+		LatteDecompilerShader* vs = cached.vsHash.isPresent ? LatteSHRC_FindVertexShader(cached.vsHash.baseHash, cached.vsHash.auxHash) : nullptr;
+		LatteDecompilerShader* gs = cached.gsHash.isPresent ? LatteSHRC_FindGeometryShader(cached.gsHash.baseHash, cached.gsHash.auxHash) : nullptr;
+		LatteDecompilerShader* ps = cached.psHash.isPresent ? LatteSHRC_FindPixelShader(cached.psHash.baseHash, cached.psHash.auxHash) : nullptr;
+		if ((cached.vsHash.isPresent && !vs) || (cached.gsHash.isPresent && !gs) || !ps || !vs)
+		{
+			delete lcr;
+			continue;
+		}
+		MetalAttachmentsInfo attachmentsInfo(*lcr, ps);
+		const uint64 hash = CalculatePipelineHash(vs->compatibleFetchShader, vs, gs, ps, cached.lastUsedAttachmentsInfo, attachmentsInfo, *lcr);
+		if (auto it = m_pipelineCache.find(hash); it != m_pipelineCache.end() && it->second)
+		{
+			delete lcr;
+			continue;
+		}
+		BackgroundJob job;
+		job.obj = new PipelineObject();
+		job.compiler = new MetalPipelineCompiler(m_mtlr, *job.obj);
+		job.compiler->InitFromState(vs->compatibleFetchShader, vs, gs, ps, cached.lastUsedAttachmentsInfo, attachmentsInfo, *lcr);
+		job.hash = hash;
+		job.lcr = lcr;
+		m_bgInFlight++;
+		m_bgJobs.push(job);
+	}
+	if (g_mtlCacheState.pipelineLoadIndex <= g_mtlCacheState.pipelineMaxFileIndex || m_bgInFlight > 0)
+		return true;
+	{
+		std::lock_guard lock(m_bgDoneMutex);
+		if (!m_bgDone.empty())
+			return true;
+	}
+	for (uint32 i = 0; i < m_bgWorkers; i++)
+		m_bgJobs.push({});
+	return false;
 }
 
 ConcurrentQueue<CachedPipeline*> g_mtlPipelineCachingQueue;

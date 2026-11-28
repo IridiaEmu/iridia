@@ -6,7 +6,7 @@ final class StreamingMultipartParserTests: XCTestCase {
 
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("icube-mp-\(ProcessInfo.processInfo.globallyUniqueString)")
+            .appendingPathComponent("iridia-mp-\(ProcessInfo.processInfo.globallyUniqueString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 

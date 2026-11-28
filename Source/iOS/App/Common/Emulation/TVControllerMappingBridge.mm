@@ -7,6 +7,7 @@
 #include "InputCommon/ControllerInterface/ControllerInterface.h"
 #include "InputCommon/ControllerInterface/iOS/MFiController.h"
 #include "Core/HW/GCPad.h"
+#include "Core/HW/GCPadEmu.h"
 #include "Core/HW/Wiimote.h"
 #include "Core/HW/WiimoteEmu/WiimoteEmu.h"
 #include "Core/HW/WiimoteEmu/Extension/Nunchuk.h"
@@ -22,6 +23,12 @@
 #include "FoundationStringUtil.h"
 #include "LocalizationUtil.h"
 #include <unordered_set>
+#include <fmt/format.h>
+#include "Core/Core.h"
+#include "Core/System.h"
+#include "InputCommon/ControllerEmu/ControlGroup/MixedTriggers.h"
+#include "InputCommon/GCPadStatus.h"
+#include "InputCommon/ControllerEmu/Setting/NumericSetting.h"
 
 #include "ProfileLoading.h"
 
@@ -218,7 +225,7 @@ static bool DisableCoreIMUPointerIfTouchscreen(int idx)
   if (!group || (group->enabled.IsSimpleValue() && !group->enabled.GetValue()))
     return false;
   group->enabled.SetValue(false);
-  NSLog(@"[iCube][Input] Wiimote%d: core IMU pointer disabled (touchscreen drives IR)", idx + 1);
+  NSLog(@"[Iridia][Input] Wiimote%d: core IMU pointer disabled (touchscreen drives IR)", idx + 1);
   return true;
 }
 
@@ -283,7 +290,7 @@ static bool RepairTouchscreenIRPointer(int idx)
     }
   }
   wm->UpdateReferences(g_controller_interface);
-  NSLog(@"[iCube][Input] Wiimote%d: IR pointer rebound to the touchscreen", idx + 1);
+  NSLog(@"[Iridia][Input] Wiimote%d: IR pointer rebound to the touchscreen", idx + 1);
   return true;
 }
 
@@ -801,7 +808,158 @@ static BOOL RestoreStashedMapping(ControllerEmu::EmulatedController* controller,
   }
   controller->UpdateReferences(g_controller_interface);
   File::Delete(path, File::IfAbsentBehavior::NoConsoleWarning);
-  NSLog(@"[iCube][Input] %s: mapping restored for %s", controller->GetName().c_str(), q.c_str());
+  NSLog(@"[Iridia][Input] %s: mapping restored for %s", controller->GetName().c_str(), q.c_str());
+  return YES;
+}
+
+static bool IsTouchDevice(const std::string& device)
+{
+  return device.rfind("iOS/", 0) == 0;
+}
+
+static bool IsKeyboardDevice(const std::string& device)
+{
+  return device.size() >= 9 && device.compare(device.size() - 9, 9, "/Keyboard") == 0;
+}
+
+// The click threshold the stock pad profiles use since 1.2.5: a trigger that only reaches 85% at a full pull still
+// clicks. Mappings saved with the old default (90%, the core's) move to it once.
+static constexpr double kPadClickThreshold = 85.0;
+static constexpr double kOldClickThreshold = 90.0;
+
+static bool FillTriggerDefaults(ControllerEmu::EmulatedController* pad)
+{
+  if (!pad)
+    return false;
+  const std::string device = pad->GetDefaultDevice().ToString();
+  if (IsTouchDevice(device))
+    return false;
+  bool changed = false;
+  for (const auto& group : pad->groups)
+  {
+    if (group->name != GCPad::TRIGGERS_GROUP)
+      continue;
+    for (const auto& [digital, analog] : {std::pair{GCPad::L_DIGITAL, GCPad::L_ANALOG},
+                                           std::pair{GCPad::R_DIGITAL, GCPad::R_ANALOG}})
+    {
+      ControllerEmu::Control* d = nullptr;
+      ControllerEmu::Control* a = nullptr;
+      for (const auto& control : group->controls)
+      {
+        if (control->name == digital)
+          d = control.get();
+        else if (control->name == analog)
+          a = control.get();
+      }
+      if (!d || !a || !d->control_ref->GetExpression().empty())
+        continue;
+      const std::string expr = a->control_ref->GetExpression();
+      if (expr.empty())
+        continue;
+      d->control_ref->SetExpression(expr);
+      changed = true;
+    }
+    if (IsKeyboardDevice(device))
+      continue;
+    for (const auto& setting : group->numeric_settings)
+    {
+      if (std::string_view(setting->GetININame()) != "Threshold" || !setting->IsSimpleValue() ||
+          setting->GetType() != ControllerEmu::SettingType::Double)
+        continue;
+      auto* threshold = static_cast<ControllerEmu::NumericSetting<double>*>(setting.get());
+      if (threshold->GetValue() == kOldClickThreshold)
+      {
+        threshold->SetValue(kPadClickThreshold);
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+static void FillTriggerDefaultsInStashes(const InputConfig* config)
+{
+  const std::string dir =
+      File::GetUserPath(D_CONFIG_IDX) + "MappingStash/" + config->GetProfileDirectoryName();
+  for (const std::string& path : Common::DoFileSearch(dir, ".ini"))
+  {
+    Common::IniFile ini;
+    if (!ini.Load(path))
+      continue;
+    auto* section = ini.GetOrCreateSection("Profile");
+    std::string device;
+    section->Get("Device", &device);
+    if (IsTouchDevice(device))
+      continue;
+    bool changed = false;
+    for (const char* side : {"L", "R"})
+    {
+      const std::string digitalKey = std::string("Triggers/") + side;
+      std::string digital, analog;
+      section->Get(digitalKey, &digital);
+      section->Get(digitalKey + "-Analog", &analog);
+      if (digital.empty() && !analog.empty())
+      {
+        section->Set(digitalKey, analog);
+        changed = true;
+      }
+    }
+    // A saved default is not written, so no Threshold line means 90%.
+    std::string threshold;
+    if (!IsKeyboardDevice(device) && (!section->Get("Triggers/Threshold", &threshold) || threshold.empty()))
+    {
+      section->Set("Triggers/Threshold", fmt::format("{:.6f}", kPadClickThreshold));
+      changed = true;
+    }
+    if (changed)
+      ini.Save(path);
+  }
+}
+
++ (NSArray<NSNumber*>*)triggerStateForGCPort:(NSInteger)portOneBased
+{
+  auto* cfg = Pad::GetConfig();
+  auto* pad = cfg ? static_cast<GCPad*>(cfg->GetController(static_cast<int>(portOneBased - 1))) : nullptr;
+  if (!pad)
+    return @[ @0, @0, @NO, @NO ];
+  const auto lock = ControllerEmu::EmulatedController::GetStateLock();
+  // In a game the input pump updates the devices; outside one nothing does (DSU needs it).
+  if (Core::GetState(Core::System::GetInstance()) == Core::State::Uninitialized)
+  {
+    g_controller_interface.SetCurrentInputChannel(ciface::InputChannel::Host);
+    g_controller_interface.UpdateInput();
+  }
+  auto* triggers = static_cast<ControllerEmu::MixedTriggers*>(pad->GetGroup(PadGroup::Triggers));
+  const u16 bitmasks[] = {PAD_TRIGGER_L, PAD_TRIGGER_R};
+  u16 digital = 0;
+  ControlState analog[2] = {};
+  triggers->GetState(&digital, bitmasks, analog);
+  return @[ @(analog[0]), @(analog[1]), @((digital & PAD_TRIGGER_L) != 0), @((digital & PAD_TRIGGER_R) != 0) ];
+}
+
++ (BOOL)fillTriggerDefaults
+{
+  auto* cfg = Pad::GetConfig();
+  if (!cfg)
+    return NO;
+  bool loaded = false;
+  for (int i = 0; i < cfg->GetControllerCount(); i++)
+    loaded = loaded || ControllerHasAnyBoundControl(cfg->GetController(i));
+  if (!loaded)
+    return NO;
+  bool changed = false;
+  {
+    const auto lock = ControllerEmu::EmulatedController::GetStateLock();
+    for (int i = 0; i < cfg->GetControllerCount(); i++)
+      changed = FillTriggerDefaults(cfg->GetController(i)) || changed;
+  }
+  if (changed)
+  {
+    for (int i = 0; i < cfg->GetControllerCount(); i++)
+      cfg->GetController(i)->UpdateReferences(g_controller_interface);
+    cfg->SaveConfig();
+  }
+  FillTriggerDefaultsInStashes(cfg);
   return YES;
 }
 

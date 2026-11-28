@@ -103,7 +103,7 @@ static bool s_wants_determinism;
 
 // Declarations and definitions
 static std::thread s_emu_thread;
-// iCube: construct-on-first-use. PerformanceMetrics (a Core::System member) registers a callback
+// Iridia: construct-on-first-use. PerformanceMetrics (a Core::System member) registers a callback
 // here from its constructor, and under full LTO the dyld initializer order across translation
 // units is not the source order: an A18 device build crashed at launch in pthread_mutex_lock with
 // this event's mutex still unconstructed. A function-local static is initialized on first call.
@@ -302,7 +302,7 @@ void Stop(Core::System& system)  // - Hammertime!
   system.GetCPU().Stop();
 }
 
-// iCube: see Core.h -- host-thread marker kept for the iOS host queue.
+// Iridia: see Core.h -- host-thread marker kept for the iOS host queue.
 static thread_local bool tls_is_host_thread = false;
 bool IsHostThread()
 {
@@ -348,10 +348,10 @@ static void CPUSetInitialExecutionState(Core::System& system, bool force_paused 
   Host_UpdateDisasmDialog();
 }
 
-// iCube oracle knob (no UI needed): ICUBE_FIFO_RECORD="<frames>,<delay_frames>,<path>" records a
+// Iridia oracle knob (no UI needed): IRIDIA_FIFO_RECORD="<frames>,<delay_frames>,<path>" records a
 // Dolphin FIFO log starting `delay_frames` presented frames after boot (i.e. after the boot save
 // state above is applied) and saves it to `path`. Lets a headless DolphinQt produce the same .dff
-// the iCube debug API's /api/debug/fifo-record produces on a phone, for byte-level comparison.
+// the Iridia debug API's /api/debug/fifo-record produces on a phone, for byte-level comparison.
 static Common::EventHook s_env_fifo_record_hook;
 static void StartEnvFifoRecording(Core::System& system, const std::string& spec)
 {
@@ -376,7 +376,7 @@ static void StartEnvFifoRecording(Core::System& system, const std::string& spec)
             std::thread([path] {
               FifoDataFile* file = Core::System::GetInstance().GetFifoRecorder().GetRecordedFile();
               const bool ok = file && file->Save(path);
-              NOTICE_LOG_FMT(CORE, "ICUBE_FIFO_RECORD: {} -> {}", ok ? "saved" : "FAILED", path);
+              NOTICE_LOG_FMT(CORE, "IRIDIA_FIFO_RECORD: {} -> {}", ok ? "saved" : "FAILED", path);
             }).detach();
           });
         }).detach();
@@ -418,12 +418,12 @@ static void CpuThread(Core::System& system, const std::optional<std::string>& sa
       File::Delete(*savestate_path);
   }
 
-  if (const char* fifo_spec = std::getenv("ICUBE_FIFO_RECORD"))
+  if (const char* fifo_spec = std::getenv("IRIDIA_FIFO_RECORD"))
     StartEnvFifoRecording(system, fifo_spec);
 
-  // iCube oracle knob: ICUBE_FPU_SELFTEST=<path> writes the interpreter FP self-test (see
+  // Iridia oracle knob: IRIDIA_FPU_SELFTEST=<path> writes the interpreter FP self-test (see
   // FPUSelfTest.h) from the CPU thread to that file, so a Mac build and a phone can be diffed.
-  if (const char* selftest_path = std::getenv("ICUBE_FPU_SELFTEST"))
+  if (const char* selftest_path = std::getenv("IRIDIA_FPU_SELFTEST"))
   {
     if (File::IOFile f(selftest_path, "wb"); f)
     {
@@ -941,7 +941,7 @@ void Callback_FramePresented(const PresentInfo& present_info)
   auto& perf_metrics = Core::System::GetInstance().GetPerfMetrics();
   perf_metrics.CountFrame();
 
-  // iCube adaptive-controller sensor: track total vs duplicate presents so the clock loop can
+  // Iridia adaptive-controller sensor: track total vs duplicate presents so the clock loop can
   // watch the duplicate-present ratio (the lower-bound / slow-motion signal). Counted before the
   // early-return so duplicates are included in the total.
   PerformanceMetrics::CountAnyPresent();

@@ -63,7 +63,7 @@ CPUCoreBase* JitInterface::InitJitCore(PowerPC::CPUCore core)
     m_jit = std::make_unique<CachedInterpreter>(m_system);
     break;
 
-  // iCube M0: third execution engine. Currently behaves identically to CachedInterpreter.
+  // Iridia M0: third execution engine. Currently behaves identically to CachedInterpreter.
   case PowerPC::CPUCore::CachedInterpreterIR:
     m_jit = std::make_unique<CachedInterpreterIR>(m_system);
     break;

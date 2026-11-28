@@ -15,13 +15,13 @@
 //
 // ObjC visibility: `@objc`/NSObject so TVEmulationBridge.mm (ObjC++) can call
 // `[BootWatchdog clear]` from `+stop` (a clean exit is one of the two "we got
-// past it" signals) through the generated iCube-Swift.h.
+// past it" signals) through the generated Iridia-Swift.h.
 
 import Foundation
 
 @objc(BootWatchdog)
 public final class BootWatchdog: NSObject {
-  private static let inFlightKey = "ICubeBootWatchdogInFlight"
+  private static let inFlightKey = "IridiaBootWatchdogInFlight"
 
   /// True at launch iff a previous boot attempt armed the watchdog and nothing
   /// ever cleared it — i.e. that attempt never confirmed it got past its resume

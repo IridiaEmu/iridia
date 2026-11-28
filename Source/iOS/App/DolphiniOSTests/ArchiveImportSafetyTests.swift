@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Archive imports must never modify a folder the user picked from, and an archive that fails to
 /// import from the library folder must not be extracted and rejected again on every rescan.

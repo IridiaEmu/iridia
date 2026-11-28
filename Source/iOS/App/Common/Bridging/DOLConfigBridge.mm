@@ -44,11 +44,12 @@ namespace ciface { namespace DualShockUDPClient { extern std::atomic<uint64_t> g
 
 NSNotificationName const DOLConfigChangedNotification = @"DOLConfigChanged";
 
-// iCube settings-sync backbone (see startConfigAutoSyncBridge). Coalescing flags so a burst of
+// Iridia settings-sync backbone (see startConfigAutoSyncBridge). Coalescing flags so a burst of
 // Config changes (e.g. a Reset writing ~120 keys) collapses to ONE UI notification + ONE debounced
 // save instead of 120 of each.
 static std::atomic_bool s_cfg_notify_pending{false};
 static std::atomic_bool s_cfg_save_pending{false};
+static thread_local bool s_cfg_saving = false;  // only our own save on this thread is ignored
 
 // True while the core is actively executing. Config changes then are mostly runtime overrides
 // (adaptive clock, per-run layer) that churn rapidly and that Save() (Base-only) shouldn't thrash
@@ -82,7 +83,7 @@ static void DeleteCirKeys(Config::LayerType layer_type)
     Config::OnConfigChanged();
 }
 
-static bool ICubeEmulationActive() {
+static bool IridiaEmulationActive() {
   const Core::State st = Core::GetState(Core::System::GetInstance());
   return st == Core::State::Running || st == Core::State::Starting;
 }
@@ -93,7 +94,7 @@ static bool ICubeEmulationActive() {
   Config::Init();
 }
 
-// iCube settings-sync backbone: one global Config-changed hook that keeps the SwiftUI settings in
+// Iridia settings-sync backbone: one global Config-changed hook that keeps the SwiftUI settings in
 // sync with Dolphin's Config (the single source of truth) WITHOUT per-setter plumbing.
 //   (a) Debounced auto-save of the Base layer — fixes "settings don't persist between runs"
 //       universally: most setters write Base via SetBaseOrCurrent without a per-toggle Save(), so
@@ -105,6 +106,9 @@ static bool ICubeEmulationActive() {
   static dispatch_once_t once;
   dispatch_once(&once, ^{
     Config::ConfigChangedCallbackID callbackID = Config::AddConfigChangedCallback([] {
+      // Config::Save() itself reports a change; without this the save re-armed itself every 0.8 s.
+      if (s_cfg_saving)
+        return;
       // (b) one UI-refresh notification per runloop tick (cheap no-op when no settings view observes).
       if (!s_cfg_notify_pending.exchange(true)) {
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -113,12 +117,15 @@ static bool ICubeEmulationActive() {
         });
       }
       // (a) one debounced Base-layer save (skip during emulation; re-check at fire time).
-      if (!ICubeEmulationActive() && !s_cfg_save_pending.exchange(true)) {
+      if (!IridiaEmulationActive() && !s_cfg_save_pending.exchange(true)) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
           s_cfg_save_pending = false;
-          if (!ICubeEmulationActive())
+          if (!IridiaEmulationActive()) {
+            s_cfg_saving = true;
             Config::Save();
+            s_cfg_saving = false;
+          }
         });
       }
     });
@@ -728,7 +735,7 @@ static bool HasCurrentRunLayer()
 + (void)setGfxHackForceProgressive:(BOOL)enabled { Config::SetBaseOrCurrent(Config::GFX_HACK_FORCE_PROGRESSIVE, (bool)enabled); }
 + (BOOL)gfxHackDeferEfbCopies { return Config::Get(Config::GFX_HACK_DEFER_EFB_COPIES); }
 + (void)setGfxHackDeferEfbCopies:(BOOL)enabled { Config::SetBaseOrCurrent(Config::GFX_HACK_DEFER_EFB_COPIES, (bool)enabled); }
-// iCube: ARM64 NEON texture decoder (default on; A/B toggle)
+// Iridia: ARM64 NEON texture decoder (default on; A/B toggle)
 + (BOOL)gfxHackNeonTextureDecode { return Config::Get(Config::GFX_HACK_NEON_TEXTURE_DECODE); }
 + (void)setGfxHackNeonTextureDecode:(BOOL)enabled { Config::SetBaseOrCurrent(Config::GFX_HACK_NEON_TEXTURE_DECODE, (bool)enabled); }
 + (NSInteger)gfxHackViSkipMode { return (NSInteger)Config::Get(Config::GFX_HACK_VI_SKIP_MODE); }
@@ -757,7 +764,7 @@ static bool HasCurrentRunLayer()
 + (void)setGfxHackGpuEfbPeekResolve:(BOOL)enabled { Config::SetBaseOrCurrent(Config::GFX_HACK_GPU_EFB_PEEK_RESOLVE, (bool)enabled); }
 + (BOOL)gfxBackendSupportsBoundingBox
 {
-  // iCube ships Metal on Apple platforms; MTLUtil sets bSupportsBBox = true.
+  // Iridia ships Metal on Apple platforms; MTLUtil sets bSupportsBBox = true.
   const std::string backend = Config::Get(Config::MAIN_GFX_BACKEND);
   return backend.find("Metal") != std::string::npos;
 }
@@ -843,7 +850,7 @@ static bool HasCurrentRunLayer()
 + (BOOL)mainEmulateSkylanderPortal { return Config::Get(Config::MAIN_EMULATE_SKYLANDER_PORTAL); }
 + (void)setMainEmulateSkylanderPortal:(BOOL)enabled { Config::SetBaseOrCurrent(Config::MAIN_EMULATE_SKYLANDER_PORTAL, (bool)enabled); }
 
-// iCube: gameplay/perf "Reset Settings".
+// Iridia: gameplay/perf "Reset Settings".
 //
 // Goal: restore the optimized default config for everything that affects how a
 // game plays/performs (video, hacks, resolution, shaders, CPU, audio) WITHOUT
@@ -959,7 +966,7 @@ static bool HasCurrentRunLayer()
   del(Config::GFX_MSAA);
   del(Config::GFX_SSAA);
 
-  // ---- Graphics: hacks (incl. iCube perf) ----
+  // ---- Graphics: hacks (incl. Iridia perf) ----
   del(Config::GFX_HACK_EFB_ACCESS_ENABLE);
   del(Config::GFX_HACK_SKIP_EFB_COPY_TO_RAM);
   del(Config::GFX_HACK_SKIP_XFB_COPY_TO_RAM);
@@ -983,7 +990,7 @@ static bool HasCurrentRunLayer()
   del(Config::GFX_HACK_SKIP_DUPLICATE_XFBS);
   del(Config::GFX_HACK_DISABLE_COPY_TO_VRAM);
   del(Config::GFX_HACK_EFB_DEFER_INVALIDATION);
-  del(Config::GFX_BBOX_SYNC_MODE);                  // iCube bbox latch; default 0 (Latched)
+  del(Config::GFX_BBOX_SYNC_MODE);                  // Iridia bbox latch; default 0 (Latched)
 
   // ---- Graphics: advanced/rendering ----
   del(Config::GFX_FAST_DEPTH_CALC);
@@ -1007,11 +1014,11 @@ static bool HasCurrentRunLayer()
   // forced OFF here because dual-core hung most games on the CachedInterpreter (6af4263ec3); that
   // hang is gone. (fastmem, EFB-to-texture/XFB-to-texture on, 1x IR, MMU/accurate-cache off all DO
   // compile to the optimal default, so deleting those is correct — but fast-disc, DSP-thread, and
-  // immediate-XFB do NOT compile to iCube's value; they're forced just below.)
+  // immediate-XFB do NOT compile to Iridia's value; they're forced just below.)
   del(Config::MAIN_CPU_THREAD);
 
   // GFX_WAIT_FOR_SHADERS_BEFORE_STARTING defaults FALSE upstream, which gives the awful combo of
-  // Synchronous shader compilation WITHOUT precompiling = mid-gameplay stutter. iCube precompiles
+  // Synchronous shader compilation WITHOUT precompiling = mid-gameplay stutter. Iridia precompiles
   // up front (one-time boot wait, then no stutter), so force it on at reset too — a plain
   // delete-to-default would silently land back on the stuttery upstream default. The mode is
   // deleted above and lands on the compiled iOS/tvOS default, Hybrid Ubershaders
@@ -1021,7 +1028,7 @@ static bool HasCurrentRunLayer()
   // fast-disc, DSP-on-thread, and immediate-XFB all compile to the CONSERVATIVE upstream default
   // (false) — the OPPOSITE of what DolphinCoreService applies at launch via SetBaseIfUnspecified.
   // A plain delete-to-default silently lands them on the slow upstream value (the user-visible bug:
-  // "reset flips some Generals to the opposite of recommended"), so force iCube's value here too,
+  // "reset flips some Generals to the opposite of recommended"), so force Iridia's value here too,
   // matching the startup defaults. (GFX_ASYNC_PRESENT already compiles to true on Apple ARM64, so
   // it's correctly covered by the delete above.)
   Config::SetBase(Config::MAIN_FAST_DISC_SPEED, true);
@@ -1174,19 +1181,21 @@ static NSString* BaseLayerKeyName(const Config::Location& location)
   // rather than explicitly false, so the app-side default applies again.
   [[EmulationCoordinator shared] setAdaptiveClockEnabled:NO];
   // Removing a key makes the app-side default apply again, e.g. the vertex loader
-  // defaults to NEON when icube_vertex_loader_mode is unset (EmulationCoordinator
-  // ICubeJitlessVertexLoaderType), and triple-buffering defaults to true.
+  // defaults to NEON when iridia_vertex_loader_mode is unset (EmulationCoordinator
+  // IridiaJitlessVertexLoaderType), and triple-buffering defaults to true.
   NSArray<NSString*>* gameplayKeys = @[
     @"adaptive_clock_enable",
     @"adaptive_clock_schema_v",
     @"adaptive_clock_speed_threshold",
     @"adaptive_clock_sweep_step",
-    @"icube_vertex_loader_mode",
+    @"iridia_vertex_loader_mode",
     @"gfx_triple_buffering",
     @"gfx_force_scale_one_non_promo",
     @"ui_frame_cap",
     @"ui_gfx_backend",
     @"fast_forward_speed_percent",
+    // Portrait controller backgrounds (PadBackdrop)
+    @"iridia_pad_backdrop_gamecube", @"iridia_pad_backdrop_wii", @"iridia_pad_backdrop_wiiu",
     // CoreAudio DSP effect chain (audio, gameplay-affecting)
     @"ca_fx_crush_bits", @"ca_fx_crush_down", @"ca_fx_crush_enabled",
     @"ca_fx_delay_enabled", @"ca_fx_delay_fb", @"ca_fx_delay_ms",

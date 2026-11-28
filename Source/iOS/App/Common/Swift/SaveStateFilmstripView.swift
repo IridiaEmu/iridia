@@ -3,7 +3,7 @@ import PVHelp
 
 /// The pause-menu "Save States" screen (`PauseMenuView`'s `showFilmstripSheet`).
 ///
-/// tvOS focus model (see `icube-tvos-swiftui-focus`): a `.contextMenu` (the
+/// tvOS focus model (see `iridia-tvos-swiftui-focus`): a `.contextMenu` (the
 /// previous design) is a long-press gesture that a TV remote cannot reliably
 /// drive, and stacking a second `Button` inside the same card would collapse
 /// to one focus target and strand the rest -- so every card here is exactly
@@ -114,7 +114,7 @@ struct SaveStateFilmstripView: View {
       NavigationStack {
         Group {
           #if os(iOS)
-          IridiaHelpView(topic: .saveStates)   // gc-emu: built-in help, not iCube's online wiki
+          IridiaHelpView(topic: .saveStates)   // gc-emu: built-in help, not Iridia's online wiki
           #else
           WikiPageView(path: WikiConstants.Paths.saveStateCompatibility, title: L("Save State Compatibility"))
           #endif
@@ -153,7 +153,11 @@ struct SaveStateFilmstripView: View {
     }
     #endif
     .fullScreenCover(item: $bootTarget) { item in
+      #if os(iOS)
+      FreePlayGate(console: .of(item)) { EmulationScreen(game: item) }
+      #else
       EmulationScreen(game: item)
+      #endif
     }
     .task {
       await vm.load(gameID: gameID)

@@ -26,7 +26,7 @@ add_library(videometal
   VideoBackend.h
 )
 
-# iCube: this (upstream) backend intentionally uses the pre-16 Metal reflection API
+# Iridia: this (upstream) backend intentionally uses the pre-16 Metal reflection API
 # (MTLArgument/MTLArgumentType/vertexArguments/MTLPipelineOptionArgumentInfo), which Apple deprecated
 # at iOS/tvOS 16 in favor of MTLBinding — but upstream Dolphin still targets it for old-OS support, so
 # we don't migrate ahead of upstream (it would also need @available branches below our deploy floor).

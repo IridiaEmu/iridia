@@ -151,9 +151,14 @@ MTL::SamplerState* MetalSamplerCache::GetSamplerState(const LatteContextRegister
     auto clampY = samplerWords->WORD0.get_CLAMP_Y();
     auto clampZ = samplerWords->WORD0.get_CLAMP_Z();
 
-    samplerDescriptor->setSAddressMode(GetMtlSamplerAddressMode(clampX));
-    samplerDescriptor->setTAddressMode(GetMtlSamplerAddressMode(clampY));
-    samplerDescriptor->setRAddressMode(GetMtlSamplerAddressMode(clampZ));
+    // older iOS GPUs (before A14) have no border colors: clamp to zero instead
+    static const bool s_borderColor = m_mtlr->GetDevice()->supportsFamily(MTL::GPUFamilyApple7) || m_mtlr->GetDevice()->supportsFamily(MTL::GPUFamilyMac2);
+    auto addressMode = [](MTL::SamplerAddressMode m) {
+        return (!s_borderColor && m == MTL::SamplerAddressModeClampToBorderColor) ? MTL::SamplerAddressModeClampToZero : m;
+    };
+    samplerDescriptor->setSAddressMode(addressMode(GetMtlSamplerAddressMode(clampX)));
+    samplerDescriptor->setTAddressMode(addressMode(GetMtlSamplerAddressMode(clampY)));
+    samplerDescriptor->setRAddressMode(addressMode(GetMtlSamplerAddressMode(clampZ)));
 
     auto maxAniso = samplerWords->WORD0.get_MAX_ANISO_RATIO();
 
@@ -169,8 +174,8 @@ MTL::SamplerState* MetalSamplerCache::GetSamplerState(const LatteContextRegister
     samplerDescriptor->setCompareFunction(GetMtlCompareFunc((Latte::E_COMPAREFUNC)samplerWords->WORD0.get_DEPTH_COMPARE_FUNCTION()));
 
     // Border color
-    auto borderColor = GetBorderColor(shaderType, stageSamplerIndex, samplerWords, true);
-    samplerDescriptor->setBorderColor(borderColor);
+    if (s_borderColor)
+        samplerDescriptor->setBorderColor(GetBorderColor(shaderType, stageSamplerIndex, samplerWords, true));
 
     samplerState = m_mtlr->GetDevice()->newSamplerState(samplerDescriptor);
     if (last) *last = {stateHash, samplerState};

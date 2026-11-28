@@ -151,7 +151,7 @@ static void Helper_Quantize(PowerPC::MMU& mmu, const PowerPC::PowerPCState* ppcs
   const double ps0 = ppcs->ps[instRS].PS0AsDouble();
   const double ps1 = ppcs->ps[instRS].PS1AsDouble();
 
-  // iCube: psq FLOAT fast-path. Read the LIVE GQR (decoded above — never baked). For the common
+  // Iridia: psq FLOAT fast-path. Read the LIVE GQR (decoded above — never baked). For the common
   // {type FLOAT, scale 0} case, run the generic QUANTIZE_FLOAT branch's exact leaf ops (ConvertToSingleFTZ
   // + WriteUnpaired<u32>/WritePair<u32>) with no type-switch. Bit-identical to the generic branch by
   // construction: same conversion, same accessors -> same memory bytes, same fault behavior, same W
@@ -260,7 +260,7 @@ std::pair<double, double> LoadAndDequantize(PowerPC::MMU& mmu, u32 addr, u32 ins
   return {static_cast<double>(ps0), static_cast<double>(ps1)};
 }
 
-// iCube: psq FLOAT fast-path (load). Performs EXACTLY the generic QUANTIZE_FLOAT branch's leaf ops
+// Iridia: psq FLOAT fast-path (load). Performs EXACTLY the generic QUANTIZE_FLOAT branch's leaf ops
 // (ReadUnpaired<u32>/ReadPair<u32> + ConvertToDouble), with no type-switch and no scale. The only thing it
 // does NOT do is commit to ppcs->ps — the caller checks EXCEPTION_DSI first and then sets the lanes,
 // matching the generic path's ordering.
@@ -282,7 +282,7 @@ static void Helper_Dequantize(PowerPC::MMU& mmu, PowerPC::PowerPCState* ppcs, u3
   const EQuantizeType ld_type = gqr.ld_type;
   const u32 ld_scale = gqr.ld_scale;
 
-  // iCube: psq FLOAT fast-path. Read the LIVE GQR (decoded just above — GQRs change at runtime, never
+  // Iridia: psq FLOAT fast-path. Read the LIVE GQR (decoded just above — GQRs change at runtime, never
   // baked). For the overwhelmingly common {type FLOAT, scale 0} case (what the profiled hot block uses)
   // skip the type-switch entirely and run the float leaf ops directly, then commit. Bit-identical to the
   // generic QUANTIZE_FLOAT branch below by construction: same accessors -> same bytes, same fault, same

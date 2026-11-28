@@ -3,7 +3,7 @@
 
 #if os(iOS)
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class SkinOverlayInputTests: XCTestCase {
   private typealias ID = TouchOverlayDefaults.ButtonID

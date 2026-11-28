@@ -1,3 +1,5 @@
+#include <sys/mman.h>
+#include <unistd.h>
 #include "Cafe/OS/common/OSCommon.h"
 #include <memory>
 
@@ -81,12 +83,29 @@ namespace coreinit
 		osLib_returnFromFunction(hCPU, r ? 1 : 0);
 	}
 
+	// fresh guest pages already read as zero, so only clear the ones that were touched
+	static void ClearTouchedPages(uint8* ptr, size_t size)
+	{
+		const size_t pageSize = (size_t)getpagesize();
+		uint8* end = ptr + size;
+		for (uint8* page = (uint8*)((uintptr_t)ptr & ~(pageSize - 1)); page < end; page += pageSize)
+		{
+			char state = MINCORE_INCORE;
+			mincore(page, pageSize, &state);
+			if (!(state & (MINCORE_INCORE | MINCORE_PAGED_OUT)))
+				continue;
+			uint8* from = std::max(page, ptr);
+			uint8* to = std::min(page + pageSize, end);
+			memset(from, 0, to - from);
+		}
+	}
+
 	void InitForegroundBucket()
 	{
 		uint32be fgSize;
 		OSGetForegroundBucket(&fgAddr, &fgSize);
 		uint8* freeAreaPtr = GetFGMemByArea(FG_BUCKET_AREA_FREE).GetPtr();
-		memset(freeAreaPtr, 0, FG_BUCKET_AREA_FREE_SIZE);
+		ClearTouchedPages(freeAreaPtr, FG_BUCKET_AREA_FREE_SIZE);
 		uint8* saveAreaPtr = GetFGMemByArea(FG_BUCKET_AREA_SAVE).GetPtr();
 		fgSaveAreaAddr = saveAreaPtr;
 		if (*(uint32be*)saveAreaPtr != (uint32be)'Save')
@@ -94,7 +113,7 @@ namespace coreinit
 			// clear save area
 			memset(saveAreaPtr, 0, FG_BUCKET_AREA_SAVE_SIZE);
 			// clear copy area
-			memset(GetFGMemByArea(FG_BUCKET_AREA_COPY).GetPtr(), 0, FG_BUCKET_AREA_COPY_SIZE);
+			ClearTouchedPages(GetFGMemByArea(FG_BUCKET_AREA_COPY).GetPtr(), FG_BUCKET_AREA_COPY_SIZE);
 			// init save area
 			*(uint32be*)(saveAreaPtr + 0x00) = 'Save';
 			*(uint32be*)(saveAreaPtr + 0x08) |= 0x300;

@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsEnumsTests: XCTestCase {
   func test_region_selectableExcludesTheErrorPlaceholder_andKeepsTheRawValues() {

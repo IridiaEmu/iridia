@@ -10,7 +10,7 @@
 
 **Architecture:** Small, pure, unit-tested units, each adopted by the existing screens right away, so this phase is useful on its own and Phases 2–4 (hub, player screen, removal) build on stable APIs. No core (C++) changes.
 
-**Tech Stack:** Swift 5 mode, SwiftUI, XCTest (`@testable import iCube`), Tuist-generated project, iOS 17+ / tvOS 17+.
+**Tech Stack:** Swift 5 mode, SwiftUI, XCTest (`@testable import Iridia`), Tuist-generated project, iOS 17+ / tvOS 17+.
 
 **Spec:** `docs/superpowers/specs/2026-09-28-controller-hub-design.md` (read it first; this plan implements its "Delivery phases → 1. Foundation").
 
@@ -25,7 +25,7 @@
 - Gates, run from `Source/iOS/App`:
   - Tests: `make test SIM="iPhone 17 Pro"`, which must end in `** TEST SUCCEEDED **`.
   - Release compile for both platforms: `make gate-release`, which must print `** BUILD SUCCEEDED **` twice.
-  - If another `xcodebuild` is running (`pgrep -f "xcodebuild .*iCube"`), wait for it to finish; the builds share the core's CMake directories.
+  - If another `xcodebuild` is running (`pgrep -f "xcodebuild .*Iridia"`), wait for it to finish; the builds share the core's CMake directories.
 - Commits: conventional (`feat:`, `fix:`, `refactor:`, `test:`), subject under 72 characters, ending with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -86,7 +86,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class MotionSettingsTests: XCTestCase {
   private var store: UserDefaults!
@@ -136,7 +136,7 @@ final class MotionSettingsTests: XCTestCase {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MotionSettingsTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MotionSettingsTests"`
 Expected: build failure, `cannot find 'MotionSettings' in scope`.
 
 - [ ] **Step 3: Write the implementation**
@@ -194,7 +194,7 @@ enum MotionSettings {
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MotionSettingsTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MotionSettingsTests"`
 Expected: `Executed 3 tests, with 0 failures` and `** TEST SUCCEEDED **`.
 
 - [ ] **Step 5: Adopt it**
@@ -274,7 +274,7 @@ git commit -m "refactor(motion): one MotionSettings store with launch-registered
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class PointerModeControllerTests: XCTestCase {
   private var stored = 1
@@ -320,7 +320,7 @@ final class PointerModeControllerTests: XCTestCase {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PointerModeControllerTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PointerModeControllerTests"`
 Expected: build failure, `cannot find 'PointerModeController' in scope`.
 
 - [ ] **Step 3: Declare the notification**
@@ -407,7 +407,7 @@ final class PointerModeController {
 
 - [ ] **Step 5: Run the test to verify it passes**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PointerModeControllerTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PointerModeControllerTests"`
 Expected: `Executed 4 tests, with 0 failures`.
 
 - [ ] **Step 6: Route every setter through it**
@@ -461,7 +461,7 @@ Input names are the `MFiController.mm` `AddInput` strings: `Button A/B/X/Y`, `D-
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class BindingDisplayTests: XCTestCase {
   func testFamilyFromQualifier() {
@@ -511,7 +511,7 @@ final class BindingDisplayTests: XCTestCase {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/BindingDisplayTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/BindingDisplayTests"`
 Expected: build failure, `cannot find 'DeviceFamily' in scope`.
 
 - [ ] **Step 3: Write the implementation**
@@ -616,7 +616,7 @@ enum BindingDisplay {
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/BindingDisplayTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/BindingDisplayTests"`
 Expected: `Executed 5 tests, with 0 failures`. If `L(...)` returns a translated string in the simulator's locale, the tests still pass: they run in the development locale (English).
 
 - [ ] **Step 5: Show it in the remap screen**
@@ -706,7 +706,7 @@ Append to `MenuModelTests.swift`, inside the class:
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuFocusRouterTests -only-testing:iCubeTests/MenuModelTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuFocusRouterTests -only-testing:IridiaTests/MenuModelTests"`
 Expected: build failure, `value of type 'MenuControllerNav.Input' has no member 'right'`.
 
 - [ ] **Step 3: Implement the nav event**

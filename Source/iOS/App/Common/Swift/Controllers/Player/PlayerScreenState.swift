@@ -181,4 +181,6 @@ struct PlayerScreenActions {
   var advancedMotionDestination: () -> AnyView
   /// Pushes On-Screen Stick Feel, for a port bound to the touchscreen.
   var stickFeelDestination: () -> AnyView
+  /// The GameCube triggers as the game reads them, live, at the top of Advanced → Triggers.
+  var triggerReadout: () -> AnyView = { AnyView(EmptyView()) }
 }

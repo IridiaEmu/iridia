@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class BenchAwaitTests: XCTestCase {
   func testReturnsCallbackValueBeforeDeadline() async {

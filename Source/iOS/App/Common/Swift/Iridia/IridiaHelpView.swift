@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // gc-emu: Iridia's own help, built in (no downloads): adding games, controls, saves, and the free
-// 10-minute play sessions. Replaces iCube's online wiki pages.
+// 10-minute play sessions. Replaces Iridia's online wiki pages.
 
 #if os(iOS)
 import SwiftUI
@@ -44,9 +44,9 @@ struct IridiaHelpView: View {
           ])
           saveStates
 
-          section(L("Free play sessions"), [
-            L("Iridia is free to play in 10-minute sessions, and you can start as many as you like. You'll get a warning a minute before a session ends."),
-            L("When a session ends, your progress is saved. A one-time purchase removes the time limit."),
+          section(L("Free play"), [
+            UnlockText.join(UnlockText.freePlay, L("Time in the pause menu doesn't count, and you'll get a warning a minute before the time runs out.")),
+            UnlockText.join(L("When the time runs out, your progress is saved."), UnlockText.summary),
             L("Already bought it? Tap Unlock at the top of your library, then Restore Purchases."),
           ])
         }
@@ -56,8 +56,7 @@ struct IridiaHelpView: View {
       .frame(maxWidth: .infinity)
     }
     .iridiaScreen()
-    .navigationTitle(topic == .saveStates ? L("Save States") : L("Help"))
-    .menuClose { dismiss() }
+    .menuClose(title: topic == .saveStates ? L("Save States") : L("Help")) { dismiss() }
     .sheet(isPresented: $showFilesGuide) { FilesAppGuideView() }
   }
 

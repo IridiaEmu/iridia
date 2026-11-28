@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-factor-at-a-time perf matrix over the iCube debug bench.
+"""One-factor-at-a-time perf matrix over the Iridia debug bench.
 
 usage: perf_matrix.py [--base http://127.0.0.1:8726] [--slot 1] [--seconds 20] [--out results.json]
                       [--factors KEY=v1,v2[,v3] ...] [--pair KEY=v ...]
@@ -8,7 +8,7 @@ Requires the DEV app with "Perf Test Bench (HTTP)" on, a game booted, and a save
 taken in a representative scene (busy 3D, not a menu). Over USB: `iproxy 8726 8723 -u <udid>`.
 
 Per factor it POSTs /api/bench/sweep with the values in PALINDROME order (A,B,B,A or A,B,C,C,B,A):
-this cancels a linear thermal drift exactly (docs: icube-device-ab-method). Boot-time keys make the
+this cancels a linear thermal drift exactly (docs: iridia-device-ab-method). Boot-time keys make the
 bench stop -> boot -> load-state per value; hot keys just load the state. Speed is uncapped and the
 adaptive clock is off for the whole run via /api/bench/preset benchmarkBase, restored at the end.
 

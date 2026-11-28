@@ -38,7 +38,7 @@ enum class CPUCore
   JIT64 = 1,
   JITARM64 = 4,
   CachedInterpreter = 5,
-  // iCube M0: third execution engine — a data-interpreted callback engine that is currently
+  // Iridia M0: third execution engine — a data-interpreted callback engine that is currently
   // BEHAVIORALLY IDENTICAL to CachedInterpreter (no IR lowering yet). Config-serialized by int, so
   // the value (6) is permanent; do NOT reuse the historical gaps 2/3.
   CachedInterpreterIR = 6,
@@ -336,7 +336,7 @@ private:
   Core::System& m_system;
 };
 
-// iCube 2026-09-16: branchless and inline. Games that program the performance monitor (F-Zero GX
+// Iridia 2026-09-16: branchless and inline. Games that program the performance monitor (F-Zero GX
 // does) pay this once per block from every block terminal; the out-of-line four-switch version was
 // 4 % of the emulation thread on device (Time Profiler, core 5). Same semantics as the upstream
 // switches: PMCn += cycles when its SELECT is 1; PMC2 += loads/stores and PMC3 += FP instructions
@@ -406,7 +406,7 @@ void RoundingModeUpdated(PowerPCState& ppc_state);
 void MMCRUpdated(PowerPCState& ppc_state);
 void RecalculateAllFeatureFlags(PowerPCState& ppc_state);
 
-// iCube: dead-FPRF elimination hint (MAIN_CIR_DEAD_FPRF_ELIM). UpdateFPRFSingle/Double write ONLY the
+// Iridia: dead-FPRF elimination hint (MAIN_CIR_DEAD_FPRF_ELIM). UpdateFPRFSingle/Double write ONLY the
 // FPSCR.FPRF field. When the CachedInterpreter knows (from PPCAnalyst's wantsFPRF liveness) that the
 // FPRF an arithmetic FP/PS op is about to produce is dead — overwritten before any read, and treated
 // LIVE across every exception/block-exit boundary by the analyzer's may_exit_block guard — it sets this
@@ -428,7 +428,7 @@ inline void SetDeadFPRFElimHint(bool value)
   g_dead_fprf_elim_hint = value;
 }
 
-// iCube: quantized paired-single FLOAT fast-path enable (MAIN_CIR_PSQ_FASTPATH) and its self-validation
+// Iridia: quantized paired-single FLOAT fast-path enable (MAIN_CIR_PSQ_FASTPATH) and its self-validation
 // (MAIN_CIR_PSQ_FASTPATH_VALIDATE). Read once at CachedInterpreter::Init and stashed in a file-static so
 // the generic psq Helper_Dequantize/Helper_Quantize handlers can consult them per-execution without a
 // Config::Get on the hot path. A free function (not a PowerPCState member) keeps the JIT/JitArm64

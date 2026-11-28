@@ -43,9 +43,9 @@ enum RumbleTest {
     }
     let message: String
     if controllersTestedCount > 0 && deviceTested {
-      message = String(format: L("Tested %d controller(s) + device rumble"), controllersTestedCount)
+      message = String.localizedStringWithFormat(L("Tested %d controller(s) + device rumble"), controllersTestedCount)
     } else if controllersTestedCount > 0 {
-      message = String(format: L("Tested %d controller(s) rumble"), controllersTestedCount)
+      message = String.localizedStringWithFormat(L("Tested %d controller(s) rumble"), controllersTestedCount)
     } else if deviceTested {
       message = L("Tested device rumble")
     } else {

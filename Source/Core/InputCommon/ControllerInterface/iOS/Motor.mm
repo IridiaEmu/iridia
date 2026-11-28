@@ -148,6 +148,12 @@ Motor::Motor(CHHapticEngine* engine, const std::string name, bool on_device)
 {
   std::lock_guard<std::mutex> guard(m_lock);
 
+  if (m_haptic_engine != nil)
+    SetUpEngine();
+}
+
+void Motor::SetUpEngine()
+{
   if (!StartEngine())
   {
     return;
@@ -275,6 +281,18 @@ void Motor::SetState(ControlState state)
     return;
   }
 #endif
+
+  if (m_haptic_engine == nil && m_on_device && state > 0)
+  {
+    NSError* error = nil;
+    m_haptic_engine = [[CHHapticEngine alloc] initAndReturnError:&error];
+    if (m_haptic_engine == nil)
+    {
+      MOTOR_ERROR_LOG("Motor failed to create CHHapticEngine: {}", error);
+      return;
+    }
+    SetUpEngine();
+  }
 
   if (!m_player_created)
   {

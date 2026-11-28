@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class QuickScreenshotTests: XCTestCase {
   private let utc = TimeZone(identifier: "UTC")!

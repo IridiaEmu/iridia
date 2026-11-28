@@ -77,7 +77,7 @@ enum PerfAB {
     Flag(key: "irSpecializedOpsValidate", get: { DOLConfigBridge.cirIrSpecializedOpsValidate() }, set: { DOLConfigBridge.setCirIrSpecializedOpsValidate($0) }),
     Flag(key: "blockLinkingValidate", get: { DOLConfigBridge.cirBlockLinkingValidate() }, set: { DOLConfigBridge.setCirBlockLinkingValidate($0) }),
   ]
-  static let storeKey = "icube.perfSnapshots"
+  static let storeKey = "iridia.perfSnapshots"
 
   static func capture(name: String) -> PerfSnapshot {
     var bools: [String: Bool] = [:]
@@ -163,7 +163,7 @@ struct PerformanceABView: View {
             guard !name.isEmpty else { return }
             snapshots.removeAll { $0.name == name }
             snapshots.append(PerfAB.capture(name: name))
-            PerfAB.save(snapshots); newName = ""; lastAction = L("Saved snapshot: ") + name
+            PerfAB.save(snapshots); newName = ""; lastAction = String(format: L("Saved snapshot: %@"), name)
           }
           .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -178,7 +178,7 @@ struct PerformanceABView: View {
               Text(snapshotSummary(snap)).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button(L("Apply")) { PerfAB.apply(snap); lastAction = L("Applied: ") + snap.name + L(". Restart the game.") }
+            Button(L("Apply")) { PerfAB.apply(snap); lastAction = String(format: L("Applied %@. Restart the game."), snap.name) }
               .buttonStyle(.borderless)
           }
         }

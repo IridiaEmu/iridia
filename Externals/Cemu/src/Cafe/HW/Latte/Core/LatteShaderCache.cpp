@@ -35,6 +35,7 @@
 #include <audio/IAudioAPI.h>
 #include <util/bootSound/BootSoundReader.h>
 #include <thread>
+#include <pthread.h>
 
 #if BOOST_OS_WINDOWS
 #include <psapi.h>
@@ -72,6 +73,7 @@ FileCache* s_shaderCacheGeneric = nullptr;	// contains hardware and version inde
 #define SHADER_CACHE_TYPE_PIXEL					(2)
 
 bool LatteShaderCache_readSeparableShader(uint8* shaderInfoData, sint32 shaderInfoSize);
+static bool s_bgSkipExisting = false;
 void LatteShaderCache_LoadPipelineCache(uint64 cacheTitleId);
 bool LatteShaderCache_updatePipelineLoadingProgress();
 void LatteShaderCache_ShowProgress(const std::function <bool(void)>& loadUpdateFunc, bool isPipelines);
@@ -350,6 +352,139 @@ void LatteShaderCache_drawBackgroundImage(ImTextureID texture, int width, int he
 	ImGui::PopStyleVar(2);
 }
 
+std::atomic<int> g_iridiaPendingCompiles{0}; // shaders and pipelines queued or compiling (Metal)
+
+#ifdef ENABLE_METAL
+// With Metal the cache loads on the GPU thread for shaders, then pipelines compile on worker threads (user-initiated
+// until gameplay, utility after). The game is held at boot until it's done (up to 15 s): after an install the system
+// compiles every shader again, and a game that started meanwhile played its music over a black screen. After boot the
+// step runs 3 ms per frame.
+extern std::atomic<bool> g_iridiaBootHold; // PPCScheduler.cpp
+static int s_bgPhase = 0; // 0 off, 1 shaders, 2 pipelines
+static uint32 s_bgIndex = 0;
+static uint64 s_bgTitle = 0;
+static std::chrono::steady_clock::time_point s_bgHoldStart;
+static bool s_cacheHold = false;
+static bool s_bootSceneSeen = false;
+static uint64 s_compileHoldMs = 0;
+static std::chrono::steady_clock::time_point s_compileHoldSince;
+static bool s_compileHold = false;
+
+static void LatteShaderCache_BackgroundStart(uint64 titleId)
+{
+	s_bgPhase = 1;
+	s_bgIndex = 0;
+	s_bgTitle = titleId;
+	s_bgHoldStart = std::chrono::steady_clock::now();
+	s_cacheHold = true;
+	s_bootSceneSeen = false;
+	s_compileHold = false;
+	s_compileHoldMs = 0;
+	g_iridiaBootHold = true;
+}
+
+static void LatteShaderCache_BackgroundStepBudget(uint32 drawsThisFrame, double s_budgetMs);
+
+static void LatteShaderCache_BootFrame(uint32 drawsThisFrame);
+
+void LatteShaderCache_BackgroundStep(uint32 drawsThisFrame)
+{
+	LatteShaderCache_BackgroundStepBudget(drawsThisFrame, 3.0);
+	LatteShaderCache_BootFrame(drawsThisFrame);
+}
+
+// Until the first full scene (in the first 30 s), the game is also held while shaders or pipelines it asked for are
+// still compiling: their draws would be skipped, so the title's music would start over a black screen.
+static void LatteShaderCache_UpdateBootHold()
+{
+	const auto now = std::chrono::steady_clock::now();
+	if (s_cacheHold && (s_bgPhase == 0 || now - s_bgHoldStart > std::chrono::seconds(15)))
+	{
+		cemuLog_log(LogType::Force, "Shader cache: game held for {} ms at boot",
+			std::chrono::duration_cast<std::chrono::milliseconds>(now - s_bgHoldStart).count());
+		s_cacheHold = false;
+	}
+	const bool compiling = !s_bootSceneSeen && now - s_bgHoldStart < std::chrono::seconds(30) &&
+		g_iridiaPendingCompiles.load(std::memory_order_relaxed) > 0;
+	if (compiling && !s_compileHold)
+		s_compileHoldSince = now;
+	else if (!compiling && s_compileHold)
+		s_compileHoldMs += std::chrono::duration_cast<std::chrono::milliseconds>(now - s_compileHoldSince).count();
+	s_compileHold = compiling;
+	g_iridiaBootHold = s_cacheHold || s_compileHold;
+}
+
+// GPU thread, while it waits for commands: loads the cache and checks the compiles while the game is held at boot.
+void LatteShaderCache_BootHoldStep()
+{
+	if (!g_iridiaBootHold.load(std::memory_order_relaxed))
+		return;
+	if (s_cacheHold)
+		LatteShaderCache_BackgroundStepBudget(0, 20.0);
+	LatteShaderCache_UpdateBootHold();
+}
+
+// GPU thread, once per frame
+static void LatteShaderCache_BootFrame(uint32 drawsThisFrame)
+{
+	static int s_fullFrames = 0;
+	if (!s_bootSceneSeen)
+	{
+		s_fullFrames = drawsThisFrame > 200 ? s_fullFrames + 1 : 0;
+		if (s_fullFrames >= 3)
+		{
+			s_bootSceneSeen = true;
+			cemuLog_log(LogType::Force, "Shader compiles: game held for {} ms before the first scene", s_compileHoldMs);
+		}
+	}
+	if (!s_bootSceneSeen || s_compileHold)
+		LatteShaderCache_UpdateBootHold();
+}
+
+static void LatteShaderCache_BackgroundStepBudget(uint32 drawsThisFrame, double s_budgetMs)
+{
+	if (s_bgPhase == 0)
+		return;
+	const auto start = std::chrono::steady_clock::now();
+	auto elapsedMs = [&] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(); };
+	if (s_bgPhase == 1)
+	{
+		s_bgSkipExisting = true;
+		while (elapsedMs() < s_budgetMs)
+		{
+			if (s_bgIndex >= (uint32)s_shaderCacheGeneric->GetMaximumFileIndex())
+			{
+				LatteShaderCache_updateCompileQueue(0);
+				LatteShaderCache_finish();
+				MetalPipelineCache::GetInstance().BackgroundBegin(s_bgTitle);
+				s_bgPhase = 2;
+				break;
+			}
+			LatteShaderCache_updateCompileQueue(SHADER_CACHE_COMPILE_QUEUE_SIZE - 2);
+			uint64 name1, name2;
+			std::vector<uint8> fileData;
+			if (s_shaderCacheGeneric->GetFileByIndex(s_bgIndex++, &name1, &name2, fileData))
+			{
+				if (!LatteShaderCache_readSeparableShader(fileData.data(), fileData.size()))
+					s_shaderCacheGeneric->DeleteFile({name1, name2});
+			}
+		}
+		s_bgSkipExisting = false;
+		// the cache reader changes the active pixel shader inputs; put back the ones for the current state
+		LatteShader_UpdatePSInputs(LatteGPUState.contextRegister);
+		return;
+	}
+	static int s_fullFrames = 0;
+	s_fullFrames = drawsThisFrame > 1000 ? s_fullFrames + 1 : 0;
+	MetalPipelineCache::BackgroundSetGameplay(s_fullFrames >= 3);
+	if (!MetalPipelineCache::GetInstance().BackgroundStep(std::max(0.5, s_budgetMs - elapsedMs())))
+		s_bgPhase = 0;
+}
+#else
+void LatteShaderCache_BackgroundStep(uint32 drawsThisFrame) {}
+void LatteShaderCache_BootHoldStep() {}
+#endif
+
 void LatteShaderCache_Load()
 {
 	shaderCacheScreenStats.compiledShaderCount = 0;
@@ -423,6 +558,13 @@ void LatteShaderCache_Load()
 	g_shaderCacheLoaderState.shaderFileCount = s_shaderCacheGeneric->GetFileCount();
 	g_shaderCacheLoaderState.loadedShaderFiles = 0;
 
+#ifdef ENABLE_METAL
+	if (g_renderer->GetType() == RendererAPI::Metal)
+	{
+		LatteShaderCache_BackgroundStart(cacheTitleId);
+		return;
+	}
+#endif
 	// get game background loading image
 	auto loadBackgroundTexture = [](bool isTV, ImTextureID& out)
 	{
@@ -825,6 +967,8 @@ bool LatteShaderCache_readSeparableVertexShader(MemStreamReader& streamReader, u
 		return false;
 	uint64 shaderBaseHash = streamReader.readBE<uint64>();
 	uint64 shaderAuxHash = streamReader.readBE<uint64>();
+	if (s_bgSkipExisting && LatteSHRC_FindVertexShader(shaderBaseHash, shaderAuxHash))
+		return true;
 	bool usesGeometryShader = streamReader.readBE<uint8>() != 0;
 	// context registers
 	Latte::GPUCompactedRegisterState regState;
@@ -872,6 +1016,8 @@ bool LatteShaderCache_readSeparableGeometryShader(MemStreamReader& streamReader,
 	auto lcr = std::make_unique<LatteContextRegister>();
 	uint64 shaderBaseHash = streamReader.readBE<uint64>();
 	uint64 shaderAuxHash = streamReader.readBE<uint64>();
+	if (s_bgSkipExisting && LatteSHRC_FindGeometryShader(shaderBaseHash, shaderAuxHash))
+		return true;
 	uint32 vsRingParameterCount = streamReader.readBE<uint16>();
 	// context registers
 	Latte::GPUCompactedRegisterState regState;
@@ -914,6 +1060,8 @@ bool LatteShaderCache_readSeparablePixelShader(MemStreamReader& streamReader, ui
 	auto lcr = std::make_unique<LatteContextRegister>();
 	uint64 shaderBaseHash = streamReader.readBE<uint64>();
 	uint64 shaderAuxHash = streamReader.readBE<uint64>();
+	if (s_bgSkipExisting && LatteSHRC_FindPixelShader(shaderBaseHash, shaderAuxHash))
+		return true;
 	bool usesGeometryShader = streamReader.readBE<uint8>() != 0;
 	// context registers
 	Latte::GPUCompactedRegisterState regState;

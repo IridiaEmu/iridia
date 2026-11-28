@@ -38,7 +38,7 @@ public struct WikiNavigationTree: Codable, Sendable {
 
     /// Paths that must not appear in the in-app wiki to comply with App Store guidelines
     /// (sideloading instructions, jailbreak/TrollStore instructions, dev-signing, etc.) on the
-    /// `Release (AppStore)` configuration. iCube's own sideload/jailbroken build variants are
+    /// `Release (AppStore)` configuration. Iridia's own sideload/jailbroken build variants are
     /// unaffected — this filter only matters for what ships to the App Store review team and
     /// App Store users. Ported from Provenance's PVHelp, where the same App Store constraints
     /// forced exactly this shape; kept here so future wiki pages (e.g. a jailbreak install

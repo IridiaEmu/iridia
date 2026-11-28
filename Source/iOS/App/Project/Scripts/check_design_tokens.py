@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-iCube design-token ratchet (design spec §4.3, docs/superpowers/specs/2026-10-10-icube-design-language.md).
+Iridia design-token ratchet (design spec §4.3, docs/superpowers/specs/2026-10-10-iridia-design-language.md).
 
 Counts hard-coded styling in Source/iOS/App/Common/**/*.swift -- system font sizes and text styles,
 custom fonts, numeric corner radii and line widths, RGB colours, named system colours, bordered-
 prominent buttons, and .navigationTitle in tvOS code -- outside the design module
-(MenuKit/ICubeDesign*.swift). Debug screens are exempt, as is any line ending in
+(MenuKit/IridiaDesign*.swift). Debug screens are exempt, as is any line ending in
 `// design-lint: allow <reason>`.
 
 It is a ratchet, not a hard fail: design_tokens_baseline.json holds each file's count when the
@@ -30,7 +30,7 @@ BASELINE = os.path.join(HERE, "design_tokens_baseline.json")
 ALLOW_MARKER = "design-lint: allow"
 
 TEXT_STYLES = "largeTitle|title|title2|title3|headline|subheadline|body|callout|footnote|caption|caption2"
-# (?<!\w) keeps a design-module call such as `icube.font(.body)` from matching `.font(.body`.
+# (?<!\w) keeps a design-module call such as `iridia.font(.body)` from matching `.font(.body`.
 PATTERNS = [
     re.compile(r"(?<!\w)\.font\(\.system\(size:"),
     re.compile(r"(?<!\w)\.font\(\.(?:%s)\b" % TEXT_STYLES),
@@ -47,7 +47,7 @@ NAV_TITLE = re.compile(r"\.navigationTitle\(")
 def is_exempt(rel_path):
     parts = rel_path.split("/")
     name = parts[-1]
-    if name.startswith("ICubeDesign") and "MenuKit" in parts:
+    if name.startswith("IridiaDesign") and "MenuKit" in parts:
         return True
     if "Debug" in parts[:-1] or "Debug" in name:
         return True
@@ -141,8 +141,8 @@ def main():
         baseline = json.load(f)
     worse, better = compare(current, baseline)
     for path, (was, now) in sorted(worse.items()):
-        print("%s: %d hard-coded style(s), baseline %d. Use ICubeDesign tokens "
-              "(Common/Swift/MenuKit/ICubeDesign*.swift) or mark the line "
+        print("%s: %d hard-coded style(s), baseline %d. Use IridiaDesign tokens "
+              "(Common/Swift/MenuKit/IridiaDesign*.swift) or mark the line "
               "'// %s <reason>'." % (path, now, was, ALLOW_MARKER))
     if better:
         print("design-token ratchet: %d file(s) improved; run --update to lower the baseline." % len(better))

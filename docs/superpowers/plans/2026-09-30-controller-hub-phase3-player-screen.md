@@ -24,7 +24,7 @@ Four engine additions make the screen pad-navigable in both directions:
 
 No core (C++) change and no prebuilt refresh. Expression validation and numeric settings go through a new app-side ObjC++ bridge, which calls symbols the core dylib already exports.
 
-**Tech Stack:** Swift 5 mode, SwiftUI (Observation, `NavigationStack`), ObjC++ bridge over Dolphin's InputCommon, XCTest (`@testable import iCube`), a Tuist-generated project, iOS 17+ / tvOS 17+.
+**Tech Stack:** Swift 5 mode, SwiftUI (Observation, `NavigationStack`), ObjC++ bridge over Dolphin's InputCommon, XCTest (`@testable import Iridia`), a Tuist-generated project, iOS 17+ / tvOS 17+.
 
 **Spec:** `docs/superpowers/specs/2026-09-28-controller-hub-design.md`. Read it first. This plan implements "Delivery phases → 3. Player screen" and the spec's "Player screen" section. It also builds on:
 - Phase 2's plan: `docs/superpowers/plans/2026-09-28-controller-hub-phase2-hub.md`.
@@ -41,8 +41,8 @@ No core (C++) change and no prebuilt refresh. Expression validation and numeric 
 - Gates, run from `Source/iOS/App`:
   - Tests: `make test SIM="iPhone 17 Pro"`, which must end in `** TEST SUCCEEDED **`.
   - Release compile for both platforms: `make gate-release`, which must print `** BUILD SUCCEEDED **` twice.
-  - If another `xcodebuild` is running (`pgrep -f "xcodebuild .*iCube"`), wait for it to finish; the builds share the core's CMake directories.
-  - `iCubeTests` is iOS-only (`Project.swift`, the `iCubeTests` target's `destinations: [.iPhone, .iPad]`), so tvOS branches are proven only by `make gate-release`.
+  - If another `xcodebuild` is running (`pgrep -f "xcodebuild .*Iridia"`), wait for it to finish; the builds share the core's CMake directories.
+  - `IridiaTests` is iOS-only (`Project.swift`, the `IridiaTests` target's `destinations: [.iPhone, .iPad]`), so tvOS branches are proven only by `make gate-release`.
 - Commits:
   - Conventional (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`), subject under 72 characters.
   - No `Co-Authored-By` or other attribution trailer. This is the repo owner's rule for this phase, and it differs from Phase 2's plan.
@@ -346,7 +346,7 @@ Append these two tests inside `MenuFocusRouterTests`, after `test_adjust_withNoF
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuFocusRouterTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuFocusRouterTests"`
 Expected: both new tests fail at `XCTAssertNil(result.adjust)` (`XCTAssertNil failed`, with the `("b", 1)` adjust in the message). Every other test in the class passes.
 
 - [ ] **Step 3: Add the guard**
@@ -389,7 +389,7 @@ with
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuFocusRouterTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuFocusRouterTests"`
 Expected: `** TEST SUCCEEDED **`, 0 failures in `MenuFocusRouterTests`.
 
 - [ ] **Step 5: Run the gates**
@@ -440,7 +440,7 @@ Append inside `MenuModelTests`:
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuModelTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuModelTests"`
 Expected: build failure, `extra argument 'onCustomActivate' in call`.
 
 - [ ] **Step 3: Add the field**
@@ -521,7 +521,7 @@ with
 
 - [ ] **Step 5: Run the test to verify it passes, then the gates**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuModelTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuModelTests"`
 Expected: 0 failures in `MenuModelTests`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `** BUILD SUCCEEDED **` twice.
@@ -579,7 +579,7 @@ Append inside `MenuModelTests`:
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuModelTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuModelTests"`
 Expected: build failure, `type 'MenuItemRole' has no member 'selectedTitle'`.
 
 - [ ] **Step 3: Add the field and the lookup**
@@ -671,7 +671,7 @@ Then add these two methods directly after `tvRow(_:)`, inside the same `#if os(t
 
 - [ ] **Step 5: Run the tests to verify they pass, then the gates**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuModelTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuModelTests"`
 Expected: 0 failures in `MenuModelTests`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `** BUILD SUCCEEDED **` twice. The tvOS build compiles `tvCompactPicker`.
@@ -716,7 +716,7 @@ Append inside `MenuFocusRouterTests`:
 
 - [ ] **Step 2: Run it**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuFocusRouterTests/test_back_withAnEmptyModel_stillReportsBack"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuFocusRouterTests/test_back_withAnEmptyModel_stillReportsBack"`
 Expected: PASS. This test pins existing behaviour, so it passes before the modifier exists.
 
 - [ ] **Step 3: Write the modifier**
@@ -877,7 +877,7 @@ Expected: `19` for each of the four slices (checked on develop at `28f0e24fb6`).
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The raw-expression check: the core's own parser through the app-side bridge (no core change),
 /// and the mapping of its answer to what the editor shows. Only backquoted forms are used: a bare
@@ -939,7 +939,7 @@ final class ExpressionCheckTests: XCTestCase {
 
 - [ ] **Step 3: Run the test to verify it fails**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ExpressionCheckTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ExpressionCheckTests"`
 Expected: build failure, `cannot find 'DOLControllerSettingsBridge' in scope` and `cannot find 'ExpressionCheck' in scope`.
 
 - [ ] **Step 4: Write the bridge header**
@@ -1330,7 +1330,7 @@ struct ExpressionCheck: Equatable {
 
 - [ ] **Step 8: Generate and run the test to verify it passes**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ExpressionCheckTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ExpressionCheckTests"`
 Expected: `Executed 8 tests, with 0 failures`. The four parser tests run the real parser in the core dylib the test host links, which proves the link.
 
 - [ ] **Step 9: Run the gates**
@@ -1421,7 +1421,7 @@ Append inside `TCDeviceMotionMappingTests`, after the existing gyro-pointer test
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MotionSettingsTests -only-testing:iCubeTests/TCDeviceMotionMappingTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MotionSettingsTests -only-testing:IridiaTests/TCDeviceMotionMappingTests"`
 Expected: build failure. The compiler reports, among others:
 - `type 'MotionSettings' has no member 'gyroPointerSensitivity'`;
 - `type 'Notification.Name' has no member 'DOLMotionSettingsChanged'`;
@@ -1556,7 +1556,7 @@ NSNotificationName const DOLMotionSettingsChangedNotification = @"DOLMotionSetti
 
 - [ ] **Step 6: Run the tests to verify they pass, then the gates**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MotionSettingsTests -only-testing:iCubeTests/TCDeviceMotionMappingTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MotionSettingsTests -only-testing:IridiaTests/TCDeviceMotionMappingTests"`
 Expected: 0 failures. `MotionSettingsTests` runs 7 tests, including the unchanged `testBundledDefaultPreferencesDefineNoMotionSettingsKey`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `** BUILD SUCCEEDED **` twice.
@@ -1604,7 +1604,7 @@ git commit -m "feat(motion): gyro pointer sensitivity, setters, declared notice"
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// Which Buttons section each control lands in, and the titles that say which group a row belongs
 /// to. Control orders are the core's `AddInput` lists (GCPadEmu.cpp, WiimoteEmu.cpp, Nunchuk.cpp,
@@ -1705,7 +1705,7 @@ final class ControlCategoryTests: XCTestCase {
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The stepped values a numeric setting's picker offers (a slider cannot be reached by a pad on iOS
 /// or focused on tvOS), their labels, and which groups Advanced lists.
@@ -1777,7 +1777,7 @@ final class PlayerAdvancedSettingsTests: XCTestCase {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ControlCategoryTests -only-testing:iCubeTests/PlayerAdvancedSettingsTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ControlCategoryTests -only-testing:IridiaTests/PlayerAdvancedSettingsTests"`
 Expected: build failure, `cannot find 'ControlCategory' in scope`, `cannot find 'NumericSettingState' in scope`.
 
 - [ ] **Step 3: Write `ControlCategory`**
@@ -2038,7 +2038,7 @@ enum AdvancedSettingGroups {
 
 - [ ] **Step 5: Generate and run the tests to verify they pass**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ControlCategoryTests -only-testing:iCubeTests/PlayerAdvancedSettingsTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ControlCategoryTests -only-testing:IridiaTests/PlayerAdvancedSettingsTests"`
 Expected: `Executed 18 tests, with 0 failures` (10 + 8).
 
 - [ ] **Step 6: Run the gates**
@@ -2102,7 +2102,7 @@ git commit -m "feat(controllers): control categories and numeric setting steps"
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The player screen's snapshot rules (which device a port has, whether it can capture, whether a
 /// pad is "Disconnected") and the Save As name rules (decisions 10 and 11).
@@ -2197,7 +2197,7 @@ final class PlayerScreenStateTests: XCTestCase {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenStateTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenStateTests"`
 Expected: build failure, `cannot find 'PlayerDeviceChoice' in scope`.
 
 - [ ] **Step 3: Add `hasGyro`**
@@ -2486,7 +2486,7 @@ struct CaptureRowView: View {
 
 - [ ] **Step 7: Run the tests to verify they pass, then the gates**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenStateTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenStateTests"`
 Expected: `Executed 11 tests, with 0 failures`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `ControllerHubModelBuilderTests` and `ControllerHubViewModelTests` still compile because `hasGyro` is defaulted. Then `** BUILD SUCCEEDED **` twice.
@@ -2541,7 +2541,7 @@ git commit -m "feat(controllers): player screen state, name rules, capture row"
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Covers `PlayerScreenModelBuilder` (controller hub spec, Testing: "sections per system and
 /// device; Advanced collapsed by default; Pointer & Motion only where it applies"), plus the
@@ -2870,7 +2870,7 @@ final class PlayerScreenModelBuilderTests: XCTestCase {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenModelBuilderTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenModelBuilderTests"`
 Expected: build failure, `cannot find 'PlayerScreenModelBuilder' in scope`.
 
 - [ ] **Step 3: Write the builder**
@@ -3158,7 +3158,7 @@ enum PlayerScreenModelBuilder {
 
 - [ ] **Step 4: Run the tests to verify they pass, then the gates**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenModelBuilderTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenModelBuilderTests"`
 Expected: `Executed 28 tests, with 0 failures`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `** BUILD SUCCEEDED **` twice.
@@ -3209,7 +3209,7 @@ All three lists show real content on their first render. Neither flashes empty:
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// The three screens the player screen pushes: Device, Load Profile and the raw-expression editor.
 /// Each is a `MenuScreen` over a pure builder, so Back works from a pad (B) and the Siri Remote
@@ -3320,7 +3320,7 @@ final class PlayerScreenLeavesTests: XCTestCase {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenLeavesTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenLeavesTests"`
 Expected: build failure, `cannot find 'DeviceListModelBuilder' in scope`.
 
 - [ ] **Step 3: Write the Device list**
@@ -3551,7 +3551,7 @@ private struct ExpressionTextField: View {
 
 - [ ] **Step 6: Run the tests to verify they pass, then the gates**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenLeavesTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenLeavesTests"`
 Expected: `Executed 10 tests, with 0 failures`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `** BUILD SUCCEEDED **` twice.
@@ -3597,7 +3597,7 @@ This task stands alone: nothing calls the seam until Task 12. Its tests pin the 
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The live seam's pure parts: the owner mapping the bridge calls rely on, and that `check` runs
 /// the core's parser (the app-side bridge, no core change).
@@ -3622,7 +3622,7 @@ final class PlayerScreenIOTests: XCTestCase {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenIOTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenIOTests"`
 Expected: build failure, `cannot find 'LivePlayerScreenIO' in scope`.
 
 - [ ] **Step 3: Write the seam**
@@ -3878,7 +3878,7 @@ struct LivePlayerScreenIO: PlayerScreenIO {
 
 - [ ] **Step 4: Run the tests to verify they pass, then the gates**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenIOTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenIOTests"`
 Expected: `Executed 2 tests, with 0 failures`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `** BUILD SUCCEEDED **` twice. The tvOS build compiles `recenterPointer()` without `TCDeviceMotion`.
@@ -3929,7 +3929,7 @@ git commit -m "feat(controllers): player screen IO seam and live implementation"
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 @MainActor
 private final class FakeHubReader: ControllerHubReading {
@@ -4565,7 +4565,7 @@ final class PlayerScreenViewModelTests: XCTestCase {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenViewModelTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenViewModelTests"`
 Expected: build failure, `cannot find 'PlayerScreenViewModel' in scope`.
 
 - [ ] **Step 3: Write the view model**
@@ -5063,7 +5063,7 @@ final class PlayerScreenViewModel {
 
 - [ ] **Step 4: Run the tests to verify they pass, then the gates**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PlayerScreenViewModelTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PlayerScreenViewModelTests"`
 Expected: `Executed 34 tests, with 0 failures`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `** BUILD SUCCEEDED **` twice.

@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Pinned slots are the user's explicit choices; the engine must never auto-assign over them.
 final class AssignmentEnginePinningTests: XCTestCase {

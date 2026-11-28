@@ -6,8 +6,8 @@ import Foundation
 /// UserDefaults keys behind the Performance Tuning screen. The ObjC++ EmulationCoordinator reads the same strings.
 enum PerformanceTuningDefaultsKey {
   static let adaptiveClock = "adaptive_clock_enable"
-  static let vertexLoaderMode = "icube_vertex_loader_mode"
-  static let cirProfile = "icube.cirProfile"
+  static let vertexLoaderMode = "iridia_vertex_loader_mode"
+  static let cirProfile = "iridia.cirProfile"
 }
 
 enum PerformanceTuningLimits {

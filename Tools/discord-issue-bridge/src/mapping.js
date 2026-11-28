@@ -1,7 +1,7 @@
 // Channel -> {repo, labels} resolution. Pure module: no discord.js/@octokit
 // imports, so it stays unit-testable with plain objects.
 
-export const DEFAULT_REPO = 'Provenance-Emu/iCube';
+export const DEFAULT_REPO = 'IridiaEmu/iridia';
 
 // Applied to every mapped channel in addition to its per-channel label, so
 // all bridged issues can be found/filtered with one label regardless of

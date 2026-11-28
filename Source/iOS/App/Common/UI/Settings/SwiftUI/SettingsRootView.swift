@@ -54,7 +54,7 @@ struct SettingsRootView: View {
       #endif
     }
     #if os(tvOS)
-    .background { ICubeRoom(style: .gradient) }
+    .background { IridiaRoom(style: .gradient) }
     #endif
     .onReceive(NotificationCenter.default.publisher(for: .dolSettingsSelectControllers)) { _ in jumpToControllersRequested = true }
     #if os(iOS)

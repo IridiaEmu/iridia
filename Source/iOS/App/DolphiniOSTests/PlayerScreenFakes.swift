@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 // Fakes for the hub / player-screen seams, shared by the player screen, hub and live-writer tests.
 
@@ -78,7 +78,7 @@ final class FakePlayerScreenIO: PlayerScreenIO {
     return true
   }
 
-  func defaultProfileName(forQualifier qualifier: String) -> String? {
+  func defaultProfileName(forQualifier qualifier: String, system: EmulatedSystem) -> String? {
     qualifier.hasPrefix("iOS/") ? "Touchscreen" : "Physical Controller"
   }
 

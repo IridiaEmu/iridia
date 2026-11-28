@@ -44,7 +44,7 @@
 
 using namespace Arm64Gen;
 
-// iCube: HALVED from upstream's 64 MiB on iOS/tvOS. Upstream's "using more RAM isn't much of a
+// Iridia: HALVED from upstream's 64 MiB on iOS/tvOS. Upstream's "using more RAM isn't much of a
 // problem" is a desktop assumption and it is false here. Under TXM the whole code region has to
 // be authorized page by page by a debugger before ANY of it will execute, and authorizing a page
 // means writing to it, which faults it in. Every byte of this budget is therefore RESIDENT from

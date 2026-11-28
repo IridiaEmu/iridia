@@ -9,7 +9,7 @@
 // attached debugger is a broker that answers it; any other attached debugger turns it into an
 // uncatchable EXC_BREAKPOINT, which the in-process SIGTRAP net cannot help with because the
 // debugger owns the exception. Without this, such a device would crash on every single boot.
-static NSString* const kTXMHandshakeInFlightKey = @"ICubeTXMHandshakeInFlight";
+static NSString* const kTXMHandshakeInFlightKey = @"IridiaTXMHandshakeInFlight";
 
 typedef NS_ENUM(NSInteger, DOLJitType) {
   DOLJitTypeDebugger,
@@ -106,7 +106,7 @@ typedef NS_ENUM(NSInteger, DOLJitType) {
       } else {
         self.acquisitionError = self.debuggerAttached
             ? @"A debugger is attached. On iOS 26 TXM devices the JIT region is authorized by the attached broker (StikDebug's script or an lldb running dolphin_jit_lldb.py) when a game boots; other debuggers fall back to Cached Interpreter."
-            : @"JIT was acquired but no debugger is attached now. On iOS 26 TXM devices, launch iCube through StikDebug (Enable JIT via StikDebug) or attach lldb with dolphin_jit_lldb.py so the JIT region can be authorized; otherwise games use the Cached Interpreter.";
+            : @"JIT was acquired but no debugger is attached now. On iOS 26 TXM devices, launch Iridia through StikDebug (Enable JIT via StikDebug) or attach lldb with dolphin_jit_lldb.py so the JIT region can be authorized; otherwise games use the Cached Interpreter.";
       }
     }
   } else if (_jitType == DOLJitTypeUnrestricted) {

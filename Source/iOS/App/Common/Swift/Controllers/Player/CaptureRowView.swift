@@ -33,7 +33,9 @@ struct CaptureRowView: View {
         Text(isArmed ? L("Press a button…") : binding)
           .font(.callout)
           .foregroundStyle(isArmed ? Color.accentColor : Color.secondary)
-          .lineLimit(1)
+          .multilineTextAlignment(.trailing)
+          .lineLimit(2)
+          .minimumScaleFactor(0.85)
       }
     }
     .disabled(!isEnabled)

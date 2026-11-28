@@ -157,7 +157,7 @@ public:
                                  u32* out_offset, const void* palette_data, u32 palette_size,
                                  TexelBufferFormat palette_format, u32* out_palette_offset);
 
-  // iCube (jitless): optional GPU-compute vertex decode. Offloads the bulk per-vertex format
+  // Iridia (jitless): optional GPU-compute vertex decode. Offloads the bulk per-vertex format
   // conversion/dequantization that the software VertexLoader does on the CPU onto a backend compute
   // kernel, writing the decoded native vertices straight into the streaming vertex buffer that the
   // following draw consumes. Gated behind Config::GFX_USE_COMPUTE_VERTEX_DECODE at the call site.

@@ -13,7 +13,7 @@
 - `Leaves/<Leaf>View.swift`: the host. `sync()` only READS Config/UserDefaults into a fresh `State` (`var s = State(); …; state = s`) and writes nothing; `apply(_:)` is the only writer; body is `SettingsLeafScreen(model:title:helpKey:sync:)`, which gives pad Back and the sidebar pane Back. The one exception is Q3's seed step (Config Advanced has none; General and GameCube do).
 - `DolphiniOSTests/<Leaf>ModelBuilderTests.swift`: table-driven (every row emits its own `Change`, both values for toggles), pure normalisers/seeders tested, no "nothing is written on build" tests.
 
-**Tech Stack:** Swift 5, SwiftUI, XCTest (`iCubeTests`), Tuist.
+**Tech Stack:** Swift 5, SwiftUI, XCTest (`IridiaTests`), Tuist.
 
 **Spec:** `docs/superpowers/specs/2026-10-07-unified-menu-ux-design.md` §6.5, §10 item 5. Depends on PR 3 (`SettingsLeafScreen`, `SettingsRow`, `SettingsRootModelBuilder`, `SettingsSearchIndex`, `ValueStepper`). Ground truth for the pattern is PR 3's shipped code: `Leaves/GraphicsGeneral*`, `Leaves/GraphicsEnhancements*`, `Leaves/GraphicsHacks*`, `Leaves/PerformanceTuning*`.
 
@@ -43,9 +43,9 @@ Paths are relative to `Source/iOS/App/` unless absolute. `SW/` means `Common/UI/
 - **Tests** follow PR 3's ledger P10: table-driven, no "nothing on build" tests, pure normalisers/seeders tested.
 - **Verification commands** (from `Source/iOS/App`):
   - after adding/deleting files: `tuist generate --no-open`
-  - one class: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/<Class>"`
+  - one class: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/<Class>"`
   - whole target (end of each batch): `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro"`
-  - tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+  - tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
   - localisation: `python3 Project/Scripts/check_localized_keys.py --check` exits 0; each new `L("...")` key gets an identity line `"key" = "key";` appended to `Common/UI/Localization/en.lproj/Core.strings` and `ja.lproj/Core.strings`
 - **Never commit** build-generated `Core.strings` drift (stage only your own lines with `git add -p`) or `build/xcframework` (`git checkout -- build/xcframework` before committing). Commit subjects ≤ 72 chars, conventional commits, no attribution trailer of any kind.
 
@@ -195,8 +195,8 @@ enum HorizontalMotionMode: Int, CaseIterable { case roll = 0, yaw = 1
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/SettingsRowFactoryTests -only-testing:iCubeTests/SettingsEnumsTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/SettingsRowFactoryTests -only-testing:IridiaTests/SettingsEnumsTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `refactor(settings): shared row kinds and enums for the remaining leaves` (no trailer)
@@ -232,7 +232,7 @@ Every later task follows this file set exactly; this task shows it in full.
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class ConfigAdvancedModelBuilderTests: XCTestCase {
   private var changes: [ConfigAdvancedChange] = []
@@ -474,8 +474,8 @@ func test_advancedRows_areFoundByTheirOwnTitles() {
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ConfigAdvancedModelBuilderTests -only-testing:iCubeTests/SettingsRootModelBuilderTests -only-testing:iCubeTests/SettingsSearchIndexTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ConfigAdvancedModelBuilderTests -only-testing:IridiaTests/SettingsRootModelBuilderTests -only-testing:IridiaTests/SettingsSearchIndexTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): Advanced on the menu engine` (no trailer)
@@ -560,8 +560,8 @@ func test_interfaceRows_areFoundByTheirOwnTitles() {
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ConfigInterfaceModelBuilderTests -only-testing:iCubeTests/SettingsRootModelBuilderTests -only-testing:iCubeTests/SettingsSearchIndexTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ConfigInterfaceModelBuilderTests -only-testing:IridiaTests/SettingsRootModelBuilderTests -only-testing:IridiaTests/SettingsSearchIndexTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): Interface on the menu engine` (no trailer)
@@ -681,8 +681,8 @@ private func seedFallbackRegion() {
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ConfigGeneralModelBuilderTests -only-testing:iCubeTests/SettingsRootModelBuilderTests -only-testing:iCubeTests/SettingsSearchIndexTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ConfigGeneralModelBuilderTests -only-testing:IridiaTests/SettingsRootModelBuilderTests -only-testing:IridiaTests/SettingsSearchIndexTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): General on the menu engine` (no trailer)
@@ -757,8 +757,8 @@ private func seedLanguage() {
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ConfigGameCubeModelBuilderTests -only-testing:iCubeTests/SettingsRootModelBuilderTests -only-testing:iCubeTests/SettingsSearchIndexTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ConfigGameCubeModelBuilderTests -only-testing:IridiaTests/SettingsRootModelBuilderTests -only-testing:IridiaTests/SettingsSearchIndexTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): GameCube on the menu engine` (no trailer)
@@ -805,8 +805,8 @@ Descriptions are the old captions verbatim. Stepper `format`: `{ "\(Int($0))" }`
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ConfigWiiModelBuilderTests -only-testing:iCubeTests/SettingsRootModelBuilderTests -only-testing:iCubeTests/SettingsSearchIndexTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ConfigWiiModelBuilderTests -only-testing:IridiaTests/SettingsRootModelBuilderTests -only-testing:IridiaTests/SettingsSearchIndexTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): Wii on the menu engine` (no trailer)
@@ -892,8 +892,8 @@ case .backend(let raw):
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ConfigAudioModelBuilderTests -only-testing:iCubeTests/SettingsRootModelBuilderTests -only-testing:iCubeTests/SettingsSearchIndexTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ConfigAudioModelBuilderTests -only-testing:IridiaTests/SettingsRootModelBuilderTests -only-testing:IridiaTests/SettingsSearchIndexTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): Audio on the menu engine` (no trailer)
@@ -951,8 +951,8 @@ The builder inserts, right after `prefetch-custom-textures` when `showsTexturePa
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/GraphicsAdvancedModelBuilderTests -only-testing:iCubeTests/SettingsRootModelBuilderTests -only-testing:iCubeTests/SettingsSearchIndexTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/GraphicsAdvancedModelBuilderTests -only-testing:IridiaTests/SettingsRootModelBuilderTests -only-testing:IridiaTests/SettingsSearchIndexTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): Graphics Advanced on the menu engine` (no trailer)
@@ -1011,8 +1011,8 @@ private func apply(_ change: EnhancedMotionChange) {
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/EnhancedMotionModelBuilderTests -only-testing:iCubeTests/MotionSettingsTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/EnhancedMotionModelBuilderTests -only-testing:IridiaTests/MotionSettingsTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): Enhanced Motion on the menu engine` (no trailer)
@@ -1047,8 +1047,8 @@ The old view read with `object(forKey:) as? Double ?? default` and wrote on chan
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/AnalogStickModelBuilderTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/AnalogStickModelBuilderTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): On-Screen Stick Feel on the menu engine` (no trailer)
@@ -1068,7 +1068,7 @@ The old view read with `object(forKey:) as? Double ?? default` and wrote on chan
 
 **Rulings applied:** Q1; Q5 (Debug keeps EVERY row: JIT Setup Guide, Bench Token, the StikDebug help caption, both Fastmem rows; the builder never reads `JitManager`, `StikDebugLauncher`, the bench token or any singleton, the host snapshots them into State); Q7; Q9; Q10. Judgment: the old "Forget Approved Device(s)" button had no confirmation and `SettingsLeafScreen` takes no modal, so it stays a plain `.destructive` row (the button is its own undo for a mis-tapped "Always Allow").
 
-**State shape.** Fields read cheaply and side-effect free by `sync()`: `fastmem`, `launchTimes`, `stallMetrics`, `benchEnabled`, `benchToken` (`UserDefaults "ICubeBenchServerToken"`, empty on a DEBUG build), `wireframe`, `loggingEnabled`, `loggingVerbosity`, `inputDebug`, `instantReplay`, `disableArtwork` (`library_disable_artwork`), `isIOS`. Fields hydrated ONCE by the host's `.task` in a nested `DebugHydratedState` (`userFolder`, `fastmemAvailable`, `jitAcquired`, `jitError`, `debuggerAttached`, `txmAuthorized`, `txmHandshakeBlocked`, `deviceHasTxm`, `jitSupported`, `stikDebugInstalled`, `approvedClients`): the old `.task` called `JitManager.recheckIfJitIsAcquired()` (a side effect) once, so it must NOT move into `sync`, which re-runs on every Config change, foreground and emulation start/end. `sync()` carries the nested struct forward (`s.hydrated = state.hydrated`) so a resync does not wipe it.
+**State shape.** Fields read cheaply and side-effect free by `sync()`: `fastmem`, `launchTimes`, `stallMetrics`, `benchEnabled`, `benchToken` (`UserDefaults "IridiaBenchServerToken"`, empty on a DEBUG build), `wireframe`, `loggingEnabled`, `loggingVerbosity`, `inputDebug`, `instantReplay`, `disableArtwork` (`library_disable_artwork`), `isIOS`. Fields hydrated ONCE by the host's `.task` in a nested `DebugHydratedState` (`userFolder`, `fastmemAvailable`, `jitAcquired`, `jitError`, `debuggerAttached`, `txmAuthorized`, `txmHandshakeBlocked`, `deviceHasTxm`, `jitSupported`, `stikDebugInstalled`, `approvedClients`): the old `.task` called `JitManager.recheckIfJitIsAcquired()` (a side effect) once, so it must NOT move into `sync`, which re-runs on every Config change, foreground and emulation start/end. `sync()` carries the nested struct forward (`s.hydrated = state.hydrated`) so a resync does not wipe it.
 
 ```swift
 .task {
@@ -1103,7 +1103,7 @@ The old view read with `object(forKey:) as? Double ?? default` and wrote on chan
 | | `motion-debug` | destination `MotionDebugView()` under `#if DEBUG && canImport(CoreMotion)` | icon `sensor.tag.radiowaves.forward` |
 | | `gallery` | destination `TouchOverlayGalleryView()` under `#if os(iOS) && DEBUG` | title `L("Gallery")` (PR 4 moved the link here as a raw literal) |
 | | `stall-metrics` | toggle | `DOLConfigBridge.stallMetrics()` / `setStallMetrics`, read through `sync` (the refreshed snapshot replaces the old read-through binding) |
-| | `perf-bench` | toggle | UserDefaults `ICubeBenchServerEnabled` |
+| | `perf-bench` | toggle | UserDefaults `IridiaBenchServerEnabled` |
 | | `bench-token` | `SettingsRow.custom` (monospaced, `.textSelection(.enabled)` on iOS), only when `benchToken` is non-empty | caption verbatim |
 | | `forget-approved-devices` | `SettingsRow.destructive`, only when `approvedClients` is non-empty; title `String(format: L("Forget %1$ld Approved Device(s)"), count)`; description `String(format: L("Currently allowed without prompting: %1$@"), clients.joined(separator: ", "))` | `BenchAccessApproval.shared.forgetAll()` then `hydrated.approvedClients = []` |
 | `rendering` "Rendering" | `wireframe` | toggle | `gfxWireframe()` / `setGfxWireframe` |
@@ -1140,8 +1140,8 @@ func test_debugRows_areFoundByTheirOwnTitles() {
 
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
-- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/DebugRootModelBuilderTests -only-testing:iCubeTests/SettingsRootModelBuilderTests -only-testing:iCubeTests/SettingsSearchIndexTests"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/DebugRootModelBuilderTests -only-testing:IridiaTests/SettingsRootModelBuilderTests -only-testing:IridiaTests/SettingsSearchIndexTests"`: green
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `python3 Project/Scripts/check_localized_keys.py --check` exits 0
 - [ ] `git checkout -- build/xcframework`; stage only this task's files and your own `Core.strings` lines (`git add -p`)
 - [ ] Commit `feat(settings): Debug on the menu engine` (no trailer)
@@ -1159,7 +1159,7 @@ func test_debugRows_areFoundByTheirOwnTitles() {
 **Close-out** (every step required)
 - [ ] `cd Source/iOS/App && tuist generate --no-open`
 - [ ] Whole target: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro"`: green
-- [ ] tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
+- [ ] tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos`
 - [ ] `git checkout -- build/xcframework`; stage only this task's files
 - [ ] Commit `chore(settings): remove helpers the migrated leaves no longer use` (no trailer)
 - [ ] **Batch C end: Stop. The controller merges this batch into develop after review.**

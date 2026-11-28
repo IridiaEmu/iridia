@@ -1,7 +1,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// Covers `SaveStateFormatting.gameTimeString(seconds:)`, the pure duration
 /// formatter behind the "game-time" field on each save-state card

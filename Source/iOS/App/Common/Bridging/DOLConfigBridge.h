@@ -415,7 +415,7 @@ typedef NS_ENUM(NSInteger, DOLConfigOverride) {
 + (void)setGfxHackForceProgressive:(BOOL)enabled;
 + (BOOL)gfxHackDeferEfbCopies;
 + (void)setGfxHackDeferEfbCopies:(BOOL)enabled;
-// iCube: ARM64 NEON texture decoder (default on; A/B toggle)
+// Iridia: ARM64 NEON texture decoder (default on; A/B toggle)
 + (BOOL)gfxHackNeonTextureDecode;
 + (void)setGfxHackNeonTextureDecode:(BOOL)enabled;
 + (NSInteger)gfxHackViSkipMode;
@@ -438,10 +438,10 @@ typedef NS_ENUM(NSInteger, DOLConfigOverride) {
 + (void)setGfxHackSkipDuplicateXFBs:(BOOL)enabled;
 + (BOOL)gfxHackBboxEnable;
 + (void)setGfxHackBboxEnable:(BOOL)enabled;
-// iCube bbox latch: 0=Latched (perf default, 1-frame-stale snapshot), 1=Force Sync (exact, stalls CPU)
+// Iridia bbox latch: 0=Latched (perf default, 1-frame-stale snapshot), 1=Force Sync (exact, stalls CPU)
 + (NSInteger)gfxBboxSyncMode;
 + (void)setGfxBboxSyncMode:(NSInteger)mode;
-// iCube experimental: resolve EFB peek reads on the GPU instead of CPU readback
+// Iridia experimental: resolve EFB peek reads on the GPU instead of CPU readback
 + (BOOL)gfxHackGpuEfbPeekResolve;
 + (void)setGfxHackGpuEfbPeekResolve:(BOOL)enabled;
 + (BOOL)gfxBackendSupportsBoundingBox;

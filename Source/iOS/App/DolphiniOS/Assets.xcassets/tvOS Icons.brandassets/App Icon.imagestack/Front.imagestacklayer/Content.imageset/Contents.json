@@ -1,12 +1,12 @@
 {
   "images" : [
     {
-      "filename" : "iCube Icon-Top.png",
+      "filename" : "Iridia Icon-Top.png",
       "idiom" : "tv",
       "scale" : "1x"
     },
     {
-      "filename" : "iCube Icon-Top@2x.png",
+      "filename" : "Iridia Icon-Top@2x.png",
       "idiom" : "tv",
       "scale" : "2x"
     }

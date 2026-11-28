@@ -3,7 +3,7 @@
 
 import CoreGraphics
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// Covers the pure, Metal-free surfaces of the shader preview pipeline:
 /// `LRUCache`'s eviction/keying (used by `ShaderPreviewCache`),

@@ -1,7 +1,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The hub's Touch Controls "Layout" survives a relaunch (`controller_overlay_mode`). Exercised through the
 /// static read and write `ControllerManager.overlayMode` uses, against a scratch defaults suite, so

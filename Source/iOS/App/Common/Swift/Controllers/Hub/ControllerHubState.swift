@@ -107,6 +107,8 @@ struct PendingHubChanges: Equatable {
 struct PlayerSlot: Equatable {
   let kind: PlayerState.Kind
   let port: Int
+
+  var system: EmulatedSystem { kind == .gameCube ? .gamecube : .wii }
 }
 
 /// One connected pad, read from `GCController` by the view model.

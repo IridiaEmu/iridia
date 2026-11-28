@@ -61,6 +61,12 @@ extension View {
 
 /// How much larger the shelf screens are drawn on iPad: the iPhone layout scaled up until it fills the screen
 /// (up to 1.6x), instead of iPhone-sized buttons in the middle of a big empty screen.
+extension EnvironmentValues {
+  /// The home screen's size, set once around IridiaHomeView from the space it is given, so the
+  /// iPad scale never depends on the size of what it scales.
+  @Entry var homeScreenSize = CGSize.zero
+}
+
 enum ShelfScale {
   static func value(_ size: CGSize, regular: Bool) -> CGFloat {
     guard regular, size.width > 0 else { return 1 }
@@ -99,7 +105,7 @@ struct IridiaShelfView: View {
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   private var isLandscapePhone: Bool { verticalSizeClass == .compact }
-  @State private var screen = CGSize.zero
+  @Environment(\.homeScreenSize) private var screen
   private var u: CGFloat { isLandscapePhone ? 1 : ShelfScale.value(screen, regular: horizontalSizeClass == .regular) }
   private var caseScale: CGFloat { isLandscapePhone ? 0.78 : u }
   private var isWii: Bool { system == .wii }
@@ -159,7 +165,6 @@ struct IridiaShelfView: View {
       }
     }
     .toolbar(.hidden, for: .navigationBar)
-    .onGeometryChange(for: CGSize.self) { $0.size } action: { screen = $0 }
     .onAppear {
       if centred == nil { centred = ordered.first?.filePath }
       checkKey()
@@ -251,10 +256,8 @@ struct IridiaShelfView: View {
   }
 
   private var shelfCaption: some View {
-    let format = isWii
-      ? (games.count == 1 ? L("Your Wii shelf · %d game") : L("Your Wii shelf · %d games"))
-      : (games.count == 1 ? L("Your shelf · %d game") : L("Your shelf · %d games"))
-    return Text(String(format: format, games.count).uppercased())
+    let format = isWii ? L("Your Wii shelf · %d games") : L("Your shelf · %d games")
+    return Text(String.localizedStringWithFormat(format, games.count).uppercased())
       .font(.system(size: 13 * u, weight: .medium))
       .tracking(1.5 * u)
       .foregroundStyle(style.dim)
@@ -409,6 +412,9 @@ struct IridiaShelfView: View {
         Text(L("Your shelf is empty"))
           .font(.system(size: 26 * u, weight: .bold))
           .foregroundStyle(style.title)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, 20 * u)
         Text(isWii ? L("Add a Wii game to start playing.") : L("Add a GameCube game to start playing."))
           .font(.system(size: 14 * u))
           .foregroundStyle(style.soft)
@@ -418,8 +424,10 @@ struct IridiaShelfView: View {
             Label(L("Choose a Game File"), systemImage: "doc.badge.plus")
               .font(.system(size: 16 * u, weight: .bold))
               .foregroundStyle(style.onProminent)
-              .lineLimit(1)
+              .lineLimit(2)
+              .multilineTextAlignment(.center)
               .minimumScaleFactor(0.8)
+              .padding(.horizontal, 10 * u)
               .frame(maxWidth: .infinity, minHeight: 58 * u)
               .shelfSurface(style, radius: 29 * u, prominent: true)
           }

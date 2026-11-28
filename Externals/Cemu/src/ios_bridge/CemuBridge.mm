@@ -16,6 +16,7 @@
 #include "Cafe/HW/Latte/Renderer/Metal/MetalRenderer.h"
 #include "Cafe/OS/libs/vpad/IridiaExternalPad.h"
 #include "Cemu/ncrypto/ncrypto.h"
+#include "util/helpers/StringHelpers.h"
 #include "audio/IAudioAPI.h"
 #include "WindowSystem.h"
 
@@ -26,6 +27,9 @@ void CemuCommonInit(); // main.cpp
 std::string IridiaNoJitSelfCheck(); // NoJitCheckIOS.mm
 extern std::string g_iridiaLastCoreError; // WindowSystemIOS.mm
 extern std::atomic<bool> g_iridiaPaused; // PPCScheduler.cpp
+extern std::atomic<bool> g_iridiaBootHold; // PPCScheduler.cpp
+
+static NSString * const kDiscKeyMissing = @"This disc can't be read with the saved keys.";
 
 @implementation CemuTitle
 @end
@@ -186,6 +190,21 @@ static std::string FormatName(const TitleInfo& info)
 	return out;
 }
 
++ (NSString *)discKeyMissingMessage
+{
+	return kDiscKeyMissing;
+}
+
++ (BOOL)isCommonKey:(NSString *)hex
+{
+	if (hex.length != 32)
+		return NO;
+	uint8 key[16];
+	if (StringHelpers::ParseHexString(std::string(hex.UTF8String), key, 16) != 16)
+		return NO;
+	return NCrypto::ETicketParser::IsCommonKey(key);
+}
+
 + (void)reloadKeys
 {
 	if (s_running)
@@ -213,7 +232,7 @@ static std::string FormatName(const TitleInfo& info)
 	if (!launchTitle.IsValid())
 	{
 		if (launchTitle.GetInvalidReason() == TitleInfo::InvalidReason::NO_DISC_KEY)
-			return @"This disc can't be read without its key. Put keys.txt with the game's disc key in the Wii U folder.";
+			return kDiscKeyMissing;
 		return @"This game can't be opened.";
 	}
 	CafeTitleList::AddTitleFromPath(launchPath);
@@ -264,6 +283,7 @@ static std::string FormatName(const TitleInfo& info)
 	if (!s_running)
 		return;
 	g_iridiaPaused = false;
+	g_iridiaBootHold = false;
 	g_iridiaExternalPad.active = false;
 	g_iridiaExternalPad.lastReadTouch = 0;
 	IridiaPadMotionReset(true);
@@ -294,6 +314,11 @@ static std::string FormatName(const TitleInfo& info)
 + (BOOL)isPaused
 {
 	return g_iridiaPaused.load();
+}
+
++ (BOOL)isLoadingAtBoot
+{
+	return g_iridiaBootHold.load();
 }
 
 + (void)resizeWidth:(int)width height:(int)height

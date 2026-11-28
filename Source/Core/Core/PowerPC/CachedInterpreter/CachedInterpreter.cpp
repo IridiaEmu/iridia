@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <array>
+#include <map>
+#include <string>
 #include <bit>
 #include <cstdio>
 #include <cstring>
@@ -49,7 +51,7 @@ CachedInterpreter::CachedInterpreter(Core::System& system) : JitBase(system), m_
 
 CachedInterpreter::~CachedInterpreter() = default;
 
-// iCube: direct-pointer load/store page lookup. Memory keeps one host pointer per 128 KiB BAT page
+// Iridia: direct-pointer load/store page lookup. Memory keeps one host pointer per 128 KiB BAT page
 // (null = MMIO / unmapped / page-table-mapped), rebuilt on every DBAT change, for the logical and the
 // physical address space; these are the same tables the JITs use when there is no fastmem arena. One
 // load resolves an effective address to host memory under ANY BAT layout, real mode included, where the
@@ -70,6 +72,8 @@ static bool s_mem_microops = true;
 static bool s_long_blocks = true;
 // MAIN_CIR_MICRO_PAIRS: fused micro-op pairs (see MicroOpHandlers::GetPair).
 static bool s_micro_pairs = true;
+// MAIN_CIR_WHOLE_RUNS: common micro-op runs as one handler (WholeRuns.inc).
+static bool s_whole_runs = true;
 // MAIN_CIR_GP_COPY_FUSION: fuse a run of lbz/stb-to-the-write-gather-pipe pairs (see
 // ExecuteFusedGpCopy). Read once at codegen time; when off the recognizer never runs.
 static bool s_gp_copy_fusion = true;
@@ -110,7 +114,7 @@ static inline bool CI_IsGatherPipeWrite(const PowerPC::PowerPCState& ppc_state, 
   return CI_GatherPipePhysicalMatch(physical);
 }
 
-// iCube: GX command streams are runs of stores to the write-gather pipe, far too frequent for the cold
+// Iridia: GX command streams are runs of stores to the write-gather pipe, far too frequent for the cold
 // path. This is GPFifoManager::FastWriteN inlined (big-endian bytes at ppc_state.gather_pipe_ptr);
 // the burst check GPFifoManager::WriteN does after it stays out of line and is only needed when the
 // pipe reaches GATHER_PIPE_SIZE. Returns 0 = not a (plain, aligned, in-page) pipe store, nothing done;
@@ -138,7 +142,7 @@ inline int CI_GatherPipeFastStore(PowerPC::PowerPCState& ppc_state, u32 ea, T va
   return pending >= GPFifo::GATHER_PIPE_SIZE ? 2 : 1;
 }
 
-// iCube: the byte kernel behind the fused gather-pipe copy (see ExecuteFusedGpCopy) — and the single
+// Iridia: the byte kernel behind the fused gather-pipe copy (see ExecuteFusedGpCopy) — and the single
 // piece of it the self-test drives, so test and ship can never diverge. Appends `count` bytes to the
 // pipe ONE AT A TIME in program order; each byte is loaded from `src_page` immediately before it is
 // appended and written to its destination GPR, exactly where the unfused `lbz rD,k(rA)` would, so a
@@ -180,7 +184,7 @@ constexpr u32 CI_MakeDForm(u32 opcd, u32 rd, u32 ra, s16 displacement)
 
 }  // namespace
 
-// iCube: record chaining (see CachedInterpreterEmitter::WriteChainable). A chain-capable record leaves
+// Iridia: record chaining (see CachedInterpreterEmitter::WriteChainable). A chain-capable record leaves
 // through CI_CHAIN_EXIT: the `chain` variant tail-calls the record that follows it on the tape (the
 // emitter only selects that variant when the successor is chain-capable too, so its slot is tagged);
 // the other variant returns to ExecuteOneBlock the distance from the HEAD of the chain, which the
@@ -220,7 +224,7 @@ static Interpreter* s_interpreter = nullptr;
 
 namespace
 {
-// iCube WIN#2: CR0/XER side-effect helpers for the micro-op handlers. Byte-exact mirrors of the
+// Iridia WIN#2: CR0/XER side-effect helpers for the micro-op handlers. Byte-exact mirrors of the
 // rebaseline interpreter's Interpreter::Helper_UpdateCR0 / Helper_IntCompare SO behavior /
 // Helper_Carry / Helper_HasAddOverflowed — ported verbatim from the good branch so a fused op's
 // CR/XER write is indistinguishable from the generic interpreter op it replaces. CRITICAL: do not
@@ -268,39 +272,39 @@ static inline bool CI_HasAddOverflowed(u32 x, u32 y, u32 result)
 }
 }  // anonymous namespace
 
-// iCube WIN#1: route integer D-form/X-form load/stores through the PIC direct-pointer fast path
+// Iridia WIN#1: route integer D-form/X-form load/stores through the PIC direct-pointer fast path
 // (MAIN_CIR_PIC_LOADSTORE). Read once in Init. The !jo.memcheck and !FL_USE_FPU gates are ALWAYS
 // enforced at the emission site regardless of this flag; the flag only opts the fast path in/out for
 // on-device A/B. Default ON (see MainSettings.cpp). UNVALIDATED on-device — needs bit-exact dual-run.
 static bool s_pic_loadstore = false;
 
-// iCube WIN#3: the per-block PowerPC performance-monitor (PMC) update is now gated at the call
+// Iridia WIN#3: the per-block PowerPC performance-monitor (PMC) update is now gated at the call
 // sites on PowerPC::PerformanceMonitorActive(ppc_state) (MMCR0/MMCR1 non-zero). This replaces the
 // old default-off MAIN_CIR_SKIP_PERF_MONITOR skip flag: it skips the update for the common case
 // (game never configured the PMC) while staying bit-accurate for titles that do, so no opt-in flag
 // is needed. The MAIN_CIR_SKIP_PERF_MONITOR config entry is left defined (harmless, now unread).
 
-// iCube: when true, the emission site routes whitelisted hot integer-ALU ops to a specialized,
+// Iridia: when true, the emission site routes whitelisted hot integer-ALU ops to a specialized,
 // directly-dispatched callback (see InterpretSpecialized) instead of the generic Interpret
 // trampoline. Read once in Init (cheap per-op bool check at compile time). Default OFF.
 static bool s_specialized_ops = false;
-// iCube: when true, each specialized callback re-derives and asserts the dispatch bookkeeping
+// Iridia: when true, each specialized callback re-derives and asserts the dispatch bookkeeping
 // against the generic Interpret<write_pc> contract before committing the real handler.
 static bool s_specialized_ops_validate = false;
-// iCube: when true, the emission site ALSO routes whitelisted hot FP load/store ops (the
+// Iridia: when true, the emission site ALSO routes whitelisted hot FP load/store ops (the
 // CIR_SPECIALIZED_FP_LS_OPS set) through the specialized direct-dispatch. SEPARATE from s_specialized_ops
 // so FP-LS can be A/B-tested independently of the (default-ON) integer specialization. Default OFF: when
 // false, FP-LS fall through to the unchanged generic Interpret<false> emit — no marker callback is ever
 // written for them, so the callback stream is byte-identical to the flag-off baseline. Read once in Init.
 static bool s_specialized_fp_ls = false;
-// iCube: when true, the emission site ALSO routes the hot paired-single quantized load/store ops (the
+// Iridia: when true, the emission site ALSO routes the hot paired-single quantized load/store ops (the
 // CIR_SPECIALIZED_PSQ_OPS set) through the specialized direct-dispatch. SEPARATE from both s_specialized_ops
 // and s_specialized_fp_ls so psq can be A/B-tested independently. ORTHOGONAL to MAIN_CIR_PSQ_FASTPATH (a
 // compute opt inside the handler) — this only changes how the handler is CALLED. Default OFF: when false,
 // psq ops fall through to the unchanged generic Interpret<false> emit — no marker callback is ever written
 // for them, so the callback stream is byte-identical to the flag-off baseline. Read once in Init.
 static bool s_specialized_psq = false;
-// iCube: when true, the emission site ALSO routes the hot FP + paired-single ARITHMETIC ops (the
+// Iridia: when true, the emission site ALSO routes the hot FP + paired-single ARITHMETIC ops (the
 // CIR_SPECIALIZED_FP_ARITH_OPS + CIR_SPECIALIZED_PS_ARITH_OPS sets) through the specialized direct-dispatch.
 // SEPARATE from s_specialized_ops / s_specialized_fp_ls / s_specialized_psq so FP/PS arith can be A/B-tested
 // independently. Unlike the load/store sets these handlers are register-file/FPSCR-only and idempotent =>
@@ -309,7 +313,7 @@ static bool s_specialized_psq = false;
 // stream is byte-identical to the flag-off baseline. Read once in Init.
 static bool s_specialized_fp_arith = false;
 
-// iCube: software-prefetch hints (MAIN_CACHED_INTERPRETER_PREFETCH). When OFF (the default on this
+// Iridia: software-prefetch hints (MAIN_CACHED_INTERPRETER_PREFETCH). When OFF (the default on this
 // Apple-only fork) NO __builtin_prefetch is ever emitted, so the CIR hot loop is byte-for-byte
 // identical to the current no-hints state. (The load/store handlers no longer test this flag: a
 // per-access branch on a default-off debug knob cost more than the hint could return.) INVERTED DEFAULT vs the upstream
@@ -319,7 +323,7 @@ static bool s_specialized_fp_arith = false;
 // Read once in Init.
 static bool s_prefetch_enabled = false;
 
-// iCube Phase-0 gate-0 SECONDARY/confirmatory discriminators (DEBUG; default 0 = inert, byte-identical).
+// Iridia Phase-0 gate-0 SECONDARY/confirmatory discriminators (DEBUG; default 0 = inert, byte-identical).
 // The DECISIVE stride test is the compile-time CIR_TAPE_PAD_BYTES pad on the operand structs; these two
 // runtime knobs corroborate cheaply. Read once in Init. Distinct from s_prefetch_enabled above (which
 // prefetches the register file, not the tape).
@@ -333,33 +337,33 @@ static u32 s_tape_thrash_idx = 0;
 static constexpr u32 CIR_THRASH_SCRATCH_SIZE = 16u * 1024u * 1024u;  // power of two; exceeds L1/L2
 static volatile u8 s_tape_thrash_sink = 0;
 
-// iCube WIN#2: when true, DoJit fuses runs of pure-register integer/immediate ops into a single
+// Iridia WIN#2: when true, DoJit fuses runs of pure-register integer/immediate ops into a single
 // ExecuteMicroOps callback and folds the addis/ori CONST32 idiom. Read once in Init. Default OFF: with
 // the flag off NO ExecuteMicroOps callback is ever emitted and the DoJit fusion block is skipped
 // entirely, so the callback stream is byte-identical to upstream. RISKIEST CIR win — UNVALIDATED.
 static bool s_microop_fusion = false;
 
-// iCube WIN#2 validate: when true, the fusion packer emits an ExecuteMicroOpsValidate callback (which
+// Iridia WIN#2 validate: when true, the fusion packer emits an ExecuteMicroOpsValidate callback (which
 // carries the ORIGINAL consumed instructions too) instead of the lean ExecuteMicroOps. At run time the
 // validate callback first runs the real generic Interpreter:: handlers on the live state, snapshots the
 // architectural result, restores, runs the fused MicroOp dispatch, and asserts the two match. Read once
 // in Init at codegen time. Default OFF. See ExecuteMicroOpsValidate / MAIN_CIR_MICROOP_FUSION_VALIDATE.
 static bool s_microop_fusion_validate = false;
 
-// iCube: when true, blocks ending at a STATIC direct branch emit a LinkBlock trampoline (instead of
+// Iridia: when true, blocks ending at a STATIC direct branch emit a LinkBlock trampoline (instead of
 // EndBlock) and jo.enableBlocklink is turned on so the upstream JitBaseBlockCache machinery records
 // links and patches/unpatches them through CachedInterpreterBlockCache::WriteLinkBlock. Read once in
 // Init. Default OFF (plain EndBlock, identical to stock 2509). See LinkBlock / WriteLinkBlock.
 static bool s_block_linking = false;
-// iCube: when true, LinkBlock re-resolves the dispatcher's would-be next block and asserts the
+// Iridia: when true, LinkBlock re-resolves the dispatcher's would-be next block and asserts the
 // patched link is non-stale, points at the right block, and that feature_flags + downcount agree
 // before following it. Slow (map lookup per linked exit); correctness passes only. Default OFF.
 static bool s_block_linking_validate = false;
-// iCube: singleton instance pointer used ONLY by LinkBlock's validate path (a static callback has no
+// Iridia: singleton instance pointer used ONLY by LinkBlock's validate path (a static callback has no
 // `this`, but needs the block cache to re-resolve the dispatcher target). Set in Init while validate
 // is on; never dereferenced on the fast path. The CIR is one-per-System, so this is unambiguous.
 static CachedInterpreter* s_validate_instance = nullptr;
-// iCube 2026-09-17: dynamic-link inline cache (MAIN_CIR_DYN_LINKING, default ON; needs block
+// Iridia 2026-09-17: dynamic-link inline cache (MAIN_CIR_DYN_LINKING, default ON; needs block
 // linking). Static linking covers bx and bcx-taken only; blr/bctr returns and bcx fallthrough
 // round-tripped the dispatcher every time (Wind Waker's process-list search: 6 of the 9 block
 // transitions per list node). Each LinkBlock trampoline now also remembers the LAST dynamic
@@ -375,7 +379,7 @@ static void* s_dyn_fill_slot = nullptr;
 static u64 s_dyn_hits = 0;    // profiler-gated (MAIN_CIR_PROFILE)
 static u64 s_dyn_misses = 0;  // profiler-gated
 
-// iCube: dyn-link MISS CENSUS (profiler-gated, like s_dyn_hits — the speed legs of an A/B pay
+// Iridia: dyn-link MISS CENSUS (profiler-gated, like s_dyn_hits — the speed legs of an A/B pay
 // nothing). The aggregate hit rate says the cache misses a quarter of the time; it does not say WHY,
 // and the why picks the fix. Broken out two ways:
 //
@@ -415,7 +419,7 @@ static constexpr u32 kCIRDynKinds = static_cast<u32>(CIRDynExitKind::COUNT);
 static u64 s_dyn_hits_by_kind[kCIRDynKinds] = {};
 static u64 s_dyn_miss_by_kind_reason[kCIRDynKinds][4] = {};
 
-// iCube 2026-09-23: GLOBAL INDIRECT-TARGET CACHE (MAIN_CIR_DYN_TARGET_CACHE, default OFF).
+// Iridia 2026-09-23: GLOBAL INDIRECT-TARGET CACHE (MAIN_CIR_DYN_TARGET_CACHE, default OFF).
 //
 // Measured on NFS: Underground with the census above: 100% of dyn-link misses are `pc-changed` (0%
 // cold, 0% generation), and `blr` alone is 97.3M of the 98.5M misses — a 73.4% hit rate on returns
@@ -464,7 +468,7 @@ static inline u32 CIR_TargetCacheIndex(u32 pc)
   return (h ^ (h >> kCIRTargetCacheBits)) & kCIRTargetCacheMask;
 }
 
-// iCube: gather-pipe copy fusion observability (MAIN_CIR_GP_COPY_FUSION). All four are profiler-gated
+// Iridia: gather-pipe copy fusion observability (MAIN_CIR_GP_COPY_FUSION). All four are profiler-gated
 // (MAIN_CIR_PROFILE) exactly like s_dyn_hits, so the profiler-OFF speed legs of an A/B pay nothing —
 // the fused record IS the hot path being measured, and an ungated counter would tax the measurement.
 // Why these exist: the hot-blocks report charges each block its ANALYZER-STATIC guest-cycle sum
@@ -476,7 +480,7 @@ static u64 s_gp_fused_runs = 0;       // runtime: fused-copy records executed
 static u64 s_gp_fused_pairs = 0;      // runtime: lbz/stb pairs covered by those executions
 static u64 s_gp_fused_fallbacks = 0;  // runtime: executions whose guards failed -> per-pair path
 
-// iCube: whitelist of hot ops eligible for specialized dispatch. Defined once as X-macros so the
+// Iridia: whitelist of hot ops eligible for specialized dispatch. Defined once as X-macros so the
 // emission site, the ExecuteOneBlock dispatch switch, the op-id enum, and the eligibility check all
 // stay in lockstep — adding an op is a single line in the right list.
 //
@@ -667,7 +671,7 @@ static u64 s_gp_fused_fallbacks = 0;  // runtime: executions whose guards failed
   CIR_SPECIALIZED_FP_ARITH_OPS(X)                                                                  \
   CIR_SPECIALIZED_PS_ARITH_OPS(X)
 
-// iCube: compact op-id stored in the specialized-only operand payload (SpecializedInterpretOperands)
+// Iridia: compact op-id stored in the specialized-only operand payload (SpecializedInterpretOperands)
 // so ExecuteOneBlock can dispatch via a switch/jump-table keyed on the id instead of a linear chain
 // of callback-pointer compares. The enum is X-macro-generated from the same combined list, so it can
 // never drift from the emit/dispatch sites. CIR_SPEC_OP_COUNT bounds the table.
@@ -701,7 +705,7 @@ static CirSpecOp SpecOpId(Interpreter::Instruction func)
   return CirSpecOp::CIR_SPEC_OP_COUNT;  // unreachable: callers gate on IsSpecializedOp first
 }
 
-// iCube: true IFF this opcode's chosen interpreter handler is an FP load/store on the FP-LS whitelist
+// Iridia: true IFF this opcode's chosen interpreter handler is an FP load/store on the FP-LS whitelist
 // (CIR_SPECIALIZED_FP_LS_OPS). The emit site uses this to pick WHICH flag gates specialization: FP-LS on
 // the default-OFF s_specialized_fp_ls, every other specialized op (ALU + integer LS) on the default-ON
 // s_specialized_ops. Generated from the same X-macro so it can never drift from the list. Emit-time only.
@@ -715,7 +719,7 @@ static bool IsFpLsSpecializedOp(Interpreter::Instruction func)
   return false;
 }
 
-// iCube: true IFF this opcode's chosen interpreter handler is a paired-single quantized load/store on the
+// Iridia: true IFF this opcode's chosen interpreter handler is a paired-single quantized load/store on the
 // psq whitelist (CIR_SPECIALIZED_PSQ_OPS). The emit site uses this to pick WHICH flag gates specialization:
 // psq on the default-OFF s_specialized_psq, every other specialized op (ALU + integer LS) on the default-ON
 // s_specialized_ops, FP-LS on s_specialized_fp_ls. The three whitelists are DISJOINT (distinct mnemonics),
@@ -731,7 +735,7 @@ static bool IsPsqSpecializedOp(Interpreter::Instruction func)
   return false;
 }
 
-// iCube: true IFF this opcode's chosen interpreter handler is an FP or paired-single ARITHMETIC op on the
+// Iridia: true IFF this opcode's chosen interpreter handler is an FP or paired-single ARITHMETIC op on the
 // arith whitelists (CIR_SPECIALIZED_FP_ARITH_OPS / CIR_SPECIALIZED_PS_ARITH_OPS). The emit site uses this to
 // pick WHICH flag gates specialization: FP/PS arith on the default-OFF s_specialized_fp_arith, every other
 // specialized op on its own flag. The four whitelists are DISJOINT (distinct mnemonics), so the nested gate
@@ -747,7 +751,7 @@ static bool IsFpArithSpecializedOp(Interpreter::Instruction func)
   return false;
 }
 
-// iCube: dead CR-flag elimination predicate. True IFF this op writes CR fields that are ALL discardable
+// Iridia: dead CR-flag elimination predicate. True IFF this op writes CR fields that are ALL discardable
 // AND the Rc bit is the genuine mechanism that controls that CR write — so clearing the Rc bit in a copy
 // of the instruction word skips the dead CR computation while leaving the GPR/XER result identical.
 //
@@ -772,7 +776,7 @@ static bool DeadFlagElimApplies(const PPCAnalyst::CodeOp& op)
   return (flags & (FL_RC_BIT | FL_RC_BIT_F)) != 0;
 }
 
-// iCube: dead-FPRF elimination predicate. True IFF this op PRODUCES an FPRF (op.outputFPRF, from
+// Iridia: dead-FPRF elimination predicate. True IFF this op PRODUCES an FPRF (op.outputFPRF, from
 // FL_SET_FPRF) that PPCAnalyst's back-to-front pass proved DEAD (op.wantsFPRF == false — overwritten
 // before any read, and the analyzer forces it LIVE across every exception/block-exit boundary via
 // may_exit_block, so a dead FPRF can never be observed). This is the exact FP analogue of the JIT's own
@@ -792,11 +796,11 @@ static bool FPRFElimApplies(const PPCAnalyst::CodeOp& op)
   return (op.opinfo->flags & FL_READ_FPRF) == 0;  // exclude compares (write FPCC directly + write CR)
 }
 
-// iCube: hot-block profiler (MAIN_CIR_PROFILE, default OFF). Read once in Init. When false the
+// Iridia: hot-block profiler (MAIN_CIR_PROFILE, default OFF). Read once in Init. When false the
 // once-per-block hook in EndBlock/LinkBlock is a single predicted-not-taken bool test and the
 // per-INSTRUCTION dispatch in ExecuteOneBlock is byte-for-byte untouched.
 static bool s_cir_profile = false;
-// iCube: MemoryManager handle used ONLY at report-build time (BuildHotBlocksReport, which runs when
+// Iridia: MemoryManager handle used ONLY at report-build time (BuildHotBlocksReport, which runs when
 // the user taps Copy State — never on the hot path) to read guest instruction words for disassembling
 // the top hot blocks. Captured in Init from m_system.GetMemory() (the manager OBJECT is stable for the
 // session; we re-check GetRamSizeReal() each read rather than caching the raw m_ram pointer, which can
@@ -804,35 +808,35 @@ static bool s_cir_profile = false;
 // a file-static handle to reach emulator state. NEVER touched on the per-block accumulation path.
 static Memory::MemoryManager* s_profile_memory = nullptr;
 
-// iCube: dead CR-flag elimination (MAIN_CIR_DEAD_FLAG_ELIM). Read once in Init. When true, DoJit skips
+// Iridia: dead CR-flag elimination (MAIN_CIR_DEAD_FLAG_ELIM). Read once in Init. When true, DoJit skips
 // the CR computation for an Rc-form op whose ENTIRE crOut is discardable (proven dead by PPCAnalyst) by
 // emitting the op with the Rc bit cleared in a LOCAL copy of its instruction word — the same handler then
 // computes the identical GPR result minus the dead flag. Default OFF: when false NO instruction word is
 // ever rewritten and the emitted callback stream is byte-identical to the flag-off baseline.
 static bool s_dead_flag_elim = false;
-// iCube: when true, every eliminated op double-runs (reference Rc-set vs eliminated Rc-cleared) and asserts
+// Iridia: when true, every eliminated op double-runs (reference Rc-set vs eliminated Rc-cleared) and asserts
 // every LIVE (non-crOut) CR field matches. Default OFF; correctness passes only. See InterpretDeadFlagValidate.
 static bool s_dead_flag_elim_validate = false;
-// iCube: dead-FPRF elimination (MAIN_CIR_DEAD_FPRF_ELIM). Read once in Init. When true, DoJit wraps an
+// Iridia: dead-FPRF elimination (MAIN_CIR_DEAD_FPRF_ELIM). Read once in Init. When true, DoJit wraps an
 // arithmetic FP/PS op whose FPRF is proven dead (FPRFElimApplies) in InterpretFPRFElim, which suppresses
 // the UpdateFPRF* classify for that one handler call. Default OFF: when false NO op is wrapped and the
 // emitted callback stream is byte-identical to the flag-off baseline (the hint is never set true).
 static bool s_dead_fprf_elim = false;
-// iCube: when true, every FPRF-eliminated op double-runs (FPRF computed vs skipped) and asserts the FPRs
+// Iridia: when true, every FPRF-eliminated op double-runs (FPRF computed vs skipped) and asserts the FPRs
 // and all non-FPRF FPSCR bits match. Default OFF; correctness passes only. See InterpretFPRFElimValidate.
 static bool s_dead_fprf_elim_validate = false;
 
-// iCube: counted-store-loop (memset) fast-path (MAIN_CIR_STORE_LOOP_FF). Read once in Init. When OFF
+// Iridia: counted-store-loop (memset) fast-path (MAIN_CIR_STORE_LOOP_FF). Read once in Init. When OFF
 // (default) the DoJit recognizer never runs and NO StoreLoopFill callback is emitted, so the callback
 // stream is byte-for-byte identical to the flag-off baseline. When ON, a recognized "M*stb + addi +
 // bdnz" memset loop emits a StoreLoopFill callback alongside the unchanged store records. UNVALIDATED
 // on-device — gated for A/B.
 static bool s_store_loop_ff = false;
-// iCube: validate twin (MAIN_CIR_STORE_LOOP_FF_VALIDATE). When ON, StoreLoopFill sequences a real
+// Iridia: validate twin (MAIN_CIR_STORE_LOOP_FF_VALIDATE). When ON, StoreLoopFill sequences a real
 // per-store reference run against the bulk fill on a snapshot and asserts equivalence. Default OFF;
 // correctness passes only.
 static bool s_store_loop_ff_validate = false;
-// iCube: emulator handles for the StoreLoopFill static callback (a free function has no `this`). Set in
+// Iridia: emulator handles for the StoreLoopFill static callback (a free function has no `this`). Set in
 // Init ONLY when the store-loop fast-path is on; left null otherwise so the flag-off path can never
 // touch them. Mirrors the s_profile_memory pattern (one-per-System, stable for the session). The MMU is
 // the translation/reference-store engine; Memory resolves the host RAM pointer for the bulk range; the
@@ -841,7 +845,7 @@ static PowerPC::MMU* s_store_loop_mmu = nullptr;
 static Memory::MemoryManager* s_store_loop_memory = nullptr;
 static JitInterface* s_store_loop_jit = nullptr;
 
-// iCube: cache-management loop fast-forward (MAIN_CIR_CACHE_LOOP_FF). Read once in Init. When OFF
+// Iridia: cache-management loop fast-forward (MAIN_CIR_CACHE_LOOP_FF). Read once in Init. When OFF
 // (default) the DoJit recognizer never runs and NO CacheLoopFlush callback is emitted, so the callback
 // stream is byte-for-byte identical to the flag-off baseline. When ON, a recognized "dcbX 0,rB + addi
 // rB,rB,STRIDE + bdnz" per-line cache-invalidation loop emits a CacheLoopFlush callback alongside the
@@ -849,11 +853,11 @@ static JitInterface* s_store_loop_jit = nullptr;
 // times) that, on the App-Store jitless config (!m_enable_dcache), do nothing but per-line
 // JitInterface::InvalidateICacheLine. UNVALIDATED on-device — gated for A/B.
 static bool s_cache_loop_ff = false;
-// iCube: validate twin (MAIN_CIR_CACHE_LOOP_FF_VALIDATE). When ON, CacheLoopFlush runs a real per-line
+// Iridia: validate twin (MAIN_CIR_CACHE_LOOP_FF_VALIDATE). When ON, CacheLoopFlush runs a real per-line
 // reference loop against the fast-forward on a snapshot and asserts equivalence. Default OFF;
 // correctness passes only.
 static bool s_cache_loop_ff_validate = false;
-// iCube: JitInterface handle for the CacheLoopFlush static callback (a free function has no `this`).
+// Iridia: JitInterface handle for the CacheLoopFlush static callback (a free function has no `this`).
 // Set in Init ONLY when the cache-loop fast-path is on; left null otherwise so the flag-off path can
 // never touch it. Unlike StoreLoopFill, this path touches NO guest memory (it only invalidates ICache
 // lines), so it needs no MMU/Memory handle — InvalidateICacheLine is the entire fast-forwarded effect.
@@ -933,7 +937,7 @@ struct CIRBlockProfile
 // File-static instance. Default-constructed empty; only allocated when profiling actually records.
 CIRBlockProfile s_block_profile;
 
-// iCube: report-time guest-code reader. Bounds-checks `addr` against the live MEM1/EXRAM sizes BEFORE
+// Iridia: report-time guest-code reader. Bounds-checks `addr` against the live MEM1/EXRAM sizes BEFORE
 // reading so we never trip a PanicAlert (GetSpanForAddress/GetPointerForRange/Read_U32 all panic on a
 // bad address). Returns false (and leaves *out untouched) when the address is unreadable — game not
 // running (GetRamSizeReal()==0), unmapped, or a partial word at a region's tail. On success *out holds
@@ -966,7 +970,7 @@ static bool CIR_TryReadGuestU32(u32 addr, u32* out)
   return false;
 }
 
-// iCube: true if `op`'s primary opcode is a control-flow instruction that terminates a CIR block, so
+// Iridia: true if `op`'s primary opcode is a control-flow instruction that terminates a CIR block, so
 // the disassembler can stop right after emitting it (a block is a straight run ending at its first
 // taken/considered branch). Primary 16 = bc/bcx, 18 = b/bx, 19 = bclr/bcctr (and other CR-logical/
 // branch-to-register forms). Over-continuing past a rare primary-19 CR op would just print one extra
@@ -977,7 +981,7 @@ static bool CIR_IsBlockTerminator(u32 op)
   return primary == 16 || primary == 18 || primary == 19;
 }
 
-// iCube: dispatch-class taxonomy for the profiler's DISPATCH CLASS DENSITY summary. Report-time ONLY.
+// Iridia: dispatch-class taxonomy for the profiler's DISPATCH CLASS DENSITY summary. Report-time ONLY.
 // Buckets a guest instruction by primary (and, for X-form, sub-) opcode into the classes that matter for
 // the CIR's per-op dispatch cost: integer ALU/LS take the specialized direct jump-table (one direct,
 // inlinable call), while FP load/store, FP arithmetic, and paired-single ops are NOT on the specialized
@@ -1041,7 +1045,7 @@ static CIRDispClass CIR_ClassifyOp(u32 op)
   }
 }
 
-// iCube: PER-OPCODE FP/PS CENSUS (Target B). The DISPATCH CLASS DENSITY table above buckets by the raw
+// Iridia: PER-OPCODE FP/PS CENSUS (Target B). The DISPATCH CLASS DENSITY table above buckets by the raw
 // opcode word and calls every FP/PS op "GENERIC (2-call)". That label is WRONG on the shipping config and
 // the error is large: the direct-pointer load/store path (MAIN_CIR_PIC_LOADSTORE, default **true**) is
 // emitted FIRST at the emit site and supersedes specialization, and CI_ClassifyLoadStore covers primary
@@ -1143,7 +1147,7 @@ static CIRDispatchPath CIR_ResolveDispatchPath(UGeckoInstruction inst, u32 pc)
   return CIRDispatchPath::Generic;
 }
 
-// iCube: walk one profiled block from entry_pc (stopping after the first block-terminator, same shape as
+// Iridia: walk one profiled block from entry_pc (stopping after the first block-terminator, same shape as
 // CIR_AppendBlockDisasm) and add `runs` to the per-class instruction-execution tally for each instruction.
 // Report-time only; bounded by kMaxInsts. Unreadable words end the walk (rest of the block is gone).
 // `census`, when non-null, additionally tallies every FP/PS instruction by exact opcode and actual path.
@@ -1174,7 +1178,7 @@ static void CIR_AccumulateBlockClasses(u32 entry_pc, u64 runs, u64* class_runs, 
   }
 }
 
-// iCube: append the PPC disassembly of a block to the report. Report-time ONLY (Copy State); never on
+// Iridia: append the PPC disassembly of a block to the report. Report-time ONLY (Copy State); never on
 // the accumulation hot path. Walks up to kMaxInsts words from entry_pc, stopping after the first
 // block-terminating branch. Each readable word is rendered "    0xADDR: 0xOPCODE  mnemonic operands";
 // an unreadable word prints "    0xADDR: <unreadable>" and ends the walk (the rest of the block lives in
@@ -1219,7 +1223,7 @@ void Reset()
 std::string BuildHotBlocksReport(u32 top_n)
 {
   if (!s_cir_profile)
-    return "(CIR profiler off — set Main.Core.CIRProfile=true / icube.cirProfile and reboot game)\n";
+    return "(CIR profiler off — set Main.Core.CIRProfile=true / iridia.cirProfile and reboot game)\n";
 
   // Snapshot non-empty slots. The table never reallocates, so this read is safe even while the CPU
   // thread keeps writing; we tolerate a slightly inconsistent instant (a perf report, not ledger).
@@ -1252,7 +1256,7 @@ std::string BuildHotBlocksReport(u32 top_n)
       << s_block_profile.grand_total_runs << " total_cycles=" << grand_cycles << "\n";
   out << "  dyn_link_hits=" << s_dyn_hits << " dyn_link_misses=" << s_dyn_misses
       << " (blr/bctr/bcx-fallthrough exits served from the inline cache vs dispatcher)\n";
-  // iCube: dyn-link MISS CENSUS. The aggregate rate above does not say WHY the cache misses, and the
+  // Iridia: dyn-link MISS CENSUS. The aggregate rate above does not say WHY the cache misses, and the
   // why picks the fix — see the counter declarations. Only the `pc` column is addressable by a better
   // cache structure.
   if (s_dyn_hits != 0 || s_dyn_misses != 0)
@@ -1309,7 +1313,7 @@ std::string BuildHotBlocksReport(u32 top_n)
       << " (gather-pipe copy fusion; the %cyc column CANNOT show this — it is static guest cycles)\n";
   out << Interpreter::BuildPsNeonReport();
 
-  // iCube: DISPATCH CLASS DENSITY — the dynamic instruction mix, weighted by each block's run-count, so
+  // Iridia: DISPATCH CLASS DENSITY — the dynamic instruction mix, weighted by each block's run-count, so
   // it reflects what the CPU actually EXECUTES (not static code size). The FP load/store, FP arithmetic,
   // and paired-single classes go through the generic Interpret<> trampoline (an extra indirect call per
   // op vs the specialized direct jump-table); their combined % is the headroom a FP specialization /
@@ -1344,7 +1348,7 @@ std::string BuildHotBlocksReport(u32 top_n)
                generic_pct);
       out << sum;
 
-      // iCube: PER-OPCODE FP/PS CENSUS (Target B). The line above is a STATIC bucket and overstates the
+      // Iridia: PER-OPCODE FP/PS CENSUS (Target B). The line above is a STATIC bucket and overstates the
       // real 2-call tax — see CIR_ResolveDispatchPath. This table is the authoritative version: every
       // FP/PS opcode the game actually executed, with the path the emitter actually chose for it.
       out << "  -- FP/PS PER-OPCODE CENSUS (dynamic, run-count weighted) --\n";
@@ -1413,7 +1417,7 @@ std::string BuildHotBlocksReport(u32 top_n)
              static_cast<unsigned long long>(e.runs),
              static_cast<unsigned long long>(e.cycles), cyc_per_run, pct, hint);
     out << line;
-    // iCube: for the top 10 ranked blocks (and any flagged SPIN?), append the PPC disassembly of the
+    // Iridia: for the top 10 ranked blocks (and any flagged SPIN?), append the PPC disassembly of the
     // block so we can classify what the hot/spin code actually does (idle-wait vs memory-heavy vs
     // compute vs dispatch-bound). Report-time only — runs when the user taps Copy State, NOT on the
     // per-block accumulation hot path (which is byte-identical to before this change). Read-only guest
@@ -1425,7 +1429,7 @@ std::string BuildHotBlocksReport(u32 top_n)
 }
 }  // namespace CIRProfiler
 
-// iCube: counted-store-loop (memset) recognizer (MAIN_CIR_STORE_LOOP_FF). Result of scanning a built
+// Iridia: counted-store-loop (memset) recognizer (MAIN_CIR_STORE_LOOP_FF). Result of scanning a built
 // CIR block for the EXACT memset shape. matched==false leaves the block untouched (normal per-store).
 namespace
 {
@@ -1543,7 +1547,7 @@ static StoreLoopMatch RecognizeStoreLoop(const PPCAnalyst::CodeOp* code, u32 num
 }
 }  // namespace
 
-// iCube: cache-management loop fast-forward recognizer (MAIN_CIR_CACHE_LOOP_FF). Result of scanning a
+// Iridia: cache-management loop fast-forward recognizer (MAIN_CIR_CACHE_LOOP_FF). Result of scanning a
 // built CIR block for the EXACT per-line cache-invalidation shape. matched==false leaves the block
 // untouched (normal per-op dispatch).
 namespace
@@ -1650,7 +1654,7 @@ static CacheLoopMatch RecognizeCacheLoop(const PPCAnalyst::CodeOp* code, u32 num
 }
 }  // namespace
 
-// iCube: emit-time mapping from an instruction to its direct-pointer handler. nullopt = not covered
+// Iridia: emit-time mapping from an instruction to its direct-pointer handler. nullopt = not covered
 // (stays on the generic / specialized paths). rA == 0 forms are left out so the handlers never test
 // for it (dcbz excepted, see LoadStoreFast).
 namespace
@@ -1762,21 +1766,22 @@ void CachedInterpreter::Init()
   s_mem_microops = Config::Get(Config::MAIN_CIR_MEM_MICROOPS);
   s_long_blocks = Config::Get(Config::MAIN_CIR_LONG_BLOCKS);
   s_micro_pairs = Config::Get(Config::MAIN_CIR_MICRO_PAIRS);
+  s_whole_runs = Config::Get(Config::MAIN_CIR_WHOLE_RUNS);
   s_gp_copy_fusion = Config::Get(Config::MAIN_CIR_GP_COPY_FUSION);
   s_chain_links = Config::Get(Config::MAIN_CIR_RECORD_CHAINING);
   SetChainingEnabled(s_chain_links);
   s_specialized_ops = Config::Get(Config::MAIN_CIR_SPECIALIZED_OPS);
   s_specialized_ops_validate = Config::Get(Config::MAIN_CIR_SPECIALIZED_OPS_VALIDATE);
-  // iCube: FP load/store specialization (default OFF; independent A/B toggle). Read once at codegen time.
+  // Iridia: FP load/store specialization (default OFF; independent A/B toggle). Read once at codegen time.
   // When off the FP-LS emit branch is never taken, so the callback stream is byte-identical to baseline.
   // Reuses s_specialized_ops_validate for its single-run validation (no separate FP-LS validate flag).
   s_specialized_fp_ls = Config::Get(Config::MAIN_CIR_SPECIALIZED_FP_LS);
-  // iCube: psq load/store DISPATCH specialization (default OFF; independent A/B toggle). Read once at codegen
+  // Iridia: psq load/store DISPATCH specialization (default OFF; independent A/B toggle). Read once at codegen
   // time. When off the psq emit branch is never taken, so the callback stream is byte-identical to baseline.
   // Reuses s_specialized_ops_validate for its single-run validation (no separate psq validate flag).
   // ORTHOGONAL to MAIN_CIR_PSQ_FASTPATH (a compute opt inside the handler) — this only changes the call.
   s_specialized_psq = Config::Get(Config::MAIN_CIR_SPECIALIZED_PSQ);
-  // iCube: FP + paired-single ARITHMETIC dispatch specialization (default OFF; independent A/B toggle). Read
+  // Iridia: FP + paired-single ARITHMETIC dispatch specialization (default OFF; independent A/B toggle). Read
   // once at codegen time. When off the FP/PS-arith emit branch is never taken, so the callback stream is
   // byte-identical to baseline. Register/FPSCR-only + idempotent => double-run-validate-safe (NOT in
   // IsLoadStoreSpecOp); the double-run check reuses s_specialized_ops_validate (no separate validate read).
@@ -1800,38 +1805,38 @@ void CachedInterpreter::Init()
   s_gp_fused_runs = 0;
   s_gp_fused_pairs = 0;
   s_gp_fused_fallbacks = 0;
-  // iCube: default false (no hints; the fast state). Flip ON only to A/B the +33%-by-removal finding.
+  // Iridia: default false (no hints; the fast state). Flip ON only to A/B the +33%-by-removal finding.
   s_prefetch_enabled = Config::Get(Config::MAIN_CACHED_INTERPRETER_PREFETCH);
-  // iCube Phase-0 gate-0 secondary knobs (default 0 = inert). Lazily allocate the thrash scratch only
+  // Iridia Phase-0 gate-0 secondary knobs (default 0 = inert). Lazily allocate the thrash scratch only
   // when the knob is on, so the off path adds zero footprint. Process-lifetime; intentionally not freed.
   s_tape_prefetch_dist = Config::Get(Config::MAIN_CIR_TAPE_PREFETCH_DIST);
   s_tape_thrash_stride = Config::Get(Config::MAIN_CIR_TAPE_THRASH_STRIDE);
   if (s_tape_thrash_stride > 0 && s_tape_thrash_scratch == nullptr)
     s_tape_thrash_scratch = new u8[CIR_THRASH_SCRATCH_SIZE]();
-  // iCube: hot-block profiler (default OFF). Read once; clear counters so each game boot starts fresh.
+  // Iridia: hot-block profiler (default OFF). Read once; clear counters so each game boot starts fresh.
   // When ON, allocate the slot table HERE (before emulation starts, before any cross-thread report
   // read can fire) rather than lazily on the first Record() on the CPU thread — closes the (tiny)
   // race window between the first-block allocation and a Copy-State reader.
   s_cir_profile = Config::Get(Config::MAIN_CIR_PROFILE);
   s_link_instrumented = s_cir_profile || s_block_linking_validate;
-  // iCube: dead CR-flag elimination (default OFF). Read once at codegen time. When off DoJit never clears
+  // Iridia: dead CR-flag elimination (default OFF). Read once at codegen time. When off DoJit never clears
   // an Rc bit, so the emitted stream is byte-identical to the flag-off baseline.
   s_dead_flag_elim = Config::Get(Config::MAIN_CIR_DEAD_FLAG_ELIM);
   s_dead_flag_elim_validate = Config::Get(Config::MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE);
-  // iCube: dead-FPRF elimination (default OFF). Read once at codegen time. When off DoJit never wraps an
+  // Iridia: dead-FPRF elimination (default OFF). Read once at codegen time. When off DoJit never wraps an
   // FP op, so the emitted stream is byte-identical to the flag-off baseline and the hint is never set.
   s_dead_fprf_elim = Config::Get(Config::MAIN_CIR_DEAD_FPRF_ELIM);
   s_dead_fprf_elim_validate = Config::Get(Config::MAIN_CIR_DEAD_FPRF_ELIM_VALIDATE);
-  // iCube: psq FLOAT fast-path (default OFF). Read once here and stashed via the PowerPC accessors so the
+  // Iridia: psq FLOAT fast-path (default OFF). Read once here and stashed via the PowerPC accessors so the
   // generic psq Helper_Dequantize/Helper_Quantize handlers can consult them per-execution without a
   // Config::Get on the hot path. When off the handlers run only the unchanged generic switch.
   PowerPC::SetPsqFastpathEnabled(Config::Get(Config::MAIN_CIR_PSQ_FASTPATH));
   PowerPC::SetPsqFastpathValidate(Config::Get(Config::MAIN_CIR_PSQ_FASTPATH_VALIDATE));
-  // iCube: refresh the shared NEON paired-single fast-path flags per game-boot (the handlers live in
+  // Iridia: refresh the shared NEON paired-single fast-path flags per game-boot (the handlers live in
   // Interpreter_Paired.cpp and are reached from the CIR's Interpret dispatch). Previously read once per
   // app process via a function-local static, so the toggle appeared inert until a full app restart.
   Interpreter::RefreshNeonPairedConfig();
-  // iCube: counted-store-loop (memset) fast-path (default OFF). Read once. Capture the MMU/Memory/
+  // Iridia: counted-store-loop (memset) fast-path (default OFF). Read once. Capture the MMU/Memory/
   // JitInterface handles for the StoreLoopFill static callback ONLY when the feature is on, so the
   // flag-off path leaves them null and is byte-identical to baseline. One-per-System, set at boot.
   s_store_loop_ff = Config::Get(Config::MAIN_CIR_STORE_LOOP_FF);
@@ -1839,7 +1844,7 @@ void CachedInterpreter::Init()
   s_store_loop_mmu = s_store_loop_ff ? &m_system.GetMMU() : nullptr;
   s_store_loop_memory = s_store_loop_ff ? &m_system.GetMemory() : nullptr;
   s_store_loop_jit = s_store_loop_ff ? &m_system.GetJitInterface() : nullptr;
-  // iCube: cache-management loop fast-forward (default OFF). Read once. Capture the JitInterface handle
+  // Iridia: cache-management loop fast-forward (default OFF). Read once. Capture the JitInterface handle
   // for the CacheLoopFlush static callback ONLY when the feature is on, so the flag-off path leaves it
   // null and is byte-identical to baseline. This path touches no guest memory (only ICache lines), so
   // it needs no MMU/Memory handle. One-per-System, set at boot.
@@ -1849,7 +1854,7 @@ void CachedInterpreter::Init()
   s_block_profile.Clear();
   if (s_cir_profile)
     s_block_profile.EnsureAllocated();
-  // iCube: capture the MemoryManager handle for the report-time block disassembler (see
+  // Iridia: capture the MemoryManager handle for the report-time block disassembler (see
   // s_profile_memory). Set only when profiling is on, so the profiler-disabled path leaves it null and
   // the report builder's disasm append is fully inert. Boot-time one-shot write; never on the hot path.
   s_profile_memory = s_cir_profile ? &m_system.GetMemory() : nullptr;
@@ -1857,7 +1862,7 @@ void CachedInterpreter::Init()
   AllocCodeSpace(CODE_SIZE);
   ResetFreeMemoryRanges();
 
-  // iCube: drive upstream link bookkeeping from the flag. When OFF this stays false and the CIR is
+  // Iridia: drive upstream link bookkeeping from the flag. When OFF this stays false and the CIR is
   // byte-for-byte the stock 2509 path (no LinkBlock trampolines emitted, FinalizeBlock(block_link=
   // false) records no links). When ON, FinalizeBlock populates links_to/linkData and calls LinkBlock/
   // UnlinkBlock; DestroyBlock unlinks on every block-freeing path (Clear/ErasePhysicalRange/
@@ -1876,7 +1881,7 @@ void CachedInterpreter::Shutdown()
   m_block_cache.Shutdown();
 }
 
-// iCube: the single source of dispatch for specialized ops. Given an already-decoded CirSpecOp `id`,
+// Iridia: the single source of dispatch for specialized ops. Given an already-decoded CirSpecOp `id`,
 // the live `ppc_state`, and a SpecializedInterpretOperands `ops`, runs the same per-op handler the
 // generic path would have run — but by its compile-time-constant pointer Interpreter::name(...), so
 // the call is DIRECT and inlinable (ZERO indirect calls, exactly the property of the prior per-op
@@ -1900,7 +1905,7 @@ void CachedInterpreter::Shutdown()
     }                                                                                              \
   } while (0)
 
-// iCube: block-linking safety guard. Caps consecutive linked hops per dispatcher entry so an opt-in
+// Iridia: block-linking safety guard. Caps consecutive linked hops per dispatcher entry so an opt-in
 // linked chain can never spin unbounded between CoreTiming::Advance() round-trips (the wake-race at a
 // high emulated clock). 256 is well above any real static-branch chain length, so the common case
 // never trips it; it only bounds the pathological case. Reset point is implicit: linked_hops is a
@@ -1917,7 +1922,7 @@ void CachedInterpreter::ExecuteOneBlock(const CPU::State* state_ptr)
   }
 
   auto& ppc_state = m_ppc_state;
-  // iCube: dynamic-link fill. If the previous block's LinkBlock missed its inline cache it published
+  // Iridia: dynamic-link fill. If the previous block's LinkBlock missed its inline cache it published
   // its slot; the dispatcher has just resolved the successor for the CURRENT pc/feature_flags, so
   // record exactly that pairing. Self-consistent even if an exception moved pc in between: a wrong
   // guess costs one future miss, never a wrong stream. Any DestroyBlock since the miss cleared the
@@ -1932,7 +1937,7 @@ void CachedInterpreter::ExecuteOneBlock(const CPU::State* state_ptr)
     slot->dyn_generation = s_dyn_generation;
     slot->dyn_rel = static_cast<s32>(normal_entry - site);
   }
-  // iCube: fill the GLOBAL indirect-target cache (MAIN_CIR_DYN_TARGET_CACHE). Done on EVERY dispatcher
+  // Iridia: fill the GLOBAL indirect-target cache (MAIN_CIR_DYN_TARGET_CACHE). Done on EVERY dispatcher
   // entry, not only after a published miss, so the table is warm for exits that have never missed yet.
   // One tag write per dispatch, which is noise next to the dispatch itself.
   if (s_dyn_target_cache)
@@ -1943,10 +1948,10 @@ void CachedInterpreter::ExecuteOneBlock(const CPU::State* state_ptr)
     slot.generation = s_dyn_generation;
     slot.entry = normal_entry;
   }
-  // iCube: block-linking safety guards, reset on each dispatcher entry (this function) and consumed by
+  // Iridia: block-linking safety guards, reset on each dispatcher entry (this function) and consumed by
   // LinkBlock, which follows links with tail calls the loop below never sees.
   s_linked_hops = 0;
-  // iCube: optional register-file prefetch hints (MAIN_CACHED_INTERPRETER_PREFETCH, default OFF). When
+  // Iridia: optional register-file prefetch hints (MAIN_CACHED_INTERPRETER_PREFETCH, default OFF). When
   // the flag is off NOTHING is emitted here and the loop is byte-identical to the current fast state.
   // ON re-adds the hints to A/B the "remove-prefetch = +33% on Apple Silicon" finding (expected slower).
 #if defined(__GNUC__) || defined(__clang__)
@@ -1956,7 +1961,7 @@ void CachedInterpreter::ExecuteOneBlock(const CPU::State* state_ptr)
     __builtin_prefetch(&ppc_state.ps[0], 0, 3);
   }
 #endif
-  // iCube Phase-0 gate-0 SECONDARY discriminators (default-off; hoisted so the off path pays one
+  // Iridia Phase-0 gate-0 SECONDARY discriminators (default-off; hoisted so the off path pays one
   // predicted-not-taken branch per op and nothing else). Does NOT touch normal_entry/payload advance
   // math, so dispatch correctness and block-linking are untouched.
   const bool tape_instrument = (s_tape_prefetch_dist != 0) || (s_tape_thrash_stride != 0);
@@ -1973,7 +1978,7 @@ void CachedInterpreter::ExecuteOneBlock(const CPU::State* state_ptr)
         s_tape_thrash_sink = s_tape_thrash_scratch[s_tape_thrash_idx];
       }
     }
-    // iCube: chain-capable records (tagged slot) are by far the most common. Enter the chain and let
+    // Iridia: chain-capable records (tagged slot) are by far the most common. Enter the chain and let
     // its records tail-call each other; the last one returns the distance from this head record.
     // They never end a block, so the distance is never 0.
     const auto slot = *reinterpret_cast<const std::uintptr_t*>(normal_entry);
@@ -1998,7 +2003,7 @@ void CachedInterpreter::ExecuteOneBlock(const CPU::State* state_ptr)
       Interpret<true>(ppc_state, *reinterpret_cast<const InterpretOperands*>(payload));
       normal_entry = payload + sizeof(InterpretOperands);
     }
-    // iCube: specialized hot-op dispatch (only emitted when MAIN_CIR_SPECIALIZED_OPS is on; when off
+    // Iridia: specialized hot-op dispatch (only emitted when MAIN_CIR_SPECIALIZED_OPS is on; when off
     // neither marker callback value is ever written into the stream, so these two branches are dead
     // and the path below is never taken — flag-off behavior is byte-identical to stock 2509). We
     // recognize the marker (write_pc false/true), read the compact op-id from the payload, and
@@ -2054,7 +2059,7 @@ void CachedInterpreter::SingleStep()
 {
   // Enter new timing slice
   m_system.GetCoreTiming().Advance();
-  // iCube: thread the run-state pointer through for the block-linking safety guard (same source Run()
+  // Iridia: thread the run-state pointer through for the block-linking safety guard (same source Run()
   // uses). On a single step a linked chain cannot form across the one block, so the guard is inert here.
   ExecuteOneBlock(m_system.GetCPU().GetStatePtr());
 }
@@ -2072,13 +2077,13 @@ s32 CachedInterpreter::EndBlock(PowerPC::PowerPCState& ppc_state,
 {
   ppc_state.pc = ppc_state.npc;
   ppc_state.downcount -= operands.downcount;
-  // iCube WIN#3: only touch the PMC when the game actually configured it (MMCR0/MMCR1 non-zero).
+  // Iridia WIN#3: only touch the PMC when the game actually configured it (MMCR0/MMCR1 non-zero).
   // Most titles never enable the performance monitor, so this skips the update entirely while
   // staying bit-accurate for the titles that do — strictly better than the old default-off skip flag.
   if (PowerPC::PerformanceMonitorActive(ppc_state))
     PowerPC::UpdatePerformanceMonitor(operands.downcount, operands.num_load_stores,
                                       operands.num_fp_inst, ppc_state);
-  // iCube: hot-block profiler (MAIN_CIR_PROFILE, default OFF). Once-per-block, gated on a single
+  // Iridia: hot-block profiler (MAIN_CIR_PROFILE, default OFF). Once-per-block, gated on a single
   // predicted-not-taken bool — the per-instruction Interpret<> path is untouched. operands.downcount
   // is the SAME emulated-cycle count already charged to ppc_state.downcount; no new timing.
   if (s_cir_profile) [[unlikely]]
@@ -2088,7 +2093,7 @@ s32 CachedInterpreter::EndBlock(PowerPC::PowerPCState& ppc_state,
   return 0;
 }
 
-// iCube: block-linking trampoline. See header. Composes with the specialized-op prototype: those
+// Iridia: block-linking trampoline. See header. Composes with the specialized-op prototype: those
 // flags only change which per-INSTRUCTION callback is emitted; this changes only the block TERMINAL.
 // They never touch the same operand and ExecuteOneBlock dispatches LinkBlock through the unchanged
 // generic indirect tail, so the two features are orthogonal and may be enabled together.
@@ -2113,7 +2118,7 @@ s32 CachedInterpreter::LinkBlock(PowerPC::PowerPCState& ppc_state, const void* p
   // not) so pc/downcount/PMC bookkeeping is exactly what the unlinked path would have produced.
   ppc_state.pc = ppc_state.npc;
   ppc_state.downcount -= operands.downcount;
-  // iCube WIN#3: PMC update gated on the game having configured the performance monitor (see EndBlock).
+  // Iridia WIN#3: PMC update gated on the game having configured the performance monitor (see EndBlock).
   if constexpr (instrumented)
   {
     if (PowerPC::PerformanceMonitorActive(ppc_state))
@@ -2121,7 +2126,7 @@ s32 CachedInterpreter::LinkBlock(PowerPC::PowerPCState& ppc_state, const void* p
                                         operands.num_fp_inst, ppc_state);
   }
 
-  // iCube: hot-block profiler (MAIN_CIR_PROFILE, default OFF). This block executed regardless of
+  // Iridia: hot-block profiler (MAIN_CIR_PROFILE, default OFF). This block executed regardless of
   // whether the link is followed below, so record here — once per block exit, mirroring EndBlock.
   // Gated on a single predicted-not-taken bool; never touches the per-instruction fast path.
   if constexpr (instrumented)
@@ -2149,7 +2154,7 @@ s32 CachedInterpreter::LinkBlock(PowerPC::PowerPCState& ppc_state, const void* p
   // reaches here is a branch the analyzer charges >=1 cycle, so a linked block's per-iteration
   // downcount is always >=1 and the slice bail in (2) terminates every chain in bounded steps.)
   //
-  // iCube: when the static edge does not apply (blr/bctr exits carry expected_pc == UINT32_MAX, a
+  // Iridia: when the static edge does not apply (blr/bctr exits carry expected_pc == UINT32_MAX, a
   // bcx fell through, or the static link is unpatched) consult the dynamic inline cache instead:
   // the last successor resolved by the dispatcher from THIS exit. Followed only when its pc,
   // feature_flags and generation all match the live state; a miss publishes the slot so the very
@@ -2164,7 +2169,7 @@ s32 CachedInterpreter::LinkBlock(PowerPC::PowerPCState& ppc_state, const void* p
         operands.dyn_generation != s_dyn_generation ||
         operands.dyn_flags != static_cast<u32>(ppc_state.feature_flags))
     {
-      // iCube: the per-site slot missed. Before paying a dispatcher round-trip, consult the GLOBAL
+      // Iridia: the per-site slot missed. Before paying a dispatcher round-trip, consult the GLOBAL
       // target cache, which is keyed by the successor's pc rather than by this exit — the whole point,
       // since a multi-caller `blr` can never keep a per-site slot warm. Same three guards, so a
       // mismatch is still just a round-trip.
@@ -2338,7 +2343,7 @@ void CachedInterpreter::PatchLinkBlockRel(u8* exit_ptrs, s32 rel)
   operands->rel = rel;
 }
 
-// iCube 2026-09-17: conditional branch terminal. Chibi-Robo (core 5, Time Profiler) spent 8.2 % of the
+// Iridia 2026-09-17: conditional branch terminal. Chibi-Robo (core 5, Time Profiler) spent 8.2 % of the
 // emulation thread inside Interpreter::bcx reached through the generic Interpret<true> record's
 // indirect call. Same math as Interpreter::bcx (CTR decrement per BO, counter/condition tests, LK,
 // AA/relative target) with the branch-watch hooks omitted — only emitted when debugging is off, so
@@ -2378,7 +2383,7 @@ s32 CachedInterpreter::InterpretBcx(std::ostream& stream, const void* payload)
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube 2026-09-17: unconditional branch terminal (bx). Same as Interpreter::bx minus branch watch;
+// Iridia 2026-09-17: unconditional branch terminal (bx). Same as Interpreter::bx minus branch watch;
 // Interpreter::m_end_block is the plain interpreter's loop flag and is never read by this tier.
 template <bool chain>
 s32 CachedInterpreter::InterpretBx(PowerPC::PowerPCState& ppc_state, const void* payload)
@@ -2405,7 +2410,7 @@ s32 CachedInterpreter::InterpretBx(std::ostream& stream, const void* payload)
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube 2026-09-17: branch-to-link-register terminal (bclr/bclrl). Same as Interpreter::bclrx minus
+// Iridia 2026-09-17: branch-to-link-register terminal (bclr/bclrl). Same as Interpreter::bclrx minus
 // branch watch: XL-form BO_2/BI_2/LK_3 fields, CTR decrement per BO, counter/condition tests.
 template <bool chain>
 s32 CachedInterpreter::InterpretBclr(PowerPC::PowerPCState& ppc_state, const void* payload)
@@ -2429,7 +2434,7 @@ s32 CachedInterpreter::InterpretBclr(PowerPC::PowerPCState& ppc_state, const voi
   CI_CHAIN_EXIT(chain, payload, sizeof(InterpretOperands));
 }
 
-// iCube 2026-09-17: bcctr terminal (bctr/bctrl: virtual calls, switch tables). Same math as
+// Iridia 2026-09-17: bcctr terminal (bctr/bctrl: virtual calls, switch tables). Same math as
 // Interpreter::bcctrx minus the branch-watch hooks; only emitted when debugging is off. bcctr with
 // the decrement-CTR BO form is architecturally invalid and the generic handler only asserts on it,
 // so no CTR update here either.
@@ -2502,7 +2507,7 @@ static bool IsLoadStoreSpecOp(CirSpecOp id)
   }
 }
 
-// iCube: specialized dispatch callback. Two instantiations (write_pc false/true). On the fast path
+// Iridia: specialized dispatch callback. Two instantiations (write_pc false/true). On the fast path
 // this is NOT called indirectly — ExecuteOneBlock recognizes the marker and inlines the same
 // CIR_SPEC_SWITCH jump-table. This body exists as a correct STANDALONE callback (identical switch),
 // so it is safe if ever reached through the generic indirect tail, and as the value the dispatch
@@ -2663,7 +2668,7 @@ s32 CachedInterpreter::InterpretSpecialized(PowerPC::PowerPCState& ppc_state,
   return specialized_distance;
 }
 
-// iCube: direct records. See the declaration. The list is every op the specialized switch covered
+// Iridia: direct records. See the declaration. The list is every op the specialized switch covered
 // plus the common non-terminal leftovers (CR logic, mfcr/mtcrf, cache hints, ...); anything else keeps
 // the generic InterpretChained record and its indirect call.
 #define CIR_DIRECT_EXTRA_OPS(X)                                                                    \
@@ -2733,7 +2738,7 @@ s32 CachedInterpreter::InterpretAndCheckExceptions(
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube: direct-pointer load/store handlers. See the declaration in CachedInterpreter.h for the contract.
+// Iridia: direct-pointer load/store handlers. See the declaration in CachedInterpreter.h for the contract.
 // Every access the fast path serves is 1/2/4-byte aligned (or a whole 32-byte cache line), so it can
 // never straddle a 128 KiB BAT page; the 8-byte and multi-word kinds check their span explicitly. FP
 // kinds are bit-identical to Interpreter_LoadStore.cpp (lfs fills both halves with ConvertToDouble, lfd
@@ -3061,7 +3066,7 @@ s32 CachedInterpreter::LoadStoreFastChecked(std::ostream& stream, const void* pa
     }                                                                                              \
   } while (false)
 
-// iCube: specialized conditional branch. See the declaration. State written is exactly what
+// Iridia: specialized conditional branch. See the declaration. State written is exactly what
 // InterpretBcx / InterpretBclr write for the same instruction (pc, npc, CTR); LK forms and the
 // CTR-and-condition forms stay on those handlers.
 template <u32 cr_bit, bool dec_ctr, bool to_lr, bool mid_block, bool chain>
@@ -3233,7 +3238,7 @@ CachedInterpreter::AnyCallback CachedInterpreter::GetBranchCondCallback(u32 cr_b
 #undef CI_BC_FORM
 }
 
-// iCube: long blocks. See the declaration. The continue target is chosen at run time, so like
+// Iridia: long blocks. See the declaration. The continue target is chosen at run time, so like
 // LinkBlock it tests the target's tag itself instead of relying on an emit-time patch; the fall-in
 // path (the block ends here) is the ordinary chain exit into the exit records.
 template <bool chain>
@@ -3264,7 +3269,7 @@ s32 CachedInterpreter::ContinueIfNpc(std::ostream& stream, const void* payload)
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube: chain-capable CheckFPU (first FP instruction of a block) and non-profiled EndBlock, so an FP
+// Iridia: chain-capable CheckFPU (first FP instruction of a block) and non-profiled EndBlock, so an FP
 // block is one chain and a terminal can fall into its EndBlock without the executor.
 template <bool chain>
 s32 CachedInterpreter::CheckFPUChained(PowerPC::PowerPCState& ppc_state, const void* payload)
@@ -3295,7 +3300,7 @@ s32 CachedInterpreter::ExecuteFusedGpCopyChained(PowerPC::PowerPCState& ppc_stat
   CI_CHAIN_EXIT(chain, payload, sizeof(ExecuteFusedGpCopyOperands));
 }
 
-// iCube: chain-capable form of the generic non-terminal record (Interpret<false>).
+// Iridia: chain-capable form of the generic non-terminal record (Interpret<false>).
 template <bool chain>
 s32 CachedInterpreter::InterpretChained(PowerPC::PowerPCState& ppc_state, const void* payload)
 {
@@ -3378,7 +3383,7 @@ CachedInterpreter::AnyCallback CachedInterpreter::GetLoadStoreFastCallback(CIMem
   return nullptr;
 }
 
-// iCube: integer load/stores as micro-ops, so a load or store no longer ends a fused run. Same page
+// Iridia: integer load/stores as micro-ops, so a load or store no longer ends a fused run. Same page
 // lookup and the same fall-back rules as LoadStoreFast.
 namespace
 {
@@ -3437,6 +3442,45 @@ inline bool CI_MicroMemAccess(PowerPC::PowerPCState& ppc_state, const MicroOpPay
   return true;
 }
 
+template <CIMemKind kind>
+inline bool CI_WbLoad(PowerPC::PowerPCState& ppc_state, u32 ea, u32& v)
+{
+  u8* const page = CI_PagePtr(ppc_state, ea);
+  if (page == nullptr || (ea & CI_AlignMask(kind)) != 0) [[unlikely]]
+    return false;
+  const u8* const host = page + (ea & CI_PAGE_OFFSET_MASK);
+  if constexpr (kind == CIMemKind::LWZ)
+    v = Common::swap32(CI_ReadHost<u32>(host));
+  else if constexpr (kind == CIMemKind::LBZ)
+    v = *host;
+  else if constexpr (kind == CIMemKind::LHZ)
+    v = Common::swap16(CI_ReadHost<u16>(host));
+  else
+    v = static_cast<u32>(s32{static_cast<s16>(Common::swap16(CI_ReadHost<u16>(host)))});
+  return true;
+}
+
+template <CIMemKind kind>
+inline bool CI_WbStore(PowerPC::PowerPCState& ppc_state, u32 ea, u32 v)
+{
+  u8* const page = CI_PagePtr(ppc_state, ea);
+  if (page == nullptr || (ea & CI_AlignMask(kind)) != 0) [[unlikely]]
+    return false;
+  if constexpr (CI_IsSubWordStore(kind))
+  {
+    if (CI_IsWriteInhibitedPage(ppc_state, ea)) [[unlikely]]
+      return false;
+  }
+  u8* const host = page + (ea & CI_PAGE_OFFSET_MASK);
+  if constexpr (kind == CIMemKind::STW)
+    CI_WriteHost<u32>(host, Common::swap32(v));
+  else if constexpr (kind == CIMemKind::STB)
+    *host = static_cast<u8>(v);
+  else
+    CI_WriteHost<u16>(host, Common::swap16(static_cast<u16>(v)));
+  return true;
+}
+
 // The slow side of a memory micro-op. Gather-pipe stores (GX command streams, so not rare) are served
 // right here with the inlined fast write; everything else runs the generic interpreter handler, which
 // is always correct. Out of line on purpose: this is where the calls live.
@@ -3473,7 +3517,7 @@ template <CIMemKind kind, bool indexed, bool update>
 
 }  // namespace
 
-// iCube WIN#2: micro-op fusion engine (MAIN_CIR_MICROOP_FUSION). CI_SetPCForMicroOps mirrors the
+// Iridia WIN#2: micro-op fusion engine (MAIN_CIR_MICROOP_FUSION). CI_SetPCForMicroOps mirrors the
 // Interpret<write_pc> pc/npc contract; ExecuteMicroOps enters the tail-call threaded handlers below.
 // Only reached when the flag emitted an ExecuteMicroOps callback (flag-off: never).
 template <bool write_pc>
@@ -3486,7 +3530,7 @@ static inline void CI_SetPCForMicroOps(PowerPC::PowerPCState& ppc_state, u32 pc)
   }
 }
 
-// iCube: micro-ops are DIRECT-THREADED tape records: one small function per micro-op whose address sits
+// Iridia: micro-ops are DIRECT-THREADED tape records: one small function per micro-op whose address sits
 // in the record's own callback slot, followed by an 8-byte MicroOpPayload, each ending in a guaranteed
 // tail call to the next record (CI_CHAIN_EXIT). A fused run is therefore just consecutive records: no
 // run entry, no END sentinel, no opcode table lookup on the hot path. This is the shape a computed
@@ -4257,7 +4301,7 @@ struct CachedInterpreter::MicroOpHandlers
   CI_MICRO_MEM(MEM_STBUX, STB, true, true)
   CI_MICRO_MEM(MEM_STHUX, STH, true, true)
 
-  // iCube: fused pairs. Two adjacent micro-ops in ONE record (two 8-byte payloads), so the pair costs
+  // Iridia: fused pairs. Two adjacent micro-ops in ONE record (two 8-byte payloads), so the pair costs
   // one dispatch instead of two; in a flat profile of tiny handlers the dispatch IS most of the cost.
   // Bodies are the very same inline functions the single handlers run. A memory op that cannot take
   // the direct path leaves through a tail call that finishes the pair via CI_SlowMem.
@@ -4337,10 +4381,77 @@ struct CachedInterpreter::MicroOpHandlers
     CI_SlowMem<kind, indexed, update>(ppc_state, *static_cast<const MicroOpPayload*>(payload));
     CI_MICRO_NEXT();
   }
+
+#define CI_WHOLE_RUN_HANDLERS
+#include "Core/PowerPC/CachedInterpreter/WholeRuns.inc"
+#undef CI_WHOLE_RUN_HANDLERS
 };
 
 #undef CI_MICRO_MEM
 #undef CI_MICRO_NEXT
+
+std::span<const CachedInterpreter::WholeRunShape> CachedInterpreter::GetWholeRunShapes()
+{
+#define CI_WHOLE_RUN_TABLE
+#include "Core/PowerPC/CachedInterpreter/WholeRuns.inc"
+#undef CI_WHOLE_RUN_TABLE
+  return kWholeRunShapes;
+}
+
+#include "Core/PowerPC/CachedInterpreter/WholeRuns.inc"
+
+static bool CI_IsCompareOp(MicroOpCode op)
+{
+  return op == MicroOpCode::CMP_S_RR || op == MicroOpCode::CMPL_U_RR ||
+         op == MicroOpCode::CMP_S_IMM || op == MicroOpCode::CMPL_U_IMM;
+}
+
+static std::string CI_WholeRunKey(const MicroOp* ops, u32 n)
+{
+  std::array<s8, 32> slot;
+  slot.fill(-1);
+  s8 next = 0;
+  std::string key;
+  for (u32 k = 0; k < n; ++k)
+  {
+    const MicroOp& m = ops[k];
+    const char* roles = kWholeRunRoles[static_cast<u32>(m.op)];
+    if (k)
+      key += ' ';
+    key += kWholeRunNames[static_cast<u32>(m.op)];
+    key += ':';
+    bool first = true;
+    const u8 regs[3] = {m.rd, m.ra, m.rb};
+    for (u32 f = 0; f < 3; ++f)
+    {
+      if (roles[f] == '-')
+        continue;
+      if (!first)
+        key += ',';
+      first = false;
+      if (roles[f] == 'Z' && regs[f] == 0)
+      {
+        key += 'Z';
+        continue;
+      }
+      if (slot[regs[f]] < 0)
+        slot[regs[f]] = next++;
+      key += std::to_string(slot[regs[f]]);
+    }
+  }
+  return key;
+}
+
+static const std::map<std::string, const CachedInterpreter::WholeRunShape*>& CI_WholeRunMap()
+{
+  static const auto map = [] {
+    std::map<std::string, const CachedInterpreter::WholeRunShape*> m;
+    for (const auto& shape : CachedInterpreter::GetWholeRunShapes())
+      m.emplace(shape.key, &shape);
+    return m;
+  }();
+  return map;
+}
 
 const CachedInterpreter::AnyCallback
     CachedInterpreter::MicroOpHandlers::table[2][static_cast<size_t>(MicroOpCode::COUNT)] = {
@@ -4608,7 +4719,7 @@ void CachedInterpreter::RunMicroOps(PowerPC::PowerPCState& ppc_state,
   }
 }
 
-// iCube: paired-single sequence fusion (MAIN_CIR_MICROOP_FUSION extension). Invokes the same
+// Iridia: paired-single sequence fusion (MAIN_CIR_MICROOP_FUSION extension). Invokes the same
 // Interpreter:: handlers the generic path would, in program order, with one callback overhead.
 template <bool write_pc>
 s32 CachedInterpreter::ExecuteFusedPsqSeq(PowerPC::PowerPCState& ppc_state,
@@ -4640,7 +4751,7 @@ s32 CachedInterpreter::ExecuteFusedPsqSeq(PowerPC::PowerPCState& ppc_state,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube: gather-pipe copy fusion (MAIN_CIR_GP_COPY_FUSION). See the payload contract in the header.
+// Iridia: gather-pipe copy fusion (MAIN_CIR_GP_COPY_FUSION). See the payload contract in the header.
 //
 // Correctness, in the order the guards are written:
 //   * The store address is classified ONCE, by the same CI_IsGatherPipeWrite the unfused store uses,
@@ -4707,7 +4818,7 @@ s32 CachedInterpreter::ExecuteFusedGpCopy(PowerPC::PowerPCState& ppc_state,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube WIN#2 validate (MAIN_CIR_MICROOP_FUSION_VALIDATE). Direct analogue of InterpretSpecialized's
+// Iridia WIN#2 validate (MAIN_CIR_MICROOP_FUSION_VALIDATE). Direct analogue of InterpretSpecialized's
 // double-run ALU validate (see ~line 680): the reference here is the REAL generic Interpreter:: handlers
 // for the ORIGINAL consumed instructions — NOT the MicroOps — so it catches the case where the fused
 // handler's hand-rolled CR0/XER/GPR math diverges from the true interpreter (the Luigi's-Mansion class).
@@ -4779,7 +4890,7 @@ s32 CachedInterpreter::ExecuteMicroOpsValidate(PowerPC::PowerPCState& ppc_state,
   ASSERT_MSG(DYNA_REC, fused_gpr == generic_gpr,
              "CIR micro-op fusion GPR mismatch at pc {:#x} (count={}, generic_count={})",
              operands.current_pc, operands.count, operands.generic_count);
-  // iCube: compare CR field-by-field, EXCLUDING any fields the packer dead-flag-eliminated
+  // Iridia: compare CR field-by-field, EXCLUDING any fields the packer dead-flag-eliminated
   // (MAIN_CIR_DEAD_FLAG_ELIM). Those fields are computed by the generic reference (original Rc-set
   // instructions) but deliberately skipped by the fused run, and PPCAnalyst proved them dead — so a
   // difference there is expected. elim_cr_mask is zero when dead-flag-elim is off, making this the
@@ -4815,7 +4926,7 @@ s32 CachedInterpreter::ExecuteMicroOpsValidate(std::ostream& stream,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube: dead CR-flag elimination validate (MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE). Direct analogue of the
+// Iridia: dead CR-flag elimination validate (MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE). Direct analogue of the
 // micro-op fusion / specialized-ops double-run, specialized to the single-op flag-skip transform. The
 // transform only ever clears the Rc bit on an op whose ENTIRE crOut PPCAnalyst proved discardable; this
 // harness double-runs the op (reference Rc-set CR vs eliminated Rc-cleared) and asserts every CR field
@@ -4892,7 +5003,7 @@ s32 CachedInterpreter::InterpretDeadFlagValidate(std::ostream& stream,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube: RAII guard for the dead-FPRF elimination hint. Sets PowerPC::SetDeadFPRFElimHint(true) on entry
+// Iridia: RAII guard for the dead-FPRF elimination hint. Sets PowerPC::SetDeadFPRFElimHint(true) on entry
 // and unconditionally restores it to false on scope exit, so even if the handler throws/early-returns
 // through a CheckExceptions path the hint can never be stranded true into the next op. Single CPU thread,
 // so no re-entrancy; this is cheap insurance against a stuck-true corrupting every subsequent FP op.
@@ -4907,7 +5018,7 @@ struct DeadFPRFHintGuard
 };
 }  // namespace
 
-// iCube: dead-FPRF elimination (MAIN_CIR_DEAD_FPRF_ELIM). Identical to Interpret<write_pc> except the
+// Iridia: dead-FPRF elimination (MAIN_CIR_DEAD_FPRF_ELIM). Identical to Interpret<write_pc> except the
 // handler runs inside the DeadFPRFHintGuard window, so UpdateFPRFSingle/Double early-return and the dead
 // FPRF classify is skipped. func is the SAME opcode-keyed handler the generic path would call; the only
 // difference is the FPRF write is suppressed. Numeric result / rounding / exceptions / all other FPSCR
@@ -4928,7 +5039,7 @@ s32 CachedInterpreter::InterpretFPRFElim(PowerPC::PowerPCState& ppc_state,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube: direct, chain-capable form of InterpretFPRFElim. The old record was written with a plain
+// Iridia: direct, chain-capable form of InterpretFPRFElim. The old record was written with a plain
 // Write, so with dead-FPRF elimination on EVERY qualifying FP op ended the chain and went back through
 // the executor, and it called the handler through a pointer.
 template <void (*Handler)(Interpreter&, UGeckoInstruction), bool chain>
@@ -4963,7 +5074,7 @@ s32 CachedInterpreter::InterpretFPRFElim(std::ostream& stream, const InterpretOp
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube: dead-FPRF elimination VALIDATE harness (MAIN_CIR_DEAD_FPRF_ELIM_VALIDATE). Double-runs the SAME
+// Iridia: dead-FPRF elimination VALIDATE harness (MAIN_CIR_DEAD_FPRF_ELIM_VALIDATE). Double-runs the SAME
 // op: first the REFERENCE (hint OFF -> FPRF computed) on the live state, snapshotting the FPRs + full
 // FPSCR; then it restores the inputs and runs the ELIMINATED form (hint ON -> FPRF skipped), the SHIPPING
 // path committed LAST. It then asserts the FPRs and every FPSCR bit OUTSIDE the FPRF field are byte-
@@ -5118,7 +5229,7 @@ s32 CachedInterpreter::FastForwardCtrIdle(PowerPC::PowerPCState& ppc_state,
   return sizeof(AnyCallback) + sizeof(operands);
 }
 
-// iCube: counted-store-loop (memset) fast-path handler (MAIN_CIR_STORE_LOOP_FF). Emitted alongside the
+// Iridia: counted-store-loop (memset) fast-path handler (MAIN_CIR_STORE_LOOP_FF). Emitted alongside the
 // recognized loop's records, BEFORE the first stb. Runs once on the first dispatch into the block. Bulk-
 // fills the first (count-1) strides directly into host RAM after a per-page RAM-not-MMIO contiguity
 // guard over the WHOLE filled range, then leaves exactly one iteration (CTR=1, rB at base+(count-1)*M)
@@ -5421,14 +5532,14 @@ bool CachedInterpreter::HandleFunctionHooking(u32 address)
 void CachedInterpreter::WriteEndBlock(u32 link_target, bool dyn_linkable, bool always_taken,
                                       int merged_terminal, u32 lr_value, u32 exit_kind)
 {
-  // iCube: linkable IFF all hold: feature on; not profiling (the link trampoline is unprofiled);
+  // Iridia: linkable IFF all hold: feature on; not profiling (the link trampoline is unprofiled);
   // not debugging (breakpoints/stepping must round-trip the dispatcher so a single ExecuteOneBlock
   // never runs a whole chain past a breakpoint); and the terminal is a STATIC direct branch
   // (link_target != UINT32_MAX). The last gate is the EE/MSR-safety invariant: only bx/bcx set a real
   // op.branchTo (PPCAnalyst.cpp), so sc/rfi/bclr/bcctr/broken-block/HLE-replace (all UINT32_MAX or
   // never passing a target) are excluded and keep their plain EndBlock — we never link past a terminal
   // that can change MSR/feature_flags or toggle EE without the dispatcher getting a turn.
-  // iCube: a blr/bctr terminal (dyn_linkable) gets the same trampoline with expected_pc = UINT32_MAX
+  // Iridia: a blr/bctr terminal (dyn_linkable) gets the same trampoline with expected_pc = UINT32_MAX
   // (the static edge never matches) purely for its dynamic inline cache; no LinkData is recorded
   // for it, so the upstream linker never sees it.
   const bool link_ok = s_block_linking && !IsProfilingEnabled() && !IsDebuggingEnabled();
@@ -5437,7 +5548,7 @@ void CachedInterpreter::WriteEndBlock(u32 link_target, bool dyn_linkable, bool a
 
   if (!linkable && !dyn_only)
   {
-    // iCube: 4th field is the block ENTRY PC (js.blockStart) for the hot-block profiler. Written
+    // Iridia: 4th field is the block ENTRY PC (js.blockStart) for the hot-block profiler. Written
     // unconditionally (the slot was formerly anonymous padding); zero layout/size delta.
     if (IsProfilingEnabled())
     {
@@ -5465,11 +5576,11 @@ void CachedInterpreter::WriteEndBlock(u32 link_target, bool dyn_linkable, bool a
                                       link_target,
                                       static_cast<u32>(js.curBlock->feature_flags),
                                       0,
-                                      js.blockStart,  // iCube: entry PC for the hot-block profiler
+                                      js.blockStart,  // Iridia: entry PC for the hot-block profiler
                                       0,
                                       0,
                                       0,
-                                      0,  // iCube: dynamic inline cache starts empty
+                                      0,  // Iridia: dynamic inline cache starts empty
                                       exit_kind,
                                       lr_value};
   // exitPtrs must point at the AnyCallback slot (start of this callback), so WriteLinkBlock can
@@ -5517,7 +5628,7 @@ bool CachedInterpreter::SetEmitterStateToFreeCodeRegion()
 
 void CachedInterpreter::FreeRanges()
 {
-  // iCube: this is the moment destroyed tape becomes REUSABLE, and a pending dynamic-link fill may
+  // Iridia: this is the moment destroyed tape becomes REUSABLE, and a pending dynamic-link fill may
   // still point into it. A block can be invalidated while it is running (icbi / REL loading in Wii
   // titles and GoldenEye: Rogue Agent); it then runs on to its own LinkBlock, misses (its links were
   // cleared) and publishes s_dyn_fill_slot INSIDE its already-destroyed tape, after DestroyBlock's
@@ -5551,7 +5662,7 @@ void CachedInterpreter::Jit(u32 em_address, bool clear_cache_and_retry_on_failur
   }
   FreeRanges();
 
-  // iCube: long blocks. Off while debugging so every branch still round-trips the dispatcher
+  // Iridia: long blocks. Off while debugging so every branch still round-trips the dispatcher
   // (breakpoints / stepping), exactly like the JITs' SetOptimizationEnabled.
   if (s_long_blocks && !IsDebuggingEnabled())
   {
@@ -5621,7 +5732,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
   js.downcountAmount = 0;
   js.numLoadStoreInst = 0;
   js.numFloatingPointInst = 0;
-  // iCube: a chain of records never reaches back into the previous block's tape.
+  // Iridia: a chain of records never reaches back into the previous block's tape.
   ResetChain();
   js.curBlock = b;
 
@@ -5633,7 +5744,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
   if (IsProfilingEnabled())
     Write(StartProfiledBlock, {js.curBlock->profile_data.get()});
 
-  // iCube: counted-store-loop (memset) fast-path recognition (MAIN_CIR_STORE_LOOP_FF, default OFF).
+  // Iridia: counted-store-loop (memset) fast-path recognition (MAIN_CIR_STORE_LOOP_FF, default OFF).
   // Scan the WHOLE built block once for the exact "M*stb + addi + bdnz self-loop" shape. On match,
   // before emitting the first stb record we emit a StoreLoopFill callback ALONGSIDE the unchanged
   // records (emit-alongside, like FastForwardCtrIdle). The records are kept verbatim, so a runtime guard
@@ -5643,7 +5754,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
   // bulk-fill across instruction boundaries a breakpoint inside the loop could otherwise catch.
   // The bulk fill writes host RAM directly, so like the direct-pointer load/stores it must stay off
   // when stores have to be observed (memchecks / MMU mode) or go through the emulated d-cache.
-  // iCube: with long blocks the loop's bdnz is no longer the last instruction of the block, so the
+  // Iridia: with long blocks the loop's bdnz is no longer the last instruction of the block, so the
   // loop recognizers look at the block up to and including its FIRST branch. Both fast paths leave the
   // records in place and let them run the final iteration, whose not-taken bdnz then simply carries
   // on into the rest of the block.
@@ -5673,14 +5784,14 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
       {
         logged_once = true;
         INFO_LOG_FMT(DYNA_REC,
-                     "iCube CIR store-loop fast-path: recognized memset loop at {:#010x} "
+                     "Iridia CIR store-loop fast-path: recognized memset loop at {:#010x} "
                      "(M={} stb, rS=r{}, rB=r{}); only this exact stb+addi+bdnz shape is covered.",
                      js.blockStart, store_loop.stride, store_loop.reg_s, store_loop.reg_b);
       }
     }
   }
 
-  // iCube: cache-management loop fast-forward recognition (MAIN_CIR_CACHE_LOOP_FF, default OFF). Scan the
+  // Iridia: cache-management loop fast-forward recognition (MAIN_CIR_CACHE_LOOP_FF, default OFF). Scan the
   // WHOLE built block once for the exact "dcbX 0,rB + addi rB,rB,STRIDE + bdnz self-loop" shape. On
   // match, before emitting the first dcbX record we emit a CacheLoopFlush callback ALONGSIDE the
   // unchanged records (emit-alongside, exactly like StoreLoopFill). The records are kept verbatim, so a
@@ -5706,24 +5817,24 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
       {
         logged_once = true;
         INFO_LOG_FMT(DYNA_REC,
-                     "iCube CIR cache-loop fast-path: recognized per-line cache-invalidation loop at "
+                     "Iridia CIR cache-loop fast-path: recognized per-line cache-invalidation loop at "
                      "{:#010x} (stride={}, rB=r{}); only this exact dcbX+addi+bdnz shape is covered.",
                      js.blockStart, cache_loop.stride, cache_loop.reg_b);
       }
     }
   }
 
-  // iCube: the last micro-op record written, so a bc that directly follows the compare feeding it can
+  // Iridia: the last micro-op record written, so a bc that directly follows the compare feeding it can
   // take that record back and write one fused CmpBranch instead (see emit_fused / BranchCond below).
   u8* last_micro_record = nullptr;
   MicroOp last_micro{};
   u32 last_micro_index = 0;
 
-  // iCube: the direct-pointer load/store handlers bypass the MMU, so they are off whenever an access
+  // Iridia: the direct-pointer load/store handlers bypass the MMU, so they are off whenever an access
   // must be observed (memchecks / MMU mode) or routed through the emulated d-cache.
   const bool load_store_fast = s_pic_loadstore && !jo.memcheck && !m_ppc_state.m_enable_dcache &&
                                m_ppc_state.msr.DR;
-  // iCube: captured for the report-time FP/PS census so it can tell PIC-eligible from not without
+  // Iridia: captured for the report-time FP/PS census so it can tell PIC-eligible from not without
   // re-deriving jo/msr state it cannot see. Compile-time (cold), one bool store per block.
   s_report_ls_fast = load_store_fast;
   // MMU-mode titles set jo.memcheck only so faults are delivered; the direct path is still exact for
@@ -5750,7 +5861,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
 
     if (!op.skip)
     {
-      // iCube: emit the counted-store-loop fill callback ALONGSIDE the records, immediately before the
+      // Iridia: emit the counted-store-loop fill callback ALONGSIDE the records, immediately before the
       // first stb (i == 0). The unchanged stb/addi/bdnz records that follow run the FINAL iteration; the
       // handler bulk-fills the first count-1 strides and reconciles CTR/rB/downcount (see StoreLoopFill).
       if (store_loop.matched && i == 0)
@@ -5758,7 +5869,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
         Write(StoreLoopFill, {interpreter, store_loop.reg_s, store_loop.reg_b, store_loop.stride,
                               js.compilerPC, store_loop_per_iter});
       }
-      // iCube: emit the cache-management loop fast-forward callback ALONGSIDE the records, immediately
+      // Iridia: emit the cache-management loop fast-forward callback ALONGSIDE the records, immediately
       // before the first dcbX (i == 0). The unchanged dcbX/addi/bdnz records that follow run the FINAL
       // iteration; the handler fast-forwards the first count-1 line-invalidations and reconciles
       // CTR/rB/downcount (see CacheLoopFlush).
@@ -5781,7 +5892,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
       }
 
       // Instruction may cause a DSI Exception or Program Exception.
-      // iCube: long blocks. A canEndBlock op that is not the last instruction only exists under the
+      // Iridia: long blocks. A canEndBlock op that is not the last instruction only exists under the
       // analyzer options above: a conditional branch / trap the block continues past, or a followed
       // unconditional branch. A mid-block tw/twi must deliver its program exception itself, which is
       // exactly what the exception-checking record does.
@@ -5815,7 +5926,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
             {interpreter, Interpreter::GetInterpreterOp(op.inst), js.compilerPC, op.inst},
             power_pc,
             js.downcountAmount};
-        // iCube: MMU-mode titles get the direct-pointer load/store too, in its `checked` form.
+        // Iridia: MMU-mode titles get the direct-pointer load/store too, in its `checked` form.
         const auto fast = load_store_fast_mmu && !op.canEndBlock ? CI_ClassifyLoadStore(op.inst) :
                                                                    std::nullopt;
         const AnyCallback unchained =
@@ -5836,7 +5947,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
       }
       else
       {
-        // iCube WIN#2: micro-op fusion + CONST32 folding (MAIN_CIR_MICROOP_FUSION). Tried FIRST, gated
+        // Iridia WIN#2: micro-op fusion + CONST32 folding (MAIN_CIR_MICROOP_FUSION). Tried FIRST, gated
         // entirely on the flag — when OFF this whole block is skipped and DoJit is byte-identical to
         // upstream. Recognizes (a) the addis/ori CONST32 idiom and (b) runs of fusable pure-register
         // integer/immediate ALU ops, emitting ONE ExecuteMicroOps callback for the run. On success it
@@ -5850,7 +5961,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
         // loops' explicit `+=`), so the slice downcount matches the unfused path op-for-op.
         if (s_microop_fusion && !op.canEndBlock)
         {
-          // iCube: gather-pipe copy fusion (MAIN_CIR_GP_COPY_FUSION). Need for Speed: Underground's
+          // Iridia: gather-pipe copy fusion (MAIN_CIR_GP_COPY_FUSION). Need for Speed: Underground's
           // rank-2 block 0x8025e1c8 — 16.5% of all emulated cycles under the CachedInterpreter — is
           // a GX display-list push: runs of `lbz rD,k(rA) ; stb rD,-0x8000(rB)` where the STORE
           // displacement never moves, because every store hits the one write-gather-pipe address.
@@ -5945,7 +6056,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
             }
           }
 
-          // iCube: paired-single sequence fusion (F-Zero rank-1 block 0x8006e204 pattern). Fuses
+          // Iridia: paired-single sequence fusion (F-Zero rank-1 block 0x8006e204 pattern). Fuses
           // consecutive psq_l / ps_mul / ps_madd into one callback when the register dependencies
           // match, cutting per-op dispatch overhead on FP-heavy titles. Gated on the same flag as
           // integer micro-op fusion; only runs in this fp-exceptions-off / memcheck-off else branch.
@@ -6112,7 +6223,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
             }
           };
 
-          // iCube: dead CR-flag elimination inside the fusion packer. The fused path bakes the
+          // Iridia: dead CR-flag elimination inside the fusion packer. The fused path bakes the
           // record-bit decision into MicroOp.rc at EMIT time (the runtime ExecuteMicroOps reads mu.rc, not
           // inst.Rc), so the "clear Rc in the instruction word" mechanism the generic/specialized paths use
           // does NOT reach it — we instead clear mu.rc here. When the flag is on AND this specific packed
@@ -6132,7 +6243,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
           // all-8-field CR compare excludes the (proven-dead) eliminated fields and does not false-fire.
           BitSet8 packed_elim_cr{};
 
-          // iCube WIN#2 validate: single emit point for a fused run, so the lean-vs-validate choice
+          // Iridia WIN#2 validate: single emit point for a fused run, so the lean-vs-validate choice
           // can't drift across the three packer sites (CONST32 / CONST32_ADDRA / ALU run). [first_idx,
           // last_idx] is the CONTIGUOUS, COMPLETE range of ORIGINAL consumed instructions (the packer
           // never skips-and-continues; every stop ends the run and the force-stop default backs the op
@@ -6145,12 +6256,47 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
             {
               // Close the run with the END sentinel and write only the used part of the record.
               // One direct-threaded record per micro-op; WriteChainable links each to the next.
+              std::array<bool, ExecuteMicroOpsOperands::kMaxOps> done{};
+              std::array<const WholeRunShape*, ExecuteMicroOpsOperands::kMaxOps> whole{};
+              if (s_whole_runs)
+              {
+                u32 n = mop.count;
+                if (n != 0 && CI_IsCompareOp(mop.ops[n - 1].op))
+                  --n;
+                const auto& map = CI_WholeRunMap();
+                for (u32 at = 0; at + 1 < n; at += kWholeRunChunk)
+                {
+                  const u32 len = std::min(kWholeRunChunk, n - at);
+                  const auto it = map.find(CI_WholeRunKey(mop.ops + at, len));
+                  if (it == map.end())
+                    continue;
+                  whole[at] = it->second;
+                  for (u32 k = 0; k < len; ++k)
+                    done[at + k] = true;
+                }
+              }
               for (u32 k = 0; k < mop.count; ++k)
               {
+                if (whole[k] != nullptr)
+                {
+                  const u32 len = std::min<u32>(kWholeRunChunk, mop.count - k);
+                  u32 used = 0;
+                  MicroOpPayload payloads[kWholeRunChunk];
+                  for (; used < len && done[k + used]; ++used)
+                  {
+                    const MicroOp& m = mop.ops[k + used];
+                    payloads[used] = {m.rd, m.ra, m.rb, m.rc, m.imm};
+                  }
+                  last_micro_record = nullptr;
+                  WriteChainable(whole[k]->unchained, whole[k]->chained, payloads,
+                                 used * sizeof(MicroOpPayload));
+                  k += used - 1;
+                  continue;
+                }
                 const MicroOp& packed = mop.ops[k];
                 // Greedy pairing: this op and the next one as a single fused record when the pair
                 // has one (s_micro_pairs: MAIN_CIR_MICRO_PAIRS).
-                if (s_micro_pairs && k + 1 < mop.count)
+                if (s_micro_pairs && k + 1 < mop.count && !done[k + 1])
                 {
                   const MicroOp& next_packed = mop.ops[k + 1];
                   if (const AnyCallback pair =
@@ -6194,7 +6340,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
               vop.generic_inst[vop.generic_count] = orig.inst;
               ++vop.generic_count;
             }
-            // iCube: exclude the dead-flag-eliminated CR fields from the validate CR compare (the fused
+            // Iridia: exclude the dead-flag-eliminated CR fields from the validate CR compare (the fused
             // run skipped them; the generic reference computed them). Empty when dead-flag-elim is off.
             vop.elim_cr_mask = static_cast<u32>(static_cast<u8>(packed_elim_cr.m_val));
             Write(CallbackCast(ExecuteMicroOpsValidate<false>), vop);
@@ -6258,7 +6404,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
           // (c) Pack a run of simple ALU ops into one ExecuteMicroOps. We never start a run on a
           // terminal (guarded above) and HARD-STOP before packing any canEndBlock op, so the terminal
           // is left for its own iteration.
-          // iCube: integer load/stores the direct-pointer path covers pack as MEM_* micro-ops, so a
+          // Iridia: integer load/stores the direct-pointer path covers pack as MEM_* micro-ops, so a
           // load or store no longer ends the run (it used to cost a tape dispatch of its own AND split
           // the ALU run around it). Off under the validate harness: its reference double-run cannot
           // repeat an MMIO access.
@@ -6314,7 +6460,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
               // the post-switch cycle charge must key on j_start (not the moved j) to avoid charging
               // op[j_start] twice. Folded ops are charged inside the fold loop; op[i] at the loop top.
               const u32 j_start = j;
-              // iCube WIN#2 validate cap: the validate operands carry ONE (func,inst) reference slot per
+              // Iridia WIN#2 validate cap: the validate operands carry ONE (func,inst) reference slot per
               // ORIGINAL consumed instruction, and folds (ori/oris/xori/xoris) consume MANY originals per
               // MicroOp — so the consumed-original span (j - i + 1), NOT mop.count, is what can overflow
               // generic_func[kMaxOps]. GATED on the validate flag so the lean (fusion-on/validate-off)
@@ -6884,7 +7030,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
               }
             end_pack_switch:
 
-              // iCube: record the CR fields this packed op had its record bit eliminated on (rc_of cleared
+              // Iridia: record the CR fields this packed op had its record bit eliminated on (rc_of cleared
               // mu.rc), so the fusion validate can exclude them from its all-8-field CR compare. Keyed on
               // the per-op CodeOp (`next` == op[j_start]); only when the op was actually committed
               // (j < num: the force-stop default sets j = num and backed the op out). When the flag is off
@@ -6928,7 +7074,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
           }
         }
 
-        // iCube: dead CR-flag elimination (MAIN_CIR_DEAD_FLAG_ELIM). The generic Interpret and the
+        // Iridia: dead CR-flag elimination (MAIN_CIR_DEAD_FLAG_ELIM). The generic Interpret and the
         // specialized dispatch both decide "set CR0/CR1" by reading inst.Rc at RUNTIME (the specialized
         // switch calls the SAME opcode-keyed Interpreter::name handler the generic path would), so clearing
         // the Rc bit in the LOCAL operand instruction word makes BOTH skip the dead CR with the identical
@@ -6949,7 +7095,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
         const auto func = Interpreter::GetInterpreterOp(op.inst);
         const InterpretOperands operands = {interpreter, func, js.compilerPC, elim_inst};
         bool emitted = false;
-        // iCube: direct-pointer load/store (MAIN_CIR_PIC_LOADSTORE). Emitted FIRST and supersedes the
+        // Iridia: direct-pointer load/store (MAIN_CIR_PIC_LOADSTORE). Emitted FIRST and supersedes the
         // specialized path for the ops it covers. The handler is picked here, per opcode/form, so the
         // record is a plain InterpretOperands. Reaching this branch already implies !jo.memcheck (the
         // exception-path branch above diverts every FL_LOADSTORE op otherwise: MMU-mode titles and
@@ -6970,7 +7116,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
             }
           }
         }
-        // iCube: dead CR-flag elimination VALIDATE harness (MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE). When BOTH
+        // Iridia: dead CR-flag elimination VALIDATE harness (MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE). When BOTH
         // the elim flag and its validate flag are on, every eliminated op is emitted as a
         // InterpretDeadFlagValidate callback that double-runs (reference Rc-set inst vs the eliminated
         // Rc-cleared inst, the latter committed last = shipping behavior) and asserts every LIVE (non-
@@ -6992,7 +7138,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
                 vop);
           emitted = true;
         }
-        // iCube: dead-FPRF elimination (MAIN_CIR_DEAD_FPRF_ELIM). For an arithmetic FP/PS op whose FPRF is
+        // Iridia: dead-FPRF elimination (MAIN_CIR_DEAD_FPRF_ELIM). For an arithmetic FP/PS op whose FPRF is
         // proven dead (FPRFElimApplies), emit InterpretFPRFElim — identical to the generic Interpret but
         // the handler runs inside the dead-FPRF hint window so UpdateFPRF*'s classify is skipped. `operands`
         // already carries elim_inst (with the Rc bit cleared if dead-CR elim also applied), so the two
@@ -7024,7 +7170,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
           }
           emitted = true;
         }
-        // iCube: route whitelisted hot ops to the specialized dispatch. We emit ONE of two marker
+        // Iridia: route whitelisted hot ops to the specialized dispatch. We emit ONE of two marker
         // callbacks (write_pc false/true) plus a SpecializedInterpretOperands payload that carries the
         // InterpretOperands prefix verbatim and the compact op-id ExecuteOneBlock jump-tables on.
         // write_pc == op.canEndBlock, matching the generic Interpret selection. Cold/non-whitelisted
@@ -7068,9 +7214,9 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
         }
         if (!emitted)
         {
-          // iCube 2026-09-17: bcx (primary opcode 16) terminals take the inline conditional-branch
+          // Iridia 2026-09-17: bcx (primary opcode 16) terminals take the inline conditional-branch
           // handler unless debugging is on (branch watch needs the generic Interpreter::bcx).
-          // iCube: bc / bclr that test exactly one thing (a CR bit, or the CTR) and do not link get
+          // Iridia: bc / bclr that test exactly one thing (a CR bit, or the CTR) and do not link get
           // the specialized branch. Mid-block (long blocks) it also does ContinueIfNpc's job, so no
           // such record follows; an idle-loop branch always leaves the block and takes the plain form.
           const bool is_bc = op.inst.OPCD == 16;
@@ -7168,7 +7314,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
         }
       }
 
-      // iCube: long blocks. Decide what follows a mid-block terminal:
+      // Iridia: long blocks. Decide what follows a mid-block terminal:
       //  - idle-loop branches always leave (as in the JITs), so they keep the plain exit below and
       //    whatever the analyzer appended after them is never reached;
       //  - a branch that always goes on (followed b/bl, always-taken bc, tw/twi, whose trap already
@@ -7200,12 +7346,12 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
       }
       if (op.canEndBlock)
       {
-        // iCube: pass the STATIC branch target for linking. Exclude idle-loop terminals: their
+        // Iridia: pass the STATIC branch target for linking. Exclude idle-loop terminals: their
         // preceding CheckIdle/FastForwardCtrIdle forces downcount<=0 via CoreTiming::Idle(), so a
         // link would bail anyway — keep them on the plain EndBlock path for clarity. Non-static
         // terminals carry branchTo==UINT32_MAX and so are not linkable inside WriteEndBlock.
         const bool idle_terminal = op.branchIsIdleLoop || op.branchIsCtrIdleLoop;
-        // iCube: blr/bctr (bclr/bcctr: primary 19, sub 16/528) never touch MSR, so their computed
+        // Iridia: blr/bctr (bclr/bcctr: primary 19, sub 16/528) never touch MSR, so their computed
         // successor may be followed through the dynamic inline cache. sc/rfi/mtmsr/isync and broken
         // blocks stay on the plain EndBlock path.
         const bool dyn_terminal = !idle_terminal && op.inst.OPCD == 19 &&
@@ -7214,7 +7360,7 @@ bool CachedInterpreter::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
         // mid-block bc, which is only reached when the branch was taken.
         const bool always_taken =
             op.inst.OPCD == 18 || (op.inst.OPCD == 16 && mid_block_terminal && !idle_terminal);
-        // iCube: tag the terminal kind for the dyn-link miss census. The cache is MONOMORPHIC (one
+        // Iridia: tag the terminal kind for the dyn-link miss census. The cache is MONOMORPHIC (one
         // last-successor slot per exit), so which terminal misses tells you which fix applies: a
         // `blr` that misses on pc is a multi-caller return (wants a return-address stack), a `bctr`
         // that misses on pc is polymorphic indirect dispatch (wants an N-way cache), and a miss on
@@ -7315,7 +7461,7 @@ void CachedInterpreter::LogGeneratedCode() const
   DEBUG_LOG_FMT(DYNA_REC, "{}", std::move(stream).str());
 }
 
-// iCube: gather-pipe store self-test. See the contract on CIRSelfTest::RunGatherPipeSelfTest in the
+// Iridia: gather-pipe store self-test. See the contract on CIRSelfTest::RunGatherPipeSelfTest in the
 // header. The point of the exercise is that the SHIPPING kernel (CI_GatherPipeCopyBytes — the one
 // ExecuteFusedGpCopy calls) is what runs here, against an independent literal transcription of
 // GPFifoManager::FastWrite8 + CheckGatherPipe + UpdateGatherPipe, so the test cannot pass by

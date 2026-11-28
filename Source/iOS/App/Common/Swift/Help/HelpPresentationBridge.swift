@@ -7,8 +7,8 @@ import PVHelp
 
 /// Presents an in-app wiki page over whatever is currently on screen, for callers that can't
 /// easily host a SwiftUI `NavigationStack` themselves — in particular Objective-C++ alert code
-/// (`MsgAlertManager.mm`). Exposed to Objective-C via the generated `iCube-Swift.h` header
-/// (see the `#import "iCube-Swift.h"` pattern already used by `EmulationCoordinator.mm` /
+/// (`MsgAlertManager.mm`). Exposed to Objective-C via the generated `Iridia-Swift.h` header
+/// (see the `#import "Iridia-Swift.h"` pattern already used by `EmulationCoordinator.mm` /
 /// `DolphinCoreService.mm` / `DOLConfigBridge.mm`).
 ///
 /// Unlike opening the page in Safari, this works on tvOS (no browser) and offline (the page

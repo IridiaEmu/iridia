@@ -1,5 +1,5 @@
 import httpx, pytest, respx
-from icube_debug.device import Device, DeviceError
+from iridia_debug.device import Device, DeviceError
 
 BASE = "http://127.0.0.1:8723"
 

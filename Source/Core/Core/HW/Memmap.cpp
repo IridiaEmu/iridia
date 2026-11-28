@@ -153,7 +153,7 @@ void MemoryManager::Init()
   }
   m_physical_page_mappings.fill(nullptr);
 
-  // iCube: create the views, then PROVE they are distinct. Some iOS kernels (A12 iPad mini 5,
+  // Iridia: create the views, then PROVE they are distinct. Some iOS kernels (A12 iPad mini 5,
   // iPadOS 26) return views of the shared entry that alias each other at non-zero offsets, so the
   // MEM2 view was really MEM1 and a game's clear of its MEM2 arena wiped its own code. Probing the
   // entry beforehand was not enough (the probe passed while the real views still aliased), so the
@@ -247,7 +247,7 @@ bool MemoryManager::IsAddressInFastmemArea(const u8* address) const
   return address >= m_fastmem_arena && address < m_fastmem_arena + m_fastmem_arena_size;
 }
 
-// iCube: true when a marker written through one active region's view is visible through another.
+// Iridia: true when a marker written through one active region's view is visible through another.
 bool MemoryManager::PhysicalViewsAlias()
 {
   std::vector<PhysicalMemoryRegion*> active;

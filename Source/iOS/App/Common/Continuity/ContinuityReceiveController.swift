@@ -40,8 +40,8 @@ final class ContinuityReceiveController: ObservableObject {
     init(
         identity: ContinuityPeerIdentity,
         transport: any ContinuityTransport = URLSessionContinuityTransport(),
-        fileProvider: any ContinuityFileProviding = ICubeContinuityFileProvider(currentGameFilePath: { nil }),
-        library: any LibraryQuerying = ICubeLibraryQuery()
+        fileProvider: any ContinuityFileProviding = IridiaContinuityFileProvider(currentGameFilePath: { nil }),
+        library: any LibraryQuerying = IridiaLibraryQuery()
     ) {
         self.identity = identity
         self.transport = transport

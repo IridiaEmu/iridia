@@ -45,7 +45,7 @@ be booted without it via `devicectl ... --payload-url 'dolphinios://play?id=<Gam
 8. **Motion Debug** — live values, no second shake source.
 9. **Per-game profiles** (`2691df551c`) — a game with a profile applies it only for that run.
 10. **Extensions / ecosystem** — Top Shelf, Quick Look, App Intents, Send to Provenance
-    (device gates owed from the other sessions; see icube-extensions-next-steps memory).
+    (device gates owed from the other sessions; see iridia-extensions-next-steps memory).
 
 ## A2. Controls batch landed 2026-09-25 (subagents, NOT yet gated or device-tested)
 

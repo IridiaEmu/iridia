@@ -3,7 +3,7 @@
 
 #pragma once
 
-// iCube: runtime-dispatched ARMv8.1 LSE atomics for hot cross-thread counters.
+// Iridia: runtime-dispatched ARMv8.1 LSE atomics for hot cross-thread counters.
 //
 // The iOS/tvOS core is built for apple-a10, which predates LSE, so every std::atomic
 // read-modify-write compiles to a load-exclusive/store-exclusive retry loop. Under contention

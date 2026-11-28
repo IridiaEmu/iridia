@@ -204,10 +204,10 @@ enum ControllerHubModelBuilder {
         id: "rumble-test", title: L("Test Rumble"), icon: "waveform.path", role: .action(actions.testRumble),
         description: L("A short pulse on the chosen output.")))
     }
-    items.append(MenuItem(
+    if IridiaFeatures.networkSharing { items.append(MenuItem(
       id: "dsu", title: L("Motion Source (DSU)"), subtitle: dsuSummary(state), icon: "dot.radiowaves.left.and.right",
       role: .destination(actions.dsuDestination()),
-      description: L("Use a phone or a DSU server as a motion controller.")))
+      description: L("Use a phone or a DSU server as a motion controller."))) }
     return MenuSection(id: "setup", header: L("Setup"), items: items)
   }
 
@@ -239,8 +239,7 @@ enum ControllerHubModelBuilder {
 
   private static func dsuSummary(_ state: ControllerHubState) -> String {
     guard state.dsuClientEnabled else { return L("Off") }
-    if state.dsuServerCount == 1 { return L("On · 1 server") }
-    return String(format: L("On · %d servers"), state.dsuServerCount)
+    return String.localizedStringWithFormat(L("On · %d servers"), state.dsuServerCount)
   }
 
   // MARK: Help

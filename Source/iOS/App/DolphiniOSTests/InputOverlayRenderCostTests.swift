@@ -6,7 +6,7 @@ import SwiftUI
 import UIKit
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Touching the on-screen controls must not re-render them per touch sample: a finger sliding inside
 /// one button, or a stick moving, used to re-run the whole cluster's body (and every button's art) at

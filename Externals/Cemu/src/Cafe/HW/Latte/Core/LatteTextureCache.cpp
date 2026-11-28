@@ -3,12 +3,109 @@
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Common/cpu_features.h"
+#include "Common/IridiaEnv.h"
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#include <dispatch/dispatch.h>
+#include <mach/mach.h>
+#if TARGET_OS_IPHONE
+#include <os/proc.h>
+#endif
+#endif
 
 std::unordered_set<LatteTexture*> g_allTextures;
+
+namespace MemoryPressure
+{
+	// How much more memory the system lets the app use decides how long unused textures are kept:
+	// Normal keeps them for minutes (cheap to keep, costly to rebuild); Low drops a few each frame that sat unused
+	// for 30 frames; Critical, or a system memory warning, drops those unused for 2 seconds, a few per frame and oldest
+	// first (at BotW's frame rate, 3 frames is well under a second and the same textures get rebuilt over and over).
+	// Below 256 MB it drops anything unused for 3 frames.
+	enum Tier : int { Normal = 0, Low = 1, Critical = 2 };
+	constexpr uint64 LOW_BELOW = 1024ull << 20;
+	constexpr uint64 CRITICAL_BELOW = 512ull << 20;
+	constexpr uint32 POLL_MS = 100;
+	constexpr sint32 LOW_EVICT_PER_FRAME = 16;
+	constexpr uint32 LOW_MIN_UNUSED_FRAMES = 30;
+	constexpr sint32 SWEEP_PER_FRAME = 8;
+	constexpr uint32 SWEEP_MIN_UNUSED_MS = 2000;
+	constexpr uint64 SWEEP_KEEP_RECENT_ABOVE = 256ull << 20;
+
+	std::atomic<bool> s_warning{false};
+	std::atomic<uint64> s_available{0};
+	std::atomic<int> s_tier{Normal};
+	std::atomic<uint64> s_evicted{0};
+	std::atomic<uint64> s_sweeps{0};
+
+	uint64 PhysFootprint()
+	{
+#if defined(__APPLE__)
+		task_vm_info_data_t info{};
+		mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+		if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) == KERN_SUCCESS)
+			return info.phys_footprint;
+#endif
+		return 0;
+	}
+
+	// 0 when the system gives no figure (Mac, Simulator)
+	uint64 Available()
+	{
+		// IRIDIA_MEMLIMIT_MB stands in for a device's limit on the Mac
+		static const uint64 testLimit = iridia_getenv("IRIDIA_MEMLIMIT_MB") ? strtoull(iridia_getenv("IRIDIA_MEMLIMIT_MB"), nullptr, 10) << 20 : 0;
+		if (testLimit)
+		{
+			const uint64 used = PhysFootprint();
+			return used < testLimit ? testLimit - used : 1;
+		}
+#if defined(__APPLE__) && TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
+		return os_proc_available_memory();
+#else
+		return 0;
+#endif
+	}
+
+	void Init()
+	{
+#if defined(__APPLE__)
+		static dispatch_source_t source = nullptr;
+		if (source)
+			return;
+		source = dispatch_source_create(DISPATCH_SOURCE_TYPE_MEMORYPRESSURE, 0,
+			DISPATCH_MEMORYPRESSURE_WARN | DISPATCH_MEMORYPRESSURE_CRITICAL, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+		dispatch_source_set_event_handler(source, ^{ s_warning.store(true, std::memory_order_relaxed); });
+		dispatch_resume(source);
+#endif
+	}
+
+	Tier Poll()
+	{
+		static uint32 lastPoll = 0;
+		const uint32 now = GetTickCount();
+		if (now - lastPoll >= POLL_MS || lastPoll == 0)
+		{
+			lastPoll = now;
+			const uint64 avail = Available();
+			s_available.store(avail, std::memory_order_relaxed);
+			s_tier.store(avail == 0 ? Normal : avail < CRITICAL_BELOW ? Critical : avail < LOW_BELOW ? Low : Normal, std::memory_order_relaxed);
+		}
+		return (Tier)s_tier.load(std::memory_order_relaxed);
+	}
+}
+
+void LatteTC_GetMemoryPressure(uint64& available, int& tier, uint64& evicted, uint64& sweeps)
+{
+	available = MemoryPressure::s_available.load(std::memory_order_relaxed);
+	tier = MemoryPressure::s_tier.load(std::memory_order_relaxed);
+	evicted = MemoryPressure::s_evicted.load(std::memory_order_relaxed);
+	sweeps = MemoryPressure::s_sweeps.load(std::memory_order_relaxed);
+}
 
 void LatteTC_Init()
 {
 	cemu_assert_debug(g_allTextures.empty());
+	MemoryPressure::Init();
 }
 
 void LatteTC_RegisterTexture(LatteTexture* tex)
@@ -421,6 +518,47 @@ void LatteTC_CleanupUnusedTextures()
 		}
 	}
 	LatteTexture_RefreshInfoCache(); // find a better place to call this from?
+
+	const MemoryPressure::Tier tier = MemoryPressure::Poll();
+	static bool s_sweepOpen = false;
+	const bool sweep = MemoryPressure::s_warning.exchange(false, std::memory_order_relaxed) || tier == MemoryPressure::Critical || s_sweepOpen;
+	if (sweep || tier == MemoryPressure::Low)
+	{
+		// only textures unused for 3+ frames that can be rebuilt from guest memory (see LatteTC_GetDeleteableTextures)
+		std::vector<LatteTexture*> unused = LatteTC_GetDeleteableTextures();
+		if (sweep && MemoryPressure::s_available.load(std::memory_order_relaxed) >= MemoryPressure::SWEEP_KEEP_RECENT_ABOVE)
+		{
+			const uint32 now = GetTickCount();
+			std::erase_if(unused, [now](LatteTexture* t) { return now - t->lastAccessTick < MemoryPressure::SWEEP_MIN_UNUSED_MS; });
+		}
+		if (!sweep)
+		{
+			// keep the ones used in the last half second or so
+			const uint32 frame = LatteGPUState.frameCounter;
+			std::erase_if(unused, [frame](LatteTexture* t) { return frame - t->lastAccessFrameCount < MemoryPressure::LOW_MIN_UNUSED_FRAMES; });
+		}
+		if (!sweep && unused.size() > (size_t)MemoryPressure::LOW_EVICT_PER_FRAME)
+		{
+			std::partial_sort(unused.begin(), unused.begin() + MemoryPressure::LOW_EVICT_PER_FRAME, unused.end(),
+				[](LatteTexture* a, LatteTexture* b) { return a->lastAccessFrameCount < b->lastAccessFrameCount; });
+			unused.resize(MemoryPressure::LOW_EVICT_PER_FRAME);
+		}
+		if (sweep)
+		{
+			s_sweepOpen = unused.size() > (size_t)MemoryPressure::SWEEP_PER_FRAME;
+			if (s_sweepOpen)
+			{
+				std::partial_sort(unused.begin(), unused.begin() + MemoryPressure::SWEEP_PER_FRAME, unused.end(),
+					[](LatteTexture* a, LatteTexture* b) { return a->lastAccessFrameCount < b->lastAccessFrameCount; });
+				unused.resize(MemoryPressure::SWEEP_PER_FRAME);
+			}
+		}
+		for (LatteTexture* tex : unused)
+			LatteTexture_Delete(tex);
+		MemoryPressure::s_evicted.fetch_add(unused.size(), std::memory_order_relaxed);
+		if (sweep)
+			MemoryPressure::s_sweeps.fetch_add(1, std::memory_order_relaxed);
+	}
 }
 
 std::vector<LatteTexture*> LatteTC_GetDeleteableTextures()

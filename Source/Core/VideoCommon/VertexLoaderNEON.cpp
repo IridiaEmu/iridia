@@ -359,6 +359,173 @@ void Color_ReadIndex_Local_32b_8888(VertexLoader* loader)
   g_vertex_manager_write_ptr = dst;
 }
 
+template <typename T>
+DOLPHIN_FORCE_INLINE float NormalFrac(T val)
+{
+  if constexpr (std::is_same_v<T, float>)
+    return val;
+  else
+    return val / float(1u << (sizeof(T) * 8 - std::is_signed_v<T> - 1));
+}
+
+// Same as VertexLoader_Normal.cpp Normal_ReadIndex<I, T, N> with the stream pointers in locals.
+template <typename I, typename T, int N>
+void Normal_ReadIndex_Local(VertexLoader* loader)
+{
+  const u8* src = g_video_buffer_read_ptr;
+  u8* dst = g_vertex_manager_write_ptr;
+  const u32 index = ReadIndexLocal<I>(src);
+  const u8* data = VertexLoaderManager::cached_arraybases[CPArray::Normal] +
+                   (index * g_main_cp_state.array_strides[CPArray::Normal]);
+  const bool cache = loader->m_remaining == 0;
+  for (int i = 0; i < N * 3; ++i)
+  {
+    const float value = NormalFrac(ReadArrayElement<T>(data, i));
+    if (cache)
+    {
+      if (i < 3)
+        VertexLoaderManager::normal_cache[i] = value;
+      else if (i < 6)
+        VertexLoaderManager::tangent_cache[i - 3] = value;
+      else
+        VertexLoaderManager::binormal_cache[i - 6] = value;
+    }
+    WriteLocal(dst, value);
+  }
+  g_video_buffer_read_ptr = src;
+  g_vertex_manager_write_ptr = dst;
+}
+
+template <typename I, int N>
+TPipelineFunction NormalIndexedFunction(ComponentFormat format)
+{
+  switch (format)
+  {
+  case ComponentFormat::UByte:
+    return Normal_ReadIndex_Local<I, u8, N>;
+  case ComponentFormat::Byte:
+    return Normal_ReadIndex_Local<I, s8, N>;
+  case ComponentFormat::UShort:
+    return Normal_ReadIndex_Local<I, u16, N>;
+  case ComponentFormat::Short:
+    return Normal_ReadIndex_Local<I, s16, N>;
+  default:
+    return Normal_ReadIndex_Local<I, float, N>;
+  }
+}
+
+TPipelineFunction NormalIndexed(VertexComponentFormat type, ComponentFormat format,
+                                NormalComponentCount elements)
+{
+  const bool ntb = elements == NormalComponentCount::NTB;
+  if (type == VertexComponentFormat::Index8)
+    return ntb ? NormalIndexedFunction<u8, 3>(format) : NormalIndexedFunction<u8, 1>(format);
+  return ntb ? NormalIndexedFunction<u16, 3>(format) : NormalIndexedFunction<u16, 1>(format);
+}
+
+// The commonest layouts in Wii and GameCube games: an optional position matrix index, then position,
+// normal, color 0 and texcoord 0 all 16-bit indexed (short or float position, short normal and
+// texcoord, RGBA8888 color), nothing else. One loop over the vertices with the stream pointers and
+// array bases in registers; same expressions and write order as the per-attribute readers above.
+template <bool HasPosMtx, typename PosT, bool HasColor, bool HasTexCoord, bool HasTexMtx1 = false>
+int RunIndexed16(VertexLoader& ctx, const u8* src, u8* dst, int count)
+{
+  const u8* const pos_base = VertexLoaderManager::cached_arraybases[CPArray::Position];
+  const u32 pos_stride = g_main_cp_state.array_strides[CPArray::Position];
+  const u8* const nrm_base = VertexLoaderManager::cached_arraybases[CPArray::Normal];
+  const u32 nrm_stride = g_main_cp_state.array_strides[CPArray::Normal];
+  const u8* const col_base = VertexLoaderManager::cached_arraybases[CPArray::Color0];
+  const u32 col_stride = g_main_cp_state.array_strides[CPArray::Color0];
+  const u8* const tc_base = VertexLoaderManager::cached_arraybases[CPArray::TexCoord0];
+  const u32 tc_stride = g_main_cp_state.array_strides[CPArray::TexCoord0];
+  const float pos_scale = ctx.m_posScale;
+  const float tc_scale = ctx.m_tcScale[0];
+  const u32 stride = ctx.m_native_vtx_decl.stride;
+  int skipped = 0;
+  bool skip = false;
+
+  for (int remaining = count - 1; remaining >= 0; remaining--)
+  {
+    if constexpr (HasPosMtx)
+    {
+      const u32 posmtx = *src++ & 0x3f;
+      if (remaining < 3)
+        VertexLoaderManager::position_matrix_index_cache[remaining] = posmtx;
+      WriteLocal<u32>(dst, posmtx);
+    }
+
+    u32 texmtx1 = 0;
+    if constexpr (HasTexMtx1)
+    {
+      texmtx1 = *src++ & 0x3f;
+      ctx.m_curtexmtx[0] = texmtx1;
+    }
+
+    const u32 pos_index = ReadIndexLocal<u16>(src);
+    skip = pos_index == std::numeric_limits<u16>::max();
+    const u8* pos = pos_base + pos_index * pos_stride;
+    const bool cache_pos = remaining < 3 && !skip;
+    for (int i = 0; i < 3; ++i)
+    {
+      float value;
+      if constexpr (std::is_same_v<PosT, float>)
+        value = ReadArrayElement<float>(pos, i);
+      else
+        value = ReadArrayElement<PosT>(pos, i) * pos_scale;
+      if (cache_pos)
+        VertexLoaderManager::position_cache[remaining][i] = value;
+      WriteLocal(dst, value);
+    }
+
+    const u8* nrm = nrm_base + ReadIndexLocal<u16>(src) * nrm_stride;
+    for (int i = 0; i < 3; ++i)
+    {
+      const float value = NormalFrac(ReadArrayElement<s16>(nrm, i));
+      if (remaining == 0)
+        VertexLoaderManager::normal_cache[i] = value;
+      WriteLocal(dst, value);
+    }
+
+    if constexpr (HasColor)
+    {
+      const u8* col = col_base + ReadIndexLocal<u16>(src) * col_stride;
+      u32 value;
+      std::memcpy(&value, col, sizeof(u32));
+      WriteLocal(dst, value);
+    }
+
+    if constexpr (HasTexCoord)
+    {
+      const u8* tc = tc_base + ReadIndexLocal<u16>(src) * tc_stride;
+      for (int i = 0; i < 2; ++i)
+        WriteLocal(dst, static_cast<float>(ReadArrayElement<s16>(tc, i) * tc_scale));
+    }
+
+    if constexpr (HasTexMtx1)
+    {
+      WriteLocal(dst, 0.f);
+      WriteLocal(dst, 0.f);
+      WriteLocal(dst, static_cast<float>(texmtx1));
+    }
+
+    if (skip)
+    {
+      dst -= stride;
+      skipped++;
+    }
+  }
+
+  g_video_buffer_read_ptr = src;
+  g_vertex_manager_write_ptr = dst;
+  ctx.m_remaining = -1;
+  ctx.m_vertexSkip = skip;
+  ctx.m_skippedVertices = skipped;
+  ctx.m_tcIndex = HasTexCoord ? 1 : 0;
+  ctx.m_colIndex = HasColor ? 1 : 0;
+  ctx.m_texmtxwrite = ctx.m_texmtxread = 0;
+  return count - skipped;
+}
+
 template <typename I, int N>
 TPipelineFunction PosIndexedFunction(ComponentFormat format)
 {
@@ -427,6 +594,57 @@ VertexLoaderNEON::VertexLoaderNEON(const TVtxDesc& vtx_desc, const VAT& vtx_attr
   std::memcpy(&m_native_vtx_decl, &m_ctx.m_native_vtx_decl, sizeof(PortableVertexDeclaration));
 
   BuildPipeline();
+
+#if defined(_M_ARM_64)
+  const TVtxDesc& d = m_VtxDesc;
+  const VAT& a = m_VtxAttr;
+  using VCF = VertexComponentFormat;
+  const bool float_pos = a.g0.PosFormat == ComponentFormat::Float;
+  bool ok = d.low.Position == VCF::Index16 &&
+            (a.g0.PosFormat == ComponentFormat::Short || float_pos) &&
+            a.g0.PosElements == CoordComponentCount::XYZ && d.low.Normal == VCF::Index16 &&
+            a.g0.NormalFormat == ComponentFormat::Short &&
+            a.g0.NormalElements == NormalComponentCount::N &&
+            d.low.Color[1] == VCF::NotPresent &&
+            (d.low.Color[0] == VCF::NotPresent ||
+             (d.low.Color[0] == VCF::Index16 && a.GetColorFormat(0) == ColorFormat::RGBA8888)) &&
+            (d.high.TexCoord[0] == VCF::NotPresent ||
+             (d.high.TexCoord[0] == VCF::Index16 && a.GetTexFormat(0) == ComponentFormat::Short &&
+              a.GetTexElements(0) == TexComponentCount::ST));
+  const bool texmtx1 = d.low.TexMatIdx[1] && d.high.TexCoord[0] == VCF::Index16 && d.low.PosMatIdx;
+  for (size_t i = 0; ok && i < d.low.TexMatIdx.Size(); i++)
+    ok = !d.low.TexMatIdx[i] || (i == 1 && texmtx1);
+  for (size_t i = 1; ok && i < d.high.TexCoord.Size(); i++)
+    ok = d.high.TexCoord[i] == VCF::NotPresent;
+  if (ok)
+  {
+    static constexpr FusedFunction table[16] = {
+        RunIndexed16<false, s16, false, false>, RunIndexed16<false, s16, false, true>,
+        RunIndexed16<false, s16, true, false>,  RunIndexed16<false, s16, true, true>,
+        RunIndexed16<false, float, false, false>, RunIndexed16<false, float, false, true>,
+        RunIndexed16<false, float, true, false>,  RunIndexed16<false, float, true, true>,
+        RunIndexed16<true, s16, false, false>,  RunIndexed16<true, s16, false, true>,
+        RunIndexed16<true, s16, true, false>,   RunIndexed16<true, s16, true, true>,
+        RunIndexed16<true, float, false, false>, RunIndexed16<true, float, false, true>,
+        RunIndexed16<true, float, true, false>,  RunIndexed16<true, float, true, true>,
+    };
+    static constexpr FusedFunction texmtx1_table[4] = {
+        RunIndexed16<true, s16, false, true, true>, RunIndexed16<true, s16, true, true, true>,
+        RunIndexed16<true, float, false, true, true>, RunIndexed16<true, float, true, true, true>,
+    };
+    if (d.low.TexMatIdx[1])
+    {
+      m_fused = texmtx1_table[(float_pos ? 2 : 0) | (d.low.Color[0] != VCF::NotPresent ? 1 : 0)];
+    }
+    else
+    {
+      const int i = (d.low.PosMatIdx ? 8 : 0) | (float_pos ? 4 : 0) |
+                    (d.low.Color[0] != VCF::NotPresent ? 2 : 0) |
+                    (d.high.TexCoord[0] != VCF::NotPresent ? 1 : 0);
+      m_fused = table[i];
+    }
+  }
+#endif
 }
 
 // ===========================================================================
@@ -493,12 +711,18 @@ void VertexLoaderNEON::BuildPipeline()
   }
 
   // -- Normals (VertexLoader.cpp:113-137) ------------------------------------
-  // Always scalar fallback: normals are frequently indexed (NormalIndex3) and
-  // populate normal/tangent/binormal caches via a single canonical path.
+  // NormalIndex3 with NTB keeps the scalar path (three separate indices).
   if (desc.low.Normal != VertexComponentFormat::NotPresent)
   {
-    TPipelineFunction pFunc = VertexLoader_Normal::GetFunction(
-        desc.low.Normal, attr.g0.NormalFormat, attr.g0.NormalElements, attr.g0.NormalIndex3);
+    TPipelineFunction pFunc = nullptr;
+#if defined(_M_ARM_64)
+    if (IsIndexed(desc.low.Normal) &&
+        !(attr.g0.NormalIndex3 && attr.g0.NormalElements == NormalComponentCount::NTB))
+      pFunc = NormalIndexed(desc.low.Normal, attr.g0.NormalFormat, attr.g0.NormalElements);
+#endif
+    if (!pFunc)
+      pFunc = VertexLoader_Normal::GetFunction(desc.low.Normal, attr.g0.NormalFormat,
+                                               attr.g0.NormalElements, attr.g0.NormalIndex3);
     WriteCall(pFunc);
   }
 
@@ -602,6 +826,8 @@ int VertexLoaderNEON::RunVertices(const u8* src, u8* dst, int count)
   g_video_buffer_read_ptr = src;
 
   m_numLoadedVertices += count;
+  if (m_fused)
+    return m_fused(m_ctx, src, dst, count);
   m_ctx.m_skippedVertices = 0;
 
   for (m_ctx.m_remaining = count - 1; m_ctx.m_remaining >= 0; m_ctx.m_remaining--)

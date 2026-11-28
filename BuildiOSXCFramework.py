@@ -301,14 +301,14 @@ class DolphinBuilder:
         """(mode, profile_path). Idiot-proof by default:
 
         DOL_PGO=generate         instrumented core (Tools/pgo/pgo.sh record sets this)
-        DOL_PGO=use              optimize with DOL_PGO_PROFILE, or pgo/icube.profdata when unset
+        DOL_PGO=use              optimize with DOL_PGO_PROFILE, or pgo/iridia.profdata when unset
         DOL_PGO=off              never use a profile
-        DOL_PGO unset            use pgo/icube.profdata when it exists, otherwise a normal build
+        DOL_PGO unset            use pgo/iridia.profdata when it exists, otherwise a normal build
 
         The profile is recorded and merged by Tools/pgo/pgo.sh; a stale one is harmless (clang
         ignores functions whose hash no longer matches), just less effective: see `pgo.sh status`.
         """
-        default_profile = self.repo_root_dir / "pgo" / "icube.profdata"
+        default_profile = self.repo_root_dir / "pgo" / "iridia.profdata"
         mode = os.environ.get("DOL_PGO", "").strip().lower()
         profile = os.environ.get("DOL_PGO_PROFILE", "").strip()
         if mode in ("", "auto"):
@@ -399,7 +399,7 @@ class DolphinBuilder:
 
         # --- Profile-Guided Optimization (env-driven; OFF by default -> normal builds unchanged) ---
         # DOL_PGO=generate -> instrumented core (writes .profraw on device via the PGOFlush shim).
-        # DOL_PGO=use + DOL_PGO_PROFILE=<abs path to icube.profdata> -> profile-optimized core.
+        # DOL_PGO=use + DOL_PGO_PROFILE=<abs path to iridia.profdata> -> profile-optimized core.
         # IR-based PGO (-fprofile-generate/-use) places counters AFTER inlining, which is what the
         # interpreter dispatch loop wants (block layout / branch ordering on the real hot path).
         # The profile runtime must ALSO be on the link line — it goes into linker_flags below, which
@@ -443,7 +443,7 @@ class DolphinBuilder:
 
         # Combine flags with ARM64-only enforcement
         arm64_defines = "-D_M_ARM_64 -U_M_X86_64 -U_M_IX86"  # ARM64 only, explicitly undefine x86 macros
-        # iCube: DOL_FULL_LTO=1 restores the pre-2603 FULL (monolithic) LTO. CMake IPO on Clang is
+        # Iridia: DOL_FULL_LTO=1 restores the pre-2603 FULL (monolithic) LTO. CMake IPO on Clang is
         # ThinLTO (-flto=thin); the old fork build used check_and_add_flag(LTO -flto). Full LTO gives
         # the whole-program view the jitless interpreter benefits from, at a much longer link. A/B knob
         # for the post-merge perf work; ENABLE_LTO is turned OFF so the two do not stack.
@@ -500,7 +500,7 @@ class DolphinBuilder:
             self.cmake_path, str(self.repo_root_dir),
         ]
 
-        # iCube: silence CMake 4.x deprecation-warning spam from vendored externals that still declare
+        # Iridia: silence CMake 4.x deprecation-warning spam from vendored externals that still declare
         # pre-3.10 cmake_minimum_required values. Suppresses noise only — changes no policy/behavior.
         cmake_cmd.append("-Wno-deprecated")
 
@@ -544,7 +544,7 @@ class DolphinBuilder:
             "-DARCHS=arm64",  # Force ARM64 architecture for all builds
             f"-DCMAKE_BUILD_TYPE={CONFIG['build_target']}",
             "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",  # Fix pugixml compatibility
-            # iCube: LTO — cross-TU inlining of the jitless interpreter dispatch + op handlers.
+            # Iridia: LTO — cross-TU inlining of the jitless interpreter dispatch + op handlers.
             # Worth ~15% on the interpreter hot path; kept ON. (Was briefly OFF as a
             # geometry-corruption A/B in 16d5cc8fdd; that bug is upstream-drift/source, not an
             # LTO miscompile, so LTO-off bought nothing and cost perf. Geometry bug tracked via
@@ -559,7 +559,7 @@ class DolphinBuilder:
             f"-DCMAKE_CXX_COMPILER_AR={xcrun_find('ar')}",
             f"-DCMAKE_C_COMPILER_RANLIB={xcrun_find('ranlib')}",
             f"-DCMAKE_CXX_COMPILER_RANLIB={xcrun_find('ranlib')}",
-            # iCube: emit debug info so crashes inside the core can be symbolicated.
+            # Iridia: emit debug info so crashes inside the core can be symbolicated.
             #
             # CMAKE_BUILD_TYPE=Release is -O3 -DNDEBUG with NO -g, so the shipped dylib carried zero
             # DWARF sections. Every Sentry crash whose frames land in the core — ExecuteOneBlock and
@@ -706,7 +706,7 @@ class DolphinBuilder:
                 if left:
                     raise BuildError(f"{len(left)} third-party weak symbols still exported from {chosen}")
 
-            # iCube: build the .dSYM beside the dylib. dsymutil resolves the debug map left by -g
+            # Iridia: build the .dSYM beside the dylib. dsymutil resolves the debug map left by -g
             # into a standalone bundle, which is what Sentry needs; the dylib itself stays as-is.
             # Non-fatal: a missing dSYM costs symbolication, never a build.
             try:

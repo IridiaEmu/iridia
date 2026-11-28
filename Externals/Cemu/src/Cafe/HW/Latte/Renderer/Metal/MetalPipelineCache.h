@@ -1,4 +1,6 @@
 #pragma once
+#include <mutex>
+#include <vector>
 
 #include "Cafe/HW/Latte/Renderer/Metal/MetalPipelineCompiler.h"
 #include "util/helpers/ConcurrentQueue.h"
@@ -20,6 +22,10 @@ public:
 	bool UpdateLoading(uint32& pipelinesLoadedTotal, uint32& pipelinesMissingShaders);
 	void EndLoading();
 	void LoadPipelineFromCache(std::span<uint8> fileData);
+	// load the pipeline cache while the game runs (see LatteShaderCache_BackgroundStep)
+	void BackgroundBegin(uint64 cacheTitleId);
+	bool BackgroundStep(double budgetMs); // on the GPU thread, once per frame; false when done
+	static void BackgroundSetGameplay(bool gameplay);
        void Close(); // called on title exit
 
     // Debug
@@ -50,5 +56,12 @@ private:
 	bool DeserializePipeline(class MemStreamReader& memReader, struct CachedPipeline& cachedPipeline);
 
     int CompilerThread();
+	struct BackgroundJob { MetalPipelineCompiler* compiler = nullptr; PipelineObject* obj = nullptr; uint64 hash = 0; LatteContextRegister* lcr = nullptr; };
+	ConcurrentQueue<BackgroundJob> m_bgJobs;
+	std::mutex m_bgDoneMutex;
+	std::vector<BackgroundJob> m_bgDone;
+	std::atomic<uint32> m_bgInFlight{0};
+	uint32 m_bgWorkers = 0;
+	void BackgroundWorker();
 	void WorkerThread();
 };

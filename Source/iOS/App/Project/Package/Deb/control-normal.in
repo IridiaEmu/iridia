@@ -1,5 +1,5 @@
-Package: com.joemattiello.iCube
-Name: iCube
+Package: com.joemattiello.Iridia
+Name: Iridia
 Version: VERSION_NUMBER
 Architecture: iphoneos-arm
 Description: A GameCube and Wii emulator for iOS

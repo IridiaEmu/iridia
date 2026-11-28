@@ -30,7 +30,7 @@ extension ContinuityError: LocalizedError {
         case .tokenRejected:
             return "The other device rejected this session. Start the handoff again."
         case .manifestVersionUnsupported(let found):
-            return "The other device uses an unsupported transfer format (version \(found)). Update iCube on both devices."
+            return "The other device uses an unsupported transfer format (version \(found)). Update Iridia on both devices."
         case .invalidResponse(let status):
             return "The other device sent an unexpected response (HTTP \(status))."
         case .checksumMismatch(let relativePath):

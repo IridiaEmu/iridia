@@ -115,6 +115,8 @@ namespace NCrypto
 	public:
 		bool parse(const uint8* data, size_t size);
 		static bool Depersonalize(uint8* ticketData, size_t ticketSize, uint32 deviceId, const ECCPrivKey& devicePrivKey);
+		// true if key is the console's common key (players sometimes enter it instead of a disc key)
+		static bool IsCommonKey(const uint8* key);
 
 		uint64 GetTicketId() const
 		{

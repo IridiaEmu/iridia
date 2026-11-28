@@ -5,7 +5,7 @@
 import UIKit
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Invariants of the DEFAULT touch layouts on every preview device, both orientations: what the
 /// "controls in bad places, overlapping, too small" report was about.

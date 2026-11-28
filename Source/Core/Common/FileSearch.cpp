@@ -47,7 +47,7 @@ std::vector<std::string> DoFileSearch(std::span<const std::string_view> director
     });
   };
 
-  // iCube: Finder writes an AppleDouble "._<name>" sidecar next to every file it copies over
+  // Iridia: Finder writes an AppleDouble "._<name>" sidecar next to every file it copies over
   // WebDAV. It carries the same extension as the game, so it matched here and the library
   // listed (and booted) it as a second copy of the title. Never surface those.
   auto is_apple_double_sidecar = [](const fs::path& path) {

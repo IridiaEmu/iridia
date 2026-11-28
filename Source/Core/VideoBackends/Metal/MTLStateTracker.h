@@ -71,7 +71,7 @@ public:
   void EndRenderPass();
   void FlushEncoders();
   void WaitForFlushedEncoders();
-  // iCube bbox latch: copy the newest committed bbox snapshot whose cmdbuf has retired into `out`
+  // Iridia bbox latch: copy the newest committed bbox snapshot whose cmdbuf has retired into `out`
   // (NUM_BBOX_VALUES BBoxType). Returns false if no retired snapshot exists yet (cold start ->
   // caller must do a real WaitForFlushedEncoders and read the live buffer).
   bool ReadLatestBBoxSnapshot(BBoxType* out);
@@ -114,7 +114,7 @@ public:
   void DispatchComputeShader(u32 groupsize_x, u32 groupsize_y, u32 groupsize_z, u32 groups_x,
                              u32 groups_y, u32 groups_z);
 
-  // iCube (jitless) GPU-compute vertex decode. Runs a self-contained compute pass that reads raw GC
+  // Iridia (jitless) GPU-compute vertex decode. Runs a self-contained compute pass that reads raw GC
   // vertex bytes from `src`/`src_offset`, decodes them with `pipeline`, and writes the native
   // vertices into the streaming Vertex upload buffer at `out_offset`. Only valid when
   // m_manual_buffer_upload is false (iOS unified memory: the following draw reads the same buffer
@@ -211,7 +211,7 @@ private:
   u64 m_current_draw = 1;
   std::atomic<u64> m_last_finished_draw{0};
 
-  // iCube bbox latch: ring of GPU->CPU bbox snapshots, each tagged with the draw counter at blit
+  // Iridia bbox latch: ring of GPU->CPU bbox snapshots, each tagged with the draw counter at blit
   // submission. ReadLatestBBoxSnapshot serves the newest slot whose tag <= m_last_finished_draw
   // (i.e. whose cmdbuf has retired -> Shared bytes settled). Depth must exceed the worst-case
   // in-flight bbox-flush depth so heavy-bbox titles (Paper Mario, Star Fox Adventures) don't

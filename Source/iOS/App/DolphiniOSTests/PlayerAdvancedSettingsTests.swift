@@ -1,7 +1,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The stepped values a numeric setting's picker offers (a slider cannot be reached by a pad on iOS
 /// or focused on tvOS), their labels, and which groups Advanced lists.

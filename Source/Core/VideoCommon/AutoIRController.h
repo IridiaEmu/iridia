@@ -13,13 +13,13 @@
 
 namespace VideoCommon
 {
-// Auto-resolution controller v2 (iCube).
+// Auto-resolution controller v2 (Iridia).
 //
 // Redesign goals (see research/2026-06-03-jitless-miracle-synthesis.md §#1):
 //   - Target VPS (emulated v-blanks/sec) at the TITLE'S NATIVE refresh rate, not a hard-coded 60.
 //     The old controller used FPS — which counts duplicate presents — and a fixed 60 target, so a
 //     30fps-native title was ratcheted to the minimum scale even though it was running perfectly.
-//   - Act ONLY when the title is GPU-bound. iCube's whole space is CPU-bound (jitless), where the
+//   - Act ONLY when the title is GPU-bound. Iridia's whole space is CPU-bound (jitless), where the
 //     resolution lever is inert; pulling it there is the "switches res, does nothing" bug. When
 //     CPU-bound we publish that to PerformanceMetrics::SetBound() and hand off to the clock loop.
 //   - This controller OWNS the EFB-scale probe: lowering one step and watching VPS is the

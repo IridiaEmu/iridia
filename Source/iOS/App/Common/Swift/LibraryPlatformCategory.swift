@@ -213,7 +213,7 @@ func libraryPlatformFilterPill(
     .contentShape(Capsule(style: .continuous))
   }
   .buttonStyle(.plain)
-  .accessibilityLabel("\(category.displayName), \(count) \(L("games"))")
+  .accessibilityLabel("\(category.displayName), " + String.localizedStringWithFormat(L("%ld games"), count))
   .accessibilityAddTraits(isSelected ? .isSelected : [])
 }
 
@@ -508,7 +508,7 @@ struct LibrarySelectionActionBar: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        Text("\(selectedCount) \(L("selected"))")
+        Text(String.localizedStringWithFormat(L("%ld selected"), selectedCount))
           .font(.caption.weight(.semibold))
           .monospacedDigit()
         Spacer()

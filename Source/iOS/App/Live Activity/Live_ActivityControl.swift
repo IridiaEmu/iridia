@@ -7,7 +7,7 @@ import WidgetKit
 
 struct Live_ActivityControl: ControlWidget {
   // TODO: Programiatically do this @JoeMatt
-  static let kind: String = "com.joemattiello.iCube.Live Activity"
+  static let kind: String = "com.joemattiello.Iridia.Live Activity"
 
   var body: some ControlWidgetConfiguration {
     AppIntentControlConfiguration(

@@ -3,7 +3,7 @@
 
 #if os(iOS)
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class SkinModelTests: XCTestCase {
   private var fixture: URL {

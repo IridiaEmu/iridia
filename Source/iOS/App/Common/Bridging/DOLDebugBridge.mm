@@ -270,7 +270,7 @@ class RingListener : public Common::Log::LogListener {
     Common::MemArena::SetDarwinMode(mode);
     NSMutableDictionary* r = [NSMutableDictionary dictionary];
     Common::MemArena arena;
-    arena.GrabSHMSegment(total, "icube-selftest");
+    arena.GrabSHMSegment(total, "iridia-selftest");
     std::vector<u8*> views;
     bool ok = true;
     for (const Region& reg : layout) {

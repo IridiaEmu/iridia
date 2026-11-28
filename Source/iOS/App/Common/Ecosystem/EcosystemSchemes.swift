@@ -18,11 +18,11 @@ enum EcosystemSchemes {
     static let provenanceScheme = "provenance"
 
     /// Capability marker scheme. A Provenance build that understands the
-    /// `?fetch=` API registers THIS scheme in addition to `provenance://`. iCube
+    /// `?fetch=` API registers THIS scheme in addition to `provenance://`. Iridia
     /// probes the marker (not the base scheme) to tell an up-to-date Provenance
     /// from an old build that registers `provenance://` but silently ignores
     /// `?fetch=` — so the "Send to Provenance" affordance stays hidden rather
-    /// than no-opping when tapped. iCube declares this in
+    /// than no-opping when tapped. Iridia declares this in
     /// LSApplicationQueriesSchemes; Provenance declares it in its
     /// CFBundleURLTypes.
     static let provenanceEcosystemScheme = "provenance-ecosystem"

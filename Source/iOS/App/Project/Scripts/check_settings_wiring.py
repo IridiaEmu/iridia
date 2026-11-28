@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-iCube settings-wiring linter.
+Iridia settings-wiring linter.
 
 Verifies that every Dolphin Config:: setting the iOS UI can WRITE is accounted for by
 "Reset to Defaults" — either reset-covered or explicitly marked as intentionally
@@ -90,7 +90,7 @@ def main():
 
     gaps = sorted(k for k in writable if k not in covered and not preserved(k))
 
-    print("== iCube settings-wiring linter ==")
+    print("== Iridia settings-wiring linter ==")
     print(f"writable (UI can set): {len(writable)}")
     print(f"reset-covered:         {len(covered)}")
     print(f"preserved (allowlist): {len(PRESERVE_EXACT)} exact + {len(PRESERVE_PREFIX)} prefixes")

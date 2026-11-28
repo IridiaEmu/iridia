@@ -229,14 +229,14 @@ final class GitBookPreprocessorTests: XCTestCase {
     func testResolveImagePaths() {
         let input = "![Screenshot](.gitbook/assets/screenshot.png)"
         let result = GitBookPreprocessor.resolveImagePaths(input)
-        XCTAssertTrue(result.contains("https://raw.githubusercontent.com/Provenance-Emu/icube-wiki/master/.gitbook/assets/screenshot.png"))
+        XCTAssertTrue(result.contains("https://raw.githubusercontent.com/IridiaEmu/iridia-wiki/master/.gitbook/assets/screenshot.png"))
         XCTAssertFalse(result.contains("(.gitbook/"))
     }
 
     func testResolveRelativeImagePaths() {
         let input = "![Alt](../.gitbook/assets/image.jpg)"
         let result = GitBookPreprocessor.resolveImagePaths(input)
-        XCTAssertTrue(result.contains("https://raw.githubusercontent.com/Provenance-Emu/icube-wiki/master/.gitbook/assets/image.jpg"))
+        XCTAssertTrue(result.contains("https://raw.githubusercontent.com/IridiaEmu/iridia-wiki/master/.gitbook/assets/image.jpg"))
     }
 
     func testResolveMultipleImages() {

@@ -1,5 +1,5 @@
 #!/bin/bash
-# The iCube App Store / website screenshot pipeline.
+# The Iridia App Store / website screenshot pipeline.
 #
 # Boots a simulator per device class, builds and installs the DEBUG app, launches
 # it with -SCREENSHOT_MODE 1 (which swaps the library for synthetic demo titles
@@ -13,14 +13,14 @@
 #   SHOTS="library-light search" ./run.sh   # subset of the shot list
 #
 # Output: $OUT/<device>/<name>.png plus $OUT/captions.json, which is exactly the
-# contract icube-emu.github.io's scripts/import-screenshots.mjs expects:
+# contract the site repo's scripts/import-screenshots.mjs expects:
 #   node scripts/import-screenshots.mjs "$OUT"
 set -uo pipefail
 cd "$(dirname "$0")"
 
 APP_DIR="$(cd ../.. && pwd)"                 # Source/iOS/App
-WORKSPACE="$APP_DIR/iCube.xcworkspace"
-SCHEME="iCube (NJB)"
+WORKSPACE="$APP_DIR/Iridia.xcworkspace"
+SCHEME="Iridia (NJB)"
 
 # DEBUG must be defined for screenshot mode to exist at all: both the demo
 # library and TVGameItem's demo initializer are #ifdef DEBUG. "Debug
@@ -28,7 +28,7 @@ SCHEME="iCube (NJB)"
 # plain "Debug", which is not a configuration this project defines and which
 # leaves the SPM resource bundles built into the wrong products directory.
 CONFIG_IOS="Debug (Non-Jailbroken)"
-BUNDLE_ID="com.joemattiello.iCube-debug"
+BUNDLE_ID="com.joemattiello.Iridia-debug"
 
 PLATFORM=${PLATFORM:-"iphone ipad appletv"}
 OUT=${OUT:-"$PWD/captures"}
@@ -54,7 +54,7 @@ if ! pgrep -x RocketSim >/dev/null; then
   sleep 5
 fi
 xcode-select -p >/dev/null 2>&1 || die "no active Xcode" "xcode-select --switch /Applications/Xcode.app"
-[ -d "$WORKSPACE" ] || die "iCube.xcworkspace not found at $WORKSPACE" \
+[ -d "$WORKSPACE" ] || die "Iridia.xcworkspace not found at $WORKSPACE" \
     "generate it first: cd $APP_DIR && make generate"
 
 # ------------------------------------------------------------------ devices --
@@ -72,12 +72,12 @@ for runtime, devs in json.load(sys.stdin)["devices"].items():
     for d in devs:
         if not d.get("isAvailable"): continue
         n = d["name"]
-        # A device named iCube-Shots-* is one this pipeline created and owns, so
+        # A device named Iridia-Shots-* is one this pipeline created and owns, so
         # it always wins. On a machine where another session is also driving
         # simulators, sharing a device means one run launches its app over the
         # top of the other, and both sets of screenshots come out wrong.
         # (Keep apostrophes out of this block: it is single-quoted shell.)
-        dedicated = n.startswith("iCube-Shots-")
+        dedicated = n.startswith("Iridia-Shots-")
         if cls == "iphone" and fam == "iOS" and (n.startswith("iPhone") or dedicated):
             if dedicated and "iPhone" not in n: continue
             rank = 0 if "Pro Max" in n else (1 if "Plus" in n else 2)
@@ -135,8 +135,8 @@ build_install() {  # <class>
   fi
 
   local app
-  app=$(find "$DD/Build/Products/$CONFIG_IOS-$sdkdir" -maxdepth 1 -name "iCube.app" 2>/dev/null | head -1)
-  [ -n "$app" ] || die "iCube.app not found under $DD/Build/Products/$CONFIG_IOS-$sdkdir" \
+  app=$(find "$DD/Build/Products/$CONFIG_IOS-$sdkdir" -maxdepth 1 -name "Iridia.app" 2>/dev/null | head -1)
+  [ -n "$app" ] || die "Iridia.app not found under $DD/Build/Products/$CONFIG_IOS-$sdkdir" \
                       "re-run without SKIP_BUILD=1"
 
   bold "== installing on $DEVDESC"
@@ -184,4 +184,4 @@ done
 bold ""
 bold "== done"
 note "captures: $OUT"
-note "import:   node scripts/import-screenshots.mjs \"$OUT\"   (in icube-emu.github.io)"
+note "import:   node scripts/import-screenshots.mjs \"$OUT\"   (in the site repo)"

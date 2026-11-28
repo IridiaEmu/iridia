@@ -4,8 +4,6 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>$(DOL_APP_DISPLAY_NAME)</string>
-	<key>ALTDeviceID</key>
-	<string>NotSet</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -125,7 +123,7 @@
 		<string>app.iridia.continuity.play</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>iCube uses the local network to discover DSU controllers, to share your library with nearby devices, and to hand a game off to another device. Transfers between devices are not encrypted.</string>
+	<string>Iridia uses the local network to discover DSU controllers, to share your library with nearby devices, and to hand a game off to another device. Transfers between devices are not encrypted.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

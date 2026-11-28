@@ -19,7 +19,7 @@ void CachedInterpreterBlockCache::Init()
 
 void CachedInterpreterBlockCache::DestroyBlock(JitBlock& block)
 {
-  // iCube: every dynamic inline-cache entry may reference this block's tape; kill them all.
+  // Iridia: every dynamic inline-cache entry may reference this block's tape; kill them all.
   CachedInterpreter::BumpDynLinkGeneration();
   JitBaseBlockCache::DestroyBlock(block);
 
@@ -35,7 +35,7 @@ void CachedInterpreterBlockCache::ClearRangesToFree()
 void CachedInterpreterBlockCache::WriteLinkBlock(const JitBlock::LinkData& source,
                                                  const JitBlock* dest)
 {
-  // iCube: block-linking patcher. source.exitPtrs points at a LinkBlock trampoline emitted by
+  // Iridia: block-linking patcher. source.exitPtrs points at a LinkBlock trampoline emitted by
   // CachedInterpreter::WriteEndBlock (it is only ever populated for static-branch terminals; plain
   // EndBlock exits push no LinkData, so we are never called for them).
   //

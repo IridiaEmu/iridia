@@ -4,7 +4,7 @@
 #if os(iOS)
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// The overlay's button art follows the pad shown (controller hub Phase 4: the separate colour
 /// override is gone; the hub's Touch Controls "Layout" picks the pad).

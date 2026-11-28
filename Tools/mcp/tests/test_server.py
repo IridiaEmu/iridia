@@ -1,6 +1,6 @@
 import pytest
 
-import icube_debug.server as srv
+import iridia_debug.server as srv
 
 TOOL_NAMES = [
     "health", "settings_get", "settings_set", "settings_all", "settings_reset",

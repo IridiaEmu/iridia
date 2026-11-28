@@ -5,7 +5,7 @@ import simd
 import UIKit
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// What the emulated Wii Remote's accelerometer and gyroscope read for PHYSICAL phone poses.
 ///

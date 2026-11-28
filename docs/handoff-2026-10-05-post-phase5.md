@@ -18,7 +18,7 @@ CI on #20's head: Unit Tests, build, Swift lint and clang-format all green. Test
 
 1. **xcframework refresh** (needs a Mac): `python3 BuildiOSXCFramework.py --platforms OS64
    SIMULATORARM64 TVOS SIMULATOR_TVOS`, commit as `build: refresh the prebuilt core …`. Two paths:
-   - **iCube's own builds** compile the core from source: the app target's "Build Dolphin Core"
+   - **Iridia's own builds** compile the core from source: the app target's "Build Dolphin Core"
      pre-script (`Project.swift`), and `testflight.yml` / `build.yml` run `BuildiOSXCFramework.py`
      before `tuist generate`. TestFlight run 48 already carries the `BootCore` guard.
    - **Provenance** consumes this repo as a submodule and links the committed
@@ -47,7 +47,7 @@ CI on #20's head: Unit Tests, build, Swift lint and clang-format all green. Test
 
 ## Environment notes
 
-- No Xcode in a cloud session: CI is the compiler. `iCubeTests` (simulator) and `build` (device
+- No Xcode in a cloud session: CI is the compiler. `IridiaTests` (simulator) and `build` (device
   archive) each take 20–35 min; lint ~30 s.
 - Job logs and artifacts live on `productionresultsNN.blob.core.windows.net` (several NN). The
   session's network policy blocks them; allow `*.blob.core.windows.net` in the environment's

@@ -93,8 +93,8 @@ iOSInjectionProject/
 venv
 
 # Tuist-generated artifacts (regenerated from Project.swift via `tuist generate`)
-iCube.xcodeproj/
-iCube.xcworkspace/
+Iridia.xcodeproj/
+Iridia.xcworkspace/
 Derived/
 .tuist-version
 Tuist/.build/

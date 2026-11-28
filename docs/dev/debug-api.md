@@ -1,7 +1,7 @@
-# iCube Debug API
+# Iridia Debug API
 
 A loopback-only HTTP + WebSocket API for driving and inspecting a running
-iCube build: settings, save states, frame stepping, screenshots, perf, and a
+Iridia build: settings, save states, frame stepping, screenshots, perf, and a
 live event stream. Backing implementation:
 
 - `Source/iOS/App/Common/Swift/Debug/NativeWebServer.swift` — HTTP/WebSocket server
@@ -21,7 +21,7 @@ live event stream. Backing implementation:
   `iproxy 8723 8723` forwards the device's loopback port 8723 to the Mac's
   own port 8723 over USB.
 - **Availability:** DEBUG builds always start the server. Release builds
-  start it only when the user has opted in via the `ICubeBenchServerEnabled`
+  start it only when the user has opted in via the `IridiaBenchServerEnabled`
   `UserDefaults` key (the "Perf Test Bench (HTTP)" toggle in Settings), which
   defaults to **off**. With the toggle off — the default for every shipping
   install — nothing binds.

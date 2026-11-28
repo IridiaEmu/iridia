@@ -66,10 +66,12 @@ final class BridgeControllerConfigWriter: ControllerConfigWriting {
 
   // MARK: Profile
 
-  func defaultProfileName(forQualifier qualifier: String) -> String? {
+  func defaultProfileName(forQualifier qualifier: String, system: EmulatedSystem) -> String? {
     // The device-default profile picked when a device is bound to a port.
     if qualifier.hasPrefix("DSUClient/") { return "DSU" }
     if qualifier.hasPrefix("iOS/") { return "Touchscreen" }
+    // A keyboard has none of a pad's inputs; it gets its own keys. The Wii Remote has no keyboard profile.
+    if system == .gamecube, qualifier.hasPrefix("MFi/"), qualifier.hasSuffix("/Keyboard") { return "Keyboard" }
     // Every other real hardware device (MFi and any generic/HID source) gets the
     // physical-controller profile, which wires Rumble/Motor so game rumble reaches
     // the device's motors.

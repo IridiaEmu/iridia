@@ -10,6 +10,7 @@ final class URLRouterService: NSObject, UIApplicationDelegate {
     // dolphinios://dsu/add?ip=192.168.1.23&port=26760&desc=My%20iPhone
     // Also accept legacy: dsu://192.168.1.23:26760
     if handlePlayLink(url) { return true }
+    guard IridiaFeatures.networkSharing else { return false }
     if handleDSULink(url) { return true }
     if handleEcosystemLink(url) { return true }
     return false

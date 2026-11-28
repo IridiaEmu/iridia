@@ -21,6 +21,9 @@ public:
         return GetSwizzledView(RGBA_SWIZZLE);
     }
 
+    // the RGBA view without the per-format channel fixups: a swizzled view can't be a render target
+    MTL::Texture* GetRenderTargetView();
+
     void IridiaRecreateViews(); // the base texture's MTL::Texture was replaced
 
 private:
@@ -29,11 +32,12 @@ private:
 	class LatteTextureMtl* m_baseTexture;
 
 	MTL::Texture* m_rgbaView = nullptr; // set after the base class constructor already registered this view
+	MTL::Texture* m_rtView = nullptr;
 	struct {
 	    uint32 key;
 	    MTL::Texture* texture;
 	} m_viewCache[4] = {{INVALID_SWIZZLE, nullptr}, {INVALID_SWIZZLE, nullptr}, {INVALID_SWIZZLE, nullptr}, {INVALID_SWIZZLE, nullptr}};
 	std::unordered_map<uint32, MTL::Texture*> m_fallbackViewCache;
 
-    MTL::Texture* CreateSwizzledView(uint32 gpuSamplerSwizzle);
+    MTL::Texture* CreateSwizzledView(uint32 gpuSamplerSwizzle, bool unadjusted = false);
 };

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# iCube / dolphin-ios pre-commit hygiene hook (staged files only, fast).
+# Iridia / dolphin-ios pre-commit hygiene hook (staged files only, fast).
 #
 # Enable once per clone:
 #     git config core.hooksPath .githooks
 #
 # What it checks (only on files staged in this commit, filtered to Added/Copied/Modified):
 #   - Swift under Source/iOS/App/  -> swiftformat --lint  + swiftlint --quiet
-#   - iCube ObjC/ObjC++/C/C++ under Source/iOS/  -> clang-format --dry-run -Werror
+#   - Iridia ObjC/ObjC++/C/C++ under Source/iOS/  -> clang-format --dry-run -Werror
 #       (uses Dolphin's existing Source/.clang-format via clang-format's auto-discovery;
 #        the upstream C++ core under Source/Core is intentionally NOT touched here)
 #   - Source/Core/**.{cpp,h} -> /tmp/syncheck.py syntax check IF that dev tool + a
@@ -21,20 +21,20 @@
 #
 # Warn vs. block:
 #   - Default: WARN only. Lint findings are printed but the commit proceeds (exit 0).
-#   - Blocking: set ICUBE_HOOK_BLOCK=1 to make lint *findings* abort the commit.
+#   - Blocking: set IRIDIA_HOOK_BLOCK=1 to make lint *findings* abort the commit.
 #       git commit                  # warn-only
-#       ICUBE_HOOK_BLOCK=1 git commit   # block on findings
-#   - Skip everything: ICUBE_HOOK_SKIP=1 git commit
+#       IRIDIA_HOOK_BLOCK=1 git commit   # block on findings
+#   - Skip everything: IRIDIA_HOOK_SKIP=1 git commit
 
 set -u
 
 # ---- mode ---------------------------------------------------------------
-if [ "${ICUBE_HOOK_SKIP:-0}" = "1" ]; then
-  echo "[pre-commit] ICUBE_HOOK_SKIP=1 -> skipping all hygiene checks."
+if [ "${IRIDIA_HOOK_SKIP:-0}" = "1" ]; then
+  echo "[pre-commit] IRIDIA_HOOK_SKIP=1 -> skipping all hygiene checks."
   exit 0
 fi
 
-BLOCK="${ICUBE_HOOK_BLOCK:-0}"
+BLOCK="${IRIDIA_HOOK_BLOCK:-0}"
 FINDINGS=0   # set when a tool reports a real lint/format finding
 
 note()  { printf '[pre-commit] %s\n' "$1"; }
@@ -99,17 +99,17 @@ if [ "${#SWIFT_FILES[@]}" -gt 0 ]; then
   fi
 fi
 
-# ---- iCube ObjC/ObjC++/C++: clang-format --dry-run -Werror -------------
+# ---- Iridia ObjC/ObjC++/C++: clang-format --dry-run -Werror -------------
 # Relies on clang-format auto-discovering Source/.clang-format (Dolphin's canonical
 # style) by walking up from each file. We do NOT pass -style; discovery handles it.
 if [ "${#CLANG_FILES[@]}" -gt 0 ]; then
   if have clang-format; then
     if ! clang-format --dry-run -Werror "${CLANG_FILES[@]}" 2>/dev/null; then
-      found "clang-format reported style violations in iCube ObjC/C++ (see above)."
+      found "clang-format reported style violations in Iridia ObjC/C++ (see above)."
       clang-format --dry-run -Werror "${CLANG_FILES[@]}" >&2 || true
     fi
   else
-    warn "clang-format not found -> skipping iCube ObjC/C++ format check."
+    warn "clang-format not found -> skipping Iridia ObjC/C++ format check."
   fi
 fi
 
@@ -117,7 +117,7 @@ fi
 # Dev-only convenience: a -fsyntax-only check driven by a compile_commands.json.
 # Both the script and the compile DB are normally ABSENT (script lives in /tmp);
 # that is the expected case and is a silent skip.
-SYNCHECK="${ICUBE_SYNCHECK:-/tmp/syncheck.py}"
+SYNCHECK="${IRIDIA_SYNCHECK:-/tmp/syncheck.py}"
 if [ "${#CORE_CPP_FILES[@]}" -gt 0 ]; then
   if [ -f "$SYNCHECK" ] && [ -f "$REPO_ROOT/build-iphoneos-Release/compile_commands.json" ] && have python3; then
     for f in "${CORE_CPP_FILES[@]}"; do
@@ -134,12 +134,12 @@ fi
 # ---- verdict ------------------------------------------------------------
 if [ "$FINDINGS" -eq 1 ]; then
   if [ "$BLOCK" = "1" ]; then
-    warn "ICUBE_HOOK_BLOCK=1 and findings present -> aborting commit."
-    warn "Fix the issues above, or commit with: ICUBE_HOOK_SKIP=1 git commit"
+    warn "IRIDIA_HOOK_BLOCK=1 and findings present -> aborting commit."
+    warn "Fix the issues above, or commit with: IRIDIA_HOOK_SKIP=1 git commit"
     exit 1
   fi
   warn "findings present but warn-only mode (default) -> commit proceeds."
-  warn "To enforce, commit with: ICUBE_HOOK_BLOCK=1 git commit"
+  warn "To enforce, commit with: IRIDIA_HOOK_BLOCK=1 git commit"
 fi
 
 exit 0

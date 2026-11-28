@@ -34,6 +34,10 @@ final class WiiUModel: ObservableObject {
   @Published var importing = false
   /// A disc image the player tried to play without its key; shows the key screen.
   @Published var keyNeeded: WiiUGame?
+  /// Shown on the key screen when it opens after a game couldn't be read with the saved keys.
+  @Published var keyMessage: String?
+  /// A game waiting for the one-time note about Wii U on 4 GB devices.
+  @Published var lowMemoryNote: WiiUGame?
   /// A game folder the player tried to play without its title.tik; shows what's missing.
   @Published var ticketMissing: WiiUGame?
   /// The shelf label of a disc image that needs its key.
@@ -53,9 +57,18 @@ final class WiiUModel: ObservableObject {
   }
   static let folderName = UserFolderUtil.wiiUFolderName
 
-  /// Wii U games need about 2.7 GB while they run; only devices with 8 GB of memory can play them.
-  /// (8 GB devices report a little under 8 GB.)
-  static let canRunGames = ProcessInfo.processInfo.physicalMemory >= 7_000_000_000
+  /// How much memory the device has, as far as Wii U games are concerned. Devices report a little under their
+  /// nominal size (an 8 GB device shows about 7.5 GB).
+  enum MemoryTier { case none, fourGB, sixGB, eightGB }
+  static let memoryTier: MemoryTier = {
+    let bytes = ProcessInfo.processInfo.physicalMemory
+    if bytes >= 7_000_000_000 { return .eightGB }
+    if bytes >= 5_500_000_000 { return .sixGB }
+    if bytes >= 3_500_000_000 { return .fourGB }
+    return .none
+  }()
+  static let canRunGames = memoryTier != .none
+  private static let lowMemoryNoteKey = "cafeLowMemoryNoteShown"
 
   private init() {
     let fm = FileManager.default
@@ -91,8 +104,17 @@ final class WiiUModel: ObservableObject {
     }
   }
 
+  private var rescanAgain = false
+  private var rescanWaiters: [() -> Void] = []
+
   func rescan(then done: (() -> Void)? = nil) {
-    guard phase == .ready, !scanning, playing == nil else { done?(); return }
+    // A scan already running may have read keys.txt before a key was just added: scan again after it.
+    if scanning {
+      if let done { rescanWaiters.append(done) }
+      rescanAgain = true
+      return
+    }
+    guard phase == .ready, playing == nil else { done?(); return }
     copyKeysIfPresent()
     CemuBridge.reloadKeys()
     scanning = true
@@ -112,6 +134,12 @@ final class WiiUModel: ObservableObject {
           .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         self.scanning = false
         done?()
+        if self.rescanAgain {
+          self.rescanAgain = false
+          let waiters = self.rescanWaiters
+          self.rescanWaiters = []
+          self.rescan { waiters.forEach { $0() } }
+        }
       }
     }
   }
@@ -120,8 +148,29 @@ final class WiiUModel: ObservableObject {
     guard phase == .ready, playing == nil else { return }
     if game.needsKey { keyNeeded = game; return }
     if game.missingTicket { ticketMissing = game; return }
+    if Self.memoryTier == .fourGB, !UserDefaults.standard.bool(forKey: Self.lowMemoryNoteKey) {
+      lowMemoryNote = game
+      return
+    }
     WiiULastPlayed.mark(game.id)
     playing = game
+  }
+
+  /// The player read the 4 GB note and chose Continue: it isn't shown again.
+  func continueAfterLowMemoryNote() {
+    guard let game = lowMemoryNote else { return }
+    UserDefaults.standard.set(true, forKey: Self.lowMemoryNoteKey)
+    lowMemoryNote = nil
+    play(game)
+  }
+
+  /// The game couldn't be read with the saved keys: back to the library, with the key screen open.
+  func keyFailed(_ game: WiiUGame) {
+    quit()
+    keyMessage = L("None of the saved keys unlock this game. Enter the disc key for this copy.")
+    rescan { [weak self] in
+      self?.keyNeeded = self?.games.first(where: { $0.id == game.id }) ?? game
+    }
   }
 
   /// Ends the running game and returns to the library.
@@ -182,13 +231,14 @@ final class WiiUModel: ObservableObject {
   }
 
   /// The core reads disc keys from keys.txt in its data folder; players put theirs next to their games.
+  /// Writes the keys only (one per line), so the core reads every key the app accepted even when the player's
+  /// file has another encoding, a byte order mark or formatting the core doesn't skip.
   private func copyKeysIfPresent() {
-    let fm = FileManager.default
     let source = gamesDir.appendingPathComponent("keys.txt")
-    guard fm.fileExists(atPath: source.path) else { return }
+    guard FileManager.default.fileExists(atPath: source.path), let text = WiiUImport.readText(source) else { return }
+    let keys = WiiUImport.keys(in: text)
     let target = userDir.appendingPathComponent("keys.txt")
-    try? fm.removeItem(at: target)
-    try? fm.copyItem(at: source, to: target)
+    try? (keys.joined(separator: "\n") + "\n").write(to: target, atomically: true, encoding: .utf8)
   }
 }
 

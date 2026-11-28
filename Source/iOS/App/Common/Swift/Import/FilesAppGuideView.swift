@@ -16,7 +16,7 @@ enum FilesAppNames {
   /// "Files → On My iPhone → <App> → GameCube" (says iPad on iPad).
   static var gamesPath: String {
     let device = UIDevice.current.userInterfaceIdiom == .pad ? L("On My iPad") : L("On My iPhone")
-    return "Files → \(device) → \(appFolder) → \(gamesFolder)"
+    return "\(L("Files")) → \(device) → \(appFolder) → \(gamesFolder)"
   }
 }
 
@@ -113,8 +113,7 @@ struct FilesAppGuideView: View {
         .frame(maxWidth: .infinity)
       }
       .iridiaScreen()
-      .navigationTitle(L("Add Games with Files"))
-      .menuClose { dismiss() }
+      .menuClose(title: L("Add Games with Files")) { dismiss() }
     }
     .preferredColorScheme(.dark)
   }

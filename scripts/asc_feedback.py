@@ -3,7 +3,7 @@
 
 Reuses the App Store Connect client from the vendored TestFlight distribute action,
 so it takes the same env: ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_CONTENT,
-BUNDLE_ID (default com.joemattiello.iCube). Optional: DAYS (default 14), LIMIT (default 50),
+BUNDLE_ID (default com.joemattiello.Iridia). Optional: DAYS (default 14), LIMIT (default 50),
 CRASH_LOG_DIR (download crash logs there).
 
 Usage: source ~/.config/provenance-dev/asc.sh; python3 scripts/asc_feedback.py [--json]
@@ -49,7 +49,7 @@ def included_index(payload: dict) -> dict:
 
 def main() -> int:
     mod = load_distribute()
-    os.environ.setdefault("BUNDLE_ID", "com.joemattiello.iCube")
+    os.environ.setdefault("BUNDLE_ID", "com.joemattiello.Iridia")
     days = int(os.environ.get("DAYS", "14"))
     limit = int(os.environ.get("LIMIT", "50"))
     since = datetime.now(timezone.utc) - timedelta(days=days)

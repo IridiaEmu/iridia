@@ -241,7 +241,7 @@ void CPUInfo::Detect()
   bSHA2 = true;
   bCRC32 = true;
 
-  // iCube: ARMv8.1 LSE atomics. The core targets apple-a10 (iPadOS 17 still runs the A10 iPad
+  // Iridia: ARMv8.1 LSE atomics. The core targets apple-a10 (iPadOS 17 still runs the A10 iPad
   // 6th gen, tvOS the A8 Apple TV HD), so the compiler emits LL/SC loops for every atomic RMW;
   // Common/AtomicLSE.h dispatches the contended ones to ldadd at runtime when this is set.
   int has_lse = 0;

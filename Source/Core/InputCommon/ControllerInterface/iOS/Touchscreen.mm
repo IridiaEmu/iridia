@@ -164,17 +164,8 @@ Touchscreen::Touchscreen(int controller_id, bool wiimote)
     std::ostringstream ss;
     ss << "Rumble " << static_cast<int>(ButtonType::RUMBLE);
 
-    NSError* error;
-    CHHapticEngine* engine = [[CHHapticEngine alloc] initAndReturnError:&error];
-
-    if (error != nil)
-    {
-      ERROR_LOG_FMT(SERIALINTERFACE, "Touchscreen failed to create CHHapticEngine: {}",
-                    [[error localizedDescription] UTF8String]);
-      return;
-    }
-
-    AddOutput(new Motor(engine, ss.str(), /*on_device=*/true));
+    // The engine is made on first rumble: creating and starting it here held up app launch ~140 ms.
+    AddOutput(new Motor(nil, ss.str(), /*on_device=*/true));
   }
 }
 

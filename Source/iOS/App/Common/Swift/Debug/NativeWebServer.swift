@@ -75,7 +75,7 @@ final class NativeWebServer: @unchecked Sendable {
   /// restart the server; the listener does not recover by itself and every later connection is
   /// reset by usbmuxd with nothing to show for it in the log.
   var onListenerLost: ((Error) -> Void)?
-  private let queue = DispatchQueue(label: "com.icube.debugserver", qos: .userInitiated)
+  private let queue = DispatchQueue(label: "com.iridia.debugserver", qos: .userInitiated)
   private let lock = NSLock()
   private var customRoutes: [CustomRoute] = []
   private var rawRoutes: [RawRoute] = []
@@ -153,7 +153,7 @@ final class NativeWebServer: @unchecked Sendable {
 
     let bearer = request.headers["authorization"]
       .flatMap { $0.hasPrefix("Bearer ") ? String($0.dropFirst(7)) : nil }
-    if let presented = bearer ?? request.headers["x-icube-token"],
+    if let presented = bearer ?? request.headers["x-iridia-token"],
        !presented.isEmpty, tokenMatches(presented) {
       return nil
     }
@@ -381,7 +381,7 @@ final class NativeWebServer: @unchecked Sendable {
           // hops those completions onto its own queue explicitly before touching
           // any of its mutable state (`buffer`, `closed`).
           let socket = WebSocketConnection(
-            connection: connection, queue: DispatchQueue(label: "com.icube.debugserver.ws")
+            connection: connection, queue: DispatchQueue(label: "com.iridia.debugserver.ws")
           )
           guard handler(request.path, socket) else {
             self.sendResponse(on: connection, status: 404, statusText: "Not Found", body: "Not Found")

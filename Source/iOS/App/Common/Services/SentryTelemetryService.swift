@@ -1,7 +1,7 @@
 // Copyright 2026 DolphiniOS Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// gc-emu: Iridia sends NO telemetry. iCube reported crashes, hangs and performance to its own Sentry
+// gc-emu: Iridia sends NO telemetry. Iridia reported crashes, hangs and performance to its own Sentry
 // account; the Sentry SDK is removed and these entry points are kept as no-ops so call sites stay
 // unchanged. (Privacy: nothing leaves the device; see PrivacyInfo.xcprivacy and PRIVACY.md.)
 
@@ -89,7 +89,7 @@ enum SentryBreadcrumbFilter {
   }
 }
 
-/// No-op stand-in for iCube's Sentry service (see the file header).
+/// No-op stand-in for Iridia's Sentry service (see the file header).
 enum SentryTelemetryService {
   /// Opaque placeholder for the removed Sentry span type.
   final class Span {}

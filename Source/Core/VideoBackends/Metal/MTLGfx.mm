@@ -12,10 +12,10 @@
 #include "VideoBackends/Metal/MTLVertexFormat.h"
 #include "VideoBackends/Metal/MTLVertexManager.h"
 
-#include "Common/Config/Config.h"            // iCube FastMath: Config::Get
-#include "Common/Logging/Log.h"              // iCube: ERROR_LOG_FMT for the texture-size guard
-#include "Common/StallSignpost.h"            // iCube: ICUBE_STALL_POINT
-#include "Core/Config/GraphicsSettings.h"    // iCube FastMath: GFX_HACK_FAST_MATH
+#include "Common/Config/Config.h"            // Iridia FastMath: Config::Get
+#include "Common/Logging/Log.h"              // Iridia: ERROR_LOG_FMT for the texture-size guard
+#include "Common/StallSignpost.h"            // Iridia: IRIDIA_STALL_POINT
+#include "Core/Config/GraphicsSettings.h"    // Iridia FastMath: GFX_HACK_FAST_MATH
 
 #include "VideoCommon/FramebufferManager.h"
 #include "VideoCommon/Present.h"
@@ -76,9 +76,9 @@ std::unique_ptr<AbstractTexture> Metal::Gfx::CreateTexture(const TextureConfig& 
   @autoreleasepool
   {
     // Guard against bogus dimensions (e.g. an overflow/garbage config producing width/height = INT_MAX),
-    // which otherwise trips a FATAL Metal descriptor-validation assertion (ICUBE-2). Reject gracefully —
+    // which otherwise trips a FATAL Metal descriptor-validation assertion (IRIDIA-2). Reject gracefully —
     // callers handle a null texture. 16384 is the conservative Apple-GPU max texture dimension; real
-    // iCube textures are far smaller, so anything beyond it (or zero) is a bug upstream, not a valid size.
+    // Iridia textures are far smaller, so anything beyond it (or zero) is a bug upstream, not a valid size.
     constexpr u32 kMaxTextureDim = 16384;
     if (config.width == 0 || config.height == 0 || config.width > kMaxTextureDim ||
         config.height > kMaxTextureDim)
@@ -237,8 +237,8 @@ std::unique_ptr<AbstractShader> Metal::Gfx::CreateShaderFromMSL(ShaderStage stag
       PanicAlertFmt("{} (written to {})\n", msg, filename);
     };
 
-    // iCube FastMath: enable relaxed/fast floating-point math for shader compilation
-    // when GFX_HACK_FAST_MATH is set (default true). Matches feature/icube-testflight,
+    // Iridia FastMath: enable relaxed/fast floating-point math for shader compilation
+    // when GFX_HACK_FAST_MATH is set (default true). Matches feature/iridia-testflight,
     // which set opt.fastMathEnabled here. Apple deprecated fastMathEnabled in favor of
     // mathMode (iOS 18 / macOS 15); use mathMode where available and fall back otherwise.
     MRCOwned<MTLCompileOptions*> opt = MRCTransfer([MTLCompileOptions new]);
@@ -330,8 +330,8 @@ void Metal::Gfx::WaitForGPUIdle()
   @autoreleasepool
   {
     g_state_tracker->FlushEncoders();
-    // iCube async present: don't block the CPU thread waiting on the GPU when async
-    // present is enabled (default on Apple ARM). Matches feature/icube-testflight.
+    // Iridia async present: don't block the CPU thread waiting on the GPU when async
+    // present is enabled (default on Apple ARM). Matches feature/iridia-testflight.
     if (!g_ActiveConfig.bAsyncPresent)
       g_state_tracker->WaitForFlushedEncoders();
   }
@@ -509,9 +509,9 @@ bool Metal::Gfx::BindBackbuffer(const ClearColor& clear_color)
   {
     CheckForSurfaceChange();
     CheckForSurfaceResize();
-    // iCube async present: configure the layer to fail fast instead of blocking the
+    // Iridia async present: configure the layer to fail fast instead of blocking the
     // CPU thread when a drawable isn't ready, then skip the frame if none is available.
-    // Matches feature/icube-testflight. Default on Apple ARM via GFX_ASYNC_PRESENT.
+    // Matches feature/iridia-testflight. Default on Apple ARM via GFX_ASYNC_PRESENT.
     CAMetalLayer* layer = m_layer;
     if ([layer respondsToSelector:@selector(setAllowsNextDrawableTimeout:)])
       layer.allowsNextDrawableTimeout = NO;
@@ -522,11 +522,11 @@ bool Metal::Gfx::BindBackbuffer(const ClearColor& clear_color)
     {
       // No drawable ready: skip this frame rather than stall the CPU thread.
       // Instruments marker so present-side frame skips line up against CPU-thread stalls.
-      ICUBE_STALL_POINT("present.frameskip", 0);
+      IRIDIA_STALL_POINT("present.frameskip", 0);
       return false;
     }
     m_drawable = MRCRetain(next);
-    // iCube post-process shaders: when enabled, render the frame into an offscreen color
+    // Iridia post-process shaders: when enabled, render the frame into an offscreen color
     // target so the shader chain has a clean (non-drawable) texture to sample, then
     // composite into the drawable at present time (see PresentBackbuffer). Without this,
     // the chain would sample the live drawable it is about to write into, producing a
@@ -770,7 +770,7 @@ SurfaceInfo Metal::Gfx::GetSurfaceInfo() const
 }
 
 // -----------------------------------------------------------------------------
-// Compute-shader EFB/XFB acceleration (iCube native-Metal moat).
+// Compute-shader EFB/XFB acceleration (Iridia native-Metal moat).
 //
 // These run EFB color/depth resolve, RGBA8 blit/scale/gamma, and mipmap generation on a
 // MTLComputeCommandEncoder instead of the stock raster utility-draw path. They are reached only

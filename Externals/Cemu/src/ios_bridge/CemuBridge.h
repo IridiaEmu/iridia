@@ -37,6 +37,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Rescans the games folder and returns the base games found (updates and DLC are used automatically).
 + (NSArray<CemuTitle *> *)scanGames;
+/// What launch returns when no saved key unlocks the disc.
++ (NSString *)discKeyMissingMessage;
+/// True if hex (32 characters) is the console's common key, which players sometimes enter instead of a disc key.
++ (BOOL)isCommonKey:(NSString *)hex;
 /// Reads keys.txt again (call before scanGames after it changed). Not while a game runs.
 + (void)reloadKeys;
 
@@ -53,6 +57,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// Pauses the game: every emulated core stops at the end of its time slice and the sound is muted.
 + (void)setPaused:(BOOL)paused;
 + (BOOL)isPaused;
+/// The game is held at boot while the shader cache loads.
++ (BOOL)isLoadingAtBoot;
 
 + (void)resizeWidth:(int)width height:(int)height;
 + (BOOL)isRunning;

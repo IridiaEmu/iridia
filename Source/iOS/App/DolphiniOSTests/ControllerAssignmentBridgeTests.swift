@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `ControllerAssignmentService` over the real `BridgeControllerConfigWriter`, so the rule
 /// "keep a mapping only when it binds on the device now bound" is proven against Dolphin's own

@@ -6,7 +6,7 @@ import Foundation
 /// Rich metadata for a save state, persisted as a JSON sidecar next to the
 /// state file (e.g. `GALE01.s01.json`). Non-breaking by design: the state
 /// binary is untouched and STATE_VERSION is not bumped.
-/// See `docs/icube/save-management-adr.md`.
+/// See `docs/iridia/save-management-adr.md`.
 public struct SaveStateMetadata: Codable, Hashable {
   /// Bump when the sidecar shape changes; readers tolerate older versions.
   public static let currentSchemaVersion = 1

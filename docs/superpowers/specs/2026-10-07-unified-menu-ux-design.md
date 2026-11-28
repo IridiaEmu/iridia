@@ -2,7 +2,7 @@
 
 Date: 2026-10-07
 Status: approved in conversation, awaiting spec review
-Scope: iCube (dolphin-ios) iOS and tvOS. Four PR-sized workstreams built on one shared UI kit.
+Scope: Iridia (dolphin-ios) iOS and tvOS. Four PR-sized workstreams built on one shared UI kit.
 
 ## 1. Problem
 
@@ -18,7 +18,7 @@ Taken with the owner on 2026-10-07:
 
 1. **One surface.** A Menu tap opens one pause tile grid on both platforms. Its top row is the quick bar. No separate quick strip, no radial menu.
 2. **Sidebar shell for settings** on tvOS, iPad and Mac; a tab strip on iPhone. Both render the same model.
-3. **Visual language.** Port iFly's Theme and focus layer as a small kit; keep iCube's blurred cover-art backdrop and material tiles. One palette, no font change.
+3. **Visual language.** Port iFly's Theme and focus layer as a small kit; keep Iridia's blurred cover-art backdrop and material tiles. One palette, no font change.
 4. **Controller hub row carries the common choices inline:** Device, Plays as, and Pointer. "Overlay Style" becomes Touch Controls → Layout.
 5. **Siri Remote is navigation only.** Menu opens the overlay; the touch surface moves focus. No remote-specific features.
 6. **Assume a real pad** (MFi, Xbox, PlayStation). tvOS never exposes Home/PS/Xbox to apps, so the triggers stay Menu/Options/Share/View and the existing four-shoulders-plus-Menu combo.
@@ -42,7 +42,7 @@ Folder: `Source/iOS/App/Common/Swift/MenuKit/`. Pure SwiftUI, compiles for iOS a
 
 | Type | Purpose |
 |---|---|
-| `MenuTheme` | Protocol with `accent`, `background`, `secondaryBackground`, `cornerRadius`, `focusRingWidth`, `focusScale`. One concrete `ICubeTheme`. Injected as an `@Entry` environment value. |
+| `MenuTheme` | Protocol with `accent`, `background`, `secondaryBackground`, `cornerRadius`, `focusRingWidth`, `focusScale`. One concrete `IridiaTheme`. Injected as an `@Entry` environment value. |
 | `FocusButtonStyle` | `ButtonStyle` that reads `isFocused` inside `makeBody` (the only place it is correct on tvOS), draws the accent ring, scales by `focusScale` with a spring, lifts `zIndex`, and calls `.focusEffectDisabled()`. On iOS it takes an explicit `isFocused` from the polled d-pad focus so both platforms look identical. |
 | `TileFace` | Icon, label, optional value badge (top-right capsule), enabled state, tint. Destructive tint for `.destructive`. |
 | `TileGrid` | Grid of `TileFace`s. Eager rows on tvOS (the focus engine must see every tile), `LazyVGrid` on iOS. One outer `.focusSection()`; no per-section focus sections. Column count supplied by the caller. |

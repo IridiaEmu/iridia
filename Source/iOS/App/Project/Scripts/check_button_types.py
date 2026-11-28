@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-iCube touchscreen ButtonType drift linter.
+Iridia touchscreen ButtonType drift linter.
 
 The touchscreen button/axis ids are declared TWICE, by hand, in two languages:
 
@@ -216,7 +216,7 @@ def main():
     cpp = parse_cpp_enum(read(BUTTON_TYPE_H))
     swift = parse_swift_enum(read(TC_BUTTON_TYPE_SWIFT))
 
-    print("== iCube ButtonType drift linter ==")
+    print("== Iridia ButtonType drift linter ==")
     print(f"ButtonType.h enumerators:      {len(cpp)}")
     print(f"TCButtonType.swift cases:      {len(swift)}")
     print(f"Known mapped pairs to check:   {len(KNOWN_PAIRS)}")

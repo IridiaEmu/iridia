@@ -4,7 +4,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `PauseArbiter` against a fake core and a manual scheduler: the deferred resume runs only when the
 /// test says so, which is what lets a release-then-claim within one transition be asserted.

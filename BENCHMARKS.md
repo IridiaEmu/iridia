@@ -9,7 +9,7 @@ Before/after numbers for every performance change. Newest at the bottom.
 - **Harness:** benchmark mode (`Source/iOS/App/Common/Swift/GCEmu/GCEmuBenchmark.swift`):
   ```sh
   xcrun devicectl device process launch --device $UDID --terminate-existing \
-    --payload-url "dolphinios://play?id=ID-<program>" com.yl4f87nwp8.gcemu.iCube \
+    --payload-url "dolphinios://play?id=ID-<program>" com.yl4f87nwp8.gcemu.Iridia \
     -- -gcemuBench 15 -gcemuBenchWarmup 5 -gcemuBenchLabel <label>
   ```
   - It writes `Library/Application Support/Iridia/Benchmarks/<label>-….json` (hidden user folder) and quits; raw files are copied to `benchmarks/raw/`.
@@ -33,11 +33,11 @@ Before/after numbers for every performance change. Newest at the bottom.
 | gx-neheGX-lesson06 | 1.000 | **1.898** | 1.826–2.041 (11.4%) | 50.0 | nominal |
 
 ### Baseline profile: top 10 hotspots
-Recorded during gxSprites, 15 s, iCube process, 7.29 s CPU sampled.
+Recorded during gxSprites, 15 s, upstream process, 7.29 s CPU sampled.
 
-| # | Where | Share of iCube CPU | Notes |
+| # | Where | Share of upstream CPU | Notes |
 |---|---|---|---|
-| 1 | `Common::StallSignpost::IntervalGuard` (os_signpost → libsystem_trace/kernel) | ~19% | iCube stall-instrumentation markers, live in release builds |
+| 1 | `Common::StallSignpost::IntervalGuard` (os_signpost → libsystem_trace/kernel) | ~19% | upstream stall-instrumentation markers, live in release builds |
 | 2 | `Fifo::FifoManager::FlushGpu` (inlined signpost around the GPU-flush wait) | ~19% | same markers |
 | 3 | `CoreTiming::CoreTimingManager::SleepUntil` (kernel sleep) | ~5% | expected: throttling while ahead of real time |
 | 4 | Metal/IOGPU command submission (IOKit) | ~7% | GPU driver work |
@@ -64,11 +64,11 @@ Thread split: CPU thread 47%, Video thread 23%, workqueues 18.5%, audio 6%, Core
 | gx-gxSprites | 1.775 | **4.570** | **+157.5%** | 1.000 | 23.89 → 25.08 |
 | gx-neheGX-lesson06 | 1.898 | **5.233** | **+175.7%** | 1.000 | 23.10 → 23.46 |
 
-- Why so large: the markers log to a custom os_log category ("com.icube.dol.stall"/"wait"). Apple keeps custom-category signposts **enabled by default** and records them to the in-memory log store whether or not Instruments is attached, so every throttle sleep, thread sleep and GPU-flush wait paid for os_signpost_id_generate + two interval calls.
+- Why so large: the markers log to a custom os_log category ("com.iridia.dol.stall"/"wait"). Apple keeps custom-category signposts **enabled by default** and records them to the in-memory log store whether or not Instruments is attached, so every throttle sleep, thread sleep and GPU-flush wait paid for os_signpost_id_generate + two interval calls.
 - Frame pacing and actual speed are unchanged.
 
 ### 2. No motion-sensor polling for GameCube games
-- Change: iCube enabled 200 Hz accelerometer and gyro polling (plus 60 Hz device motion) whenever the touch controls appeared, for the Wii Remote IR pointer. Now Wii-only (`EmulationScreen.swift`).
+- Change: upstream enabled 200 Hz accelerometer and gyro polling (plus 60 Hz device motion) whenever the touch controls appeared, for the Wii Remote IR pointer. Now Wii-only (`EmulationScreen.swift`).
 - Result (`bench_compare.py … opt1 opt2`): **no measurable speed change** (−4.1% to +4.5%, within this round's 2–11% run-to-run spread). Expected: CoreMotion runs on its own thread and core.
 - Kept for **battery/heat**: the CoreMotion thread (≈3% of the process's CPU) is gone from the profile.
 
@@ -89,8 +89,8 @@ Thread split: CPU thread 47%, Video thread 23%, workqueues 18.5%, audio 6%, Core
 - Probe (1 run each): x1 2.38, x2 3.17, x4 2.54 (not CPU-bound; per-frame GPU sync dominates); **x16 1.24** (1% low 40 ms); **x32 1.03, speed 0.95** (CPU-bound). x16/x32 are the interpreter workloads from here on.
 - **CPU-thread profile at x32:** FP and paired-single handlers ≈50% (`fmulsx` 9%, `ps_madd` 8.7%, `ps_muls0` 5.4%, `ps_mul` 4.6%, `ps_sum0` 4.1%, `NI_madd_msub` 4%, `fnmsubsx`, `fmaddsx`, `faddsx`…). `CachedInterpreter::LoadStoreFast` 16.6%, then micro-op pairs, block linking and branches.
 
-### 4. iCube's off-by-default Cached Interpreter options (A/B, not adopted)
-- iCube ships these opt-in flags marked "default OFF pending on-device A/B": DeadFprfElim, SpecializedFpArith, SpecializedFpLs, SpecializedPsq, PsqFastPath (and others).
+### 4. upstream's off-by-default Cached Interpreter options (A/B, not adopted)
+- upstream ships these opt-in flags marked "default OFF pending on-device A/B": DeadFprfElim, SpecializedFpArith, SpecializedFpLs, SpecializedPsq, PsqFastPath (and others).
 - Tested by editing `Dolphin.ini [Core]` on device (`scripts/cir_ab.sh`, `scripts/cir_ab_interleaved.sh`).
 
 | Variant (iridiabench-x16) | maxSpeed | vs baseline | note |
@@ -125,7 +125,7 @@ Thread split: CPU thread 47%, Video thread 23%, workqueues 18.5%, audio 6%, Core
 - Finding: `Interpreter::ps_madd` (and its siblings) saved and restored six register pairs on every call, because the NEON fast path shared a function with the scalar, validate and profiler code, which make calls.
 - Experiment: a templated, call-free `PsNeonFast<Kind>` (the same guards and NEON math) and each original body moved, unchanged, into a `noinline ..._Full` that the handler tail-calls on a guard failure. The disassembly confirmed the prologue was gone.
 - Result (interleaved A/B, 3 rounds, iridiabench-x16): 1.270 → 1.279, **+0.8%, within the 1.5–1.7% spread**.
-- **Reverted:** no measurable gain, and staying close to iCube's code keeps merges easy. The register save/restore turned out to be cheap next to the rest of each op.
+- **Reverted:** no measurable gain, and staying close to upstream's code keeps merges easy. The register save/restore turned out to be cheap next to the rest of each op.
 
 ### 7. Full (monolithic) LTO instead of ThinLTO (tried, not adopted)
 - Experiment: `DOL_FULL_LTO=1 BuildiOSXCFramework.py` (2,001 compile units with `-flto`, CMake IPO off).
@@ -141,13 +141,13 @@ Thread split: CPU thread 47%, Video thread 23%, workqueues 18.5%, audio 6%, Core
 | gx-neheGX-lesson06 | **5.317** (1.2%) | 5.139 (3.4%) | **−3.3%** |
 
 - **Metal stays the default.**
-- Graphics defaults were reviewed and kept (iCube's measured choices): Hybrid Ubershaders (no compile stutter), shaders precompiled before boot, native resolution, skip EFB access, deferred EFB copies, async present.
+- Graphics defaults were reviewed and kept (upstream's measured choices): Hybrid Ubershaders (no compile stutter), shaders precompiled before boot, native resolution, skip EFB access, deferred EFB copies, async present.
 
 ### 9. Profile-guided optimization (PGO): adopted
 - Fixed the PGO pipeline:
   - The app build must pass `DOL_PGO=generate`.
   - compiler-rt's profile runtime is hidden-visibility, so the core now exports `gcemu_pgo_*` wrappers, in instrumented builds only.
-- Training (instrumented core, benchmark mode, one run each): iridiabench x4/x16/x32, gxSprites, neheGX lesson06, triangle, fb-consoletest, modplay. That gave one merged 6.5 MB .profraw, which became `pgo/icube.profdata` (10.5 MB, 1,787 interpreter functions covered). Normal builds use it automatically (`resolve_pgo`).
+- Training (instrumented core, benchmark mode, one run each): iridiabench x4/x16/x32, gxSprites, neheGX lesson06, triangle, fb-consoletest, modplay. That gave one merged 6.5 MB .profraw, which became `pgo/iridia.profdata` (10.5 MB, 1,787 interpreter functions covered). Normal builds use it automatically (`resolve_pgo`).
 - Result (interleaved A/B, 3 rounds each, build B vs PGO build E):
 
 | Program | before | PGO | change |
@@ -163,7 +163,7 @@ Thread split: CPU thread 47%, Video thread 23%, workqueues 18.5%, audio 6%, Core
 - Already a direct path: one `s_logical_pages[ea >> BAT_INDEX_SHIFT]` table load, an alignment check, a byte swap, and a `musttail` to the cold path. No cheap win without architectural changes (e.g. a fastmem-style host mapping).
 
 ### Profile after #1 and #2 (gxSprites, 15 s)
-- Total iCube CPU: **6.36 s** (was 7.29 s) at the same 100% speed.
+- Total upstream CPU: **6.36 s** (was 7.29 s) at the same 100% speed.
 - Signpost and CoreMotion costs are gone.
 - Threads: CPU 31%, Video 27%, Audio IO 20%, workqueues 19%, main 2%.
 
@@ -206,7 +206,7 @@ iPhone 16 Pro holds full speed even at 8x in Ordon; each step up costs GPU headr
 8x). Thermal state "fair" throughout. Screenshots confirm the image gets sharper.
 
 ## Threading / QoS (reviewed 2026-10-12, no change)
-`Common/Thread.cpp` (iCube) tags threads by name with a QoS class, the only P/E-core steering
+`Common/Thread.cpp` (upstream) tags threads by name with a QoS class, the only P/E-core steering
 knob on Apple silicon: CPU thread, Video/GPU (dual-core FIFO worker) and AsyncShaderCompiler →
 USER_INTERACTIVE (P-core eligible, no priority inversion when the CPU thread waits on the GPU
 thread); DSP/Audio → USER_INITIATED; DVD/memcard/asset I/O → UTILITY. Dual-core mode is on.

@@ -57,4 +57,7 @@ private:
 
   // Our own pipeline (same max-30 bound as VertexLoader; see VertexLoader.h:46).
   Common::SmallVector<TPipelineFunction, 30> m_pipeline;
+
+  using FusedFunction = int (*)(VertexLoader& ctx, const u8* src, u8* dst, int count);
+  FusedFunction m_fused = nullptr;
 };

@@ -16,7 +16,7 @@ import Foundation
 /// LogManager reads the file once, at init, and before the launch rewrite of Verbosity (which would
 /// hide the old default). Works on the file text alone; touches nothing else. The debug menu's
 /// console-logging mode does not need the file's types: the launch widens them at runtime.
-@objc(ICubeLoggerIniMigration)
+@objc(IridiaLoggerIniMigration)
 final class LoggerIniMigration: NSObject {
   /// Raise to run the migration once more on every install.
   static let currentVersion = 1

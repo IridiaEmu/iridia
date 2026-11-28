@@ -67,6 +67,15 @@ struct TouchOverlayLayoutEditorView: View {
   }
 
   var body: some View {
+    // GameCube games draw their own pad (GCEmuTouchPadView), so its layout is edited on that pad.
+    if padKind == .gameCube && mode == .layout {
+      GCEmuLayoutEditorView(overGame: overGame, accessory: overGame ? nil : AnyView(padPicker), onDone: onDone)
+    } else {
+      overlayEditor
+    }
+  }
+
+  private var overlayEditor: some View {
     ZStack {
       // Over the game, a light scrim keeps the picture visible behind the controls being placed.
       Color.black.opacity(overGame ? 0.3 : 0.85)

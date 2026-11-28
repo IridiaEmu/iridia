@@ -59,6 +59,8 @@ struct WiiUScreenPrefs: Codable, Equatable {
   var mode: String = WiiULayoutMode.tvOnly.rawValue
   var swap = false
   var windowAnchor: String = WiiUWindowAnchor.topCenter.rawValue
+  /// Landscape: where the small window was dropped, its center as a share of the screen (x, y). Nil: at its anchor.
+  var windowSpot: [Double]?
   /// Small window width as a share of the screen width (0.2 ... 0.5).
   var windowScale: Double = 0.3
   var windowHidden = false
@@ -261,6 +263,12 @@ struct WiiUScreenLayout: Equatable {
     let maxH = area.height * (portrait ? 0.6 : 0.9)
     if h > maxH { h = maxH.rounded(); w = (h * aspect(screen)).rounded() }
     let m = portrait ? 6 : margin
+    if !portrait, let spot = prefs.windowSpot, spot.count == 2 {
+      let cx = size.width * spot[0], cy = size.height * spot[1]
+      let x = min(max(cx - w / 2, area.minX + m), area.maxX - m - w)
+      let y = min(max(cy - h / 2, area.minY + m), area.maxY - m - h)
+      return CGRect(x: x, y: y, width: w, height: h).integral(keepingSize: true)
+    }
     let x: CGFloat, y: CGFloat
     switch prefs.anchor {
     case .topLeft, .bottomLeft: x = area.minX + m

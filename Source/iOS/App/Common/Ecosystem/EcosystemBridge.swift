@@ -8,7 +8,7 @@ import PVLibrarySnapshot
 import UIKit
 #endif
 
-/// iCube's side of the LudiHub-style cross-app protocol Provenance also
+/// Iridia's side of the LudiHub-style cross-app protocol Provenance also
 /// speaks with iFly (PVLibrary's `EcosystemApp` / `EcosystemCallbackParser`),
 /// mirrored 1:1 except identity is the 6-character disc game ID instead of an
 /// md5:

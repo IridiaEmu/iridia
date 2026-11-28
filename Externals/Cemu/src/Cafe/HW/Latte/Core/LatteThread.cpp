@@ -1,3 +1,4 @@
+#include "Cafe/HW/Latte/Core/IridiaLowRam.h"
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
 #include "Cafe/OS/libs/gx2/GX2.h" // todo - remove dependency
 #include "Cafe/HW/Latte/Core/Latte.h"
@@ -136,7 +137,7 @@ int Latte_ThreadEntry()
 	LatteTiming_Init();
 	LatteTexture_init();
 	LatteTC_Init();
-	LatteBufferCache_init(164 * 1024 * 1024);
+	LatteBufferCache_init((IridiaLowRam() ? 82 : 164) * 1024 * 1024);
 	LatteQuery_Init();
 	LatteSHRC_Init();
 	LatteStreamout_InitCache();
@@ -203,18 +204,19 @@ int Latte_ThreadEntry()
 			}
 		}
 	}
-	// load disk shader cache
-    LatteShaderCache_Load();
 	// init registers
 	Latte_LoadInitialRegisters();
-	// let CPU thread know the GPU is done initializing
+	// let the CPU thread start the title while the disk shader cache loads; commands wait in the ring buffer
 	g_isGPUInitFinished = true;
+	// load disk shader cache
+	LatteShaderCache_Load();
 	// wait until CPU has called GX2Init()
 	while (LatteGPUState.gx2InitCalled == 0)
 	{
 		std::this_thread::yield();
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		LatteThread_HandleOSScreen();
+		LatteShaderCache_BootHoldStep();
 		if (Latte_GetStopSignal())
 			LatteThread_Exit();
 	}

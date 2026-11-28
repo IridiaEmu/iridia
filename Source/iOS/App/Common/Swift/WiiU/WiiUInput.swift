@@ -5,6 +5,7 @@
 
 #if os(iOS) && canImport(IridiaCafeCore)
 import GameController
+import GCControlsCore
 import IridiaCafeCore
 import SwiftUI
 
@@ -158,6 +159,8 @@ struct WiiUTouchControls: View {
   var compact = false
   /// Landscape: the middle of the top bar's row, where - and + sit (away from ABXY, so they aren't hit by accident).
   var menuRowY: CGFloat = 26
+  /// Portrait on a white background: the silver parts are drawn in slate so they stay visible.
+  var lightBackground = false
 
   var body: some View {
     GeometryReader { geo in
@@ -196,25 +199,76 @@ struct WiiUTouchControls: View {
 
   // Portrait (like the GameCube app): the menu row (-, HOME, +) just under the picture, then the two halves of
   // the GamePad side by side at the bottom, where the thumbs are.
-  private func portraitBody(_ geo: GeometryProxy) -> some View {
+  private static let portraitMenuRow: CGFloat = 46
+
+  private static func portraitScale(size: CGSize, pictureBottom: CGFloat) -> CGFloat {
     let L = GamePadLayout.self
-    let menuRow: CGFloat = 46
-    let below = geo.size.height - pictureBottom - menuRow - 16
-    let s = min(1.0, max(0.55, min((geo.size.width - 12) / (L.box.width * 2), below / L.box.height)))
+    let below = size.height - pictureBottom - portraitMenuRow - 16
+    return min(1.0, max(0.55, min((size.width - 12) / (L.box.width * 2), below / L.box.height)))
+  }
+
+  /// Where the portrait shell starts: just above the shoulder buttons, so - HOME + sit on black.
+  static func portraitShellTop(size: CGSize, pictureBottom: CGFloat) -> CGFloat {
+    let s = portraitScale(size: size, pictureBottom: pictureBottom)
+    let boxTop = size.height - 4 - GamePadLayout.box.height * s
+    let shoulders = min(GamePadLayout.lShoulders.zl.minY, GamePadLayout.lShoulders.l.minY,
+                        GamePadLayout.rShoulders.r.minY, GamePadLayout.rShoulders.zr.minY) * s
+    let top = boxTop + shoulders - 14
+    // Too little room between the menu row and the shoulders: the shell takes in the menu row, as before.
+    let menuBottom = pictureBottom + 10 + portraitMenuRow / 2 + (34 * s + 4) / 2
+    return top < menuBottom + 10 ? pictureBottom : top
+  }
+
+  /// Where portraitBody puts each control, for the shell's recesses (same math as the layout below).
+  static func portraitWells(size: CGSize, pictureBottom: CGFloat) -> [(SkinShape, CGRect)] {
+    let L = GamePadLayout.self
+    let s = portraitScale(size: size, pictureBottom: pictureBottom)
+    func sc(_ r: CGRect, _ origin: CGPoint) -> CGRect {
+      CGRect(x: origin.x + r.minX * s, y: origin.y + r.minY * s, width: r.width * s, height: r.height * s)
+    }
+    let box = CGSize(width: L.box.width * s, height: L.box.height * s)
+    let left = CGPoint(x: 6, y: size.height - 4 - box.height)
+    let right = CGPoint(x: size.width - 6 - box.width, y: left.y)
+    let m = 34 * s, gap = 28 * s
+    let rowY = pictureBottom + 10 + portraitMenuRow / 2
+    var x = size.width / 2 - (m * 3 + 4 + gap * 2) / 2
+    var menu: [(SkinShape, CGRect)] = []
+    for d in [m, m + 4, m] {
+      menu.append((.circle, CGRect(x: x, y: rowY - d / 2, width: d, height: d)))
+      x += d + gap
+    }
+    // The menu row gets wells only when the shell reaches up to it (short screens).
+    if rowY - m / 2 < portraitShellTop(size: size, pictureBottom: pictureBottom) { menu = [] }
+    return menu + [
+      (.roundedRect, sc(L.lShoulders.zl, left)), (.roundedRect, sc(L.lShoulders.l, left)),
+      (.stick, sc(L.stick, left)), (.dpad, sc(L.dpad, left)),
+      (.roundedRect, sc(L.rShoulders.r, right)), (.roundedRect, sc(L.rShoulders.zr, right)),
+      (.stick, sc(L.stick, right)),
+      (.circle, sc(L.x, right)), (.circle, sc(L.y, right)), (.circle, sc(L.a, right)), (.circle, sc(L.b, right)),
+    ]
+  }
+
+  private func portraitBody(_ geo: GeometryProxy) -> some View {
+    let menuRow = Self.portraitMenuRow
+    let s = Self.portraitScale(size: geo.size, pictureBottom: pictureBottom)
     let m = 34 * s
+    let face = lightBackground ? PadPalette.slate : PadPalette.silver
+    // - and + sit on black above the shell unless the shell reaches up to them.
+    let menuOnShell = Self.portraitShellTop(size: geo.size, pictureBottom: pictureBottom) <= pictureBottom + 10
+    let menuFace = menuOnShell ? face : PadPalette.silver
     return VStack(spacing: 0) {
       Color.clear.frame(height: pictureBottom + 10)
       HStack(spacing: 28 * s) {
-        PadPartButton(button: .minus, shape: .circle, size: CGSize(width: m, height: m), base: PadPalette.silver, symbol: "minus", input: input)
+        PadPartButton(button: .minus, shape: .circle, size: CGSize(width: m, height: m), base: menuFace, symbol: "minus", input: input)
         PadPartButton(button: .home, shape: .circle, size: CGSize(width: m + 4, height: m + 4), base: PadPalette.blue, symbol: "house.fill", input: input)
-        PadPartButton(button: .plus, shape: .circle, size: CGSize(width: m, height: m), base: PadPalette.silver, symbol: "plus", input: input)
+        PadPartButton(button: .plus, shape: .circle, size: CGSize(width: m, height: m), base: menuFace, symbol: "plus", input: input)
       }
       .frame(height: menuRow)
       Spacer(minLength: 0)
       HStack(alignment: .bottom, spacing: 0) {
-        GamePadSide(left: true, s: s, input: input)
+        GamePadSide(left: true, s: s, face: face, input: input)
         Spacer(minLength: 0)
-        GamePadSide(left: false, s: s, menuButtons: false, input: input)
+        GamePadSide(left: false, s: s, menuButtons: false, face: face, input: input)
       }
       .padding(.horizontal, 6)
       .padding(.bottom, 4)
@@ -227,6 +281,8 @@ struct GamePadSide: View {
   let s: CGFloat
   /// - and + in this side's box (not used now: landscape has them at the top centre, portrait in the menu row).
   var menuButtons = true
+  /// The color of the light parts (L, R, ABXY, - and +).
+  var face = PadPalette.silver
   @ObservedObject var input: PadInput
 
   private func sc(_ r: CGRect) -> CGRect { CGRect(x: r.minX * s, y: r.minY * s, width: r.width * s, height: r.height * s) }
@@ -238,21 +294,21 @@ struct GamePadSide: View {
       // no grip panel: the controls float over the game like the GameCube app's landscape layout
       if left {
         place(sc(L.lShoulders.zl)) { PadPartButton(button: .zl, shape: .tab, size: $0, base: PadPalette.slate, text: "ZL", input: input) }
-        place(sc(L.lShoulders.l)) { PadPartButton(button: .l, shape: .tab, size: $0, base: PadPalette.silver, text: "L", input: input) }
+        place(sc(L.lShoulders.l)) { PadPartButton(button: .l, shape: .tab, size: $0, base: face, text: "L", input: input) }
         place(sc(L.stick)) { PadStick(size: $0, value: Binding(get: { input.touchLeft }, set: { input.touchLeft = $0 }), click: .stickL, input: input) }
         place(sc(L.dpad)) { PadDPad(size: $0, input: input) }
       } else {
-        place(sc(L.rShoulders.r)) { PadPartButton(button: .r, shape: .tab, size: $0, base: PadPalette.silver, text: "R", input: input) }
+        place(sc(L.rShoulders.r)) { PadPartButton(button: .r, shape: .tab, size: $0, base: face, text: "R", input: input) }
         place(sc(L.rShoulders.zr)) { PadPartButton(button: .zr, shape: .tab, size: $0, base: PadPalette.slate, text: "ZR", input: input) }
         place(sc(L.stick)) { PadStick(size: $0, value: Binding(get: { input.touchRight }, set: { input.touchRight = $0 }), click: .stickR, input: input) }
         // Wii U positions: X top, Y left, A right, B bottom.
-        place(sc(L.x)) { PadPartButton(button: .x, shape: .circle, size: $0, base: PadPalette.silver, text: "X", input: input) }
-        place(sc(L.y)) { PadPartButton(button: .y, shape: .circle, size: $0, base: PadPalette.silver, text: "Y", input: input) }
-        place(sc(L.a)) { PadPartButton(button: .a, shape: .circle, size: $0, base: PadPalette.silver, text: "A", input: input) }
-        place(sc(L.b)) { PadPartButton(button: .b, shape: .circle, size: $0, base: PadPalette.silver, text: "B", input: input) }
+        place(sc(L.x)) { PadPartButton(button: .x, shape: .circle, size: $0, base: face, text: "X", input: input) }
+        place(sc(L.y)) { PadPartButton(button: .y, shape: .circle, size: $0, base: face, text: "Y", input: input) }
+        place(sc(L.a)) { PadPartButton(button: .a, shape: .circle, size: $0, base: face, text: "A", input: input) }
+        place(sc(L.b)) { PadPartButton(button: .b, shape: .circle, size: $0, base: face, text: "B", input: input) }
         if menuButtons {
-          place(sc(L.minus)) { PadPartButton(button: .minus, shape: .circle, size: $0, base: PadPalette.silver, symbol: "minus", input: input) }
-          place(sc(L.plus)) { PadPartButton(button: .plus, shape: .circle, size: $0, base: PadPalette.silver, symbol: "plus", input: input) }
+          place(sc(L.minus)) { PadPartButton(button: .minus, shape: .circle, size: $0, base: face, symbol: "minus", input: input) }
+          place(sc(L.plus)) { PadPartButton(button: .plus, shape: .circle, size: $0, base: face, symbol: "plus", input: input) }
         }
       }
     }

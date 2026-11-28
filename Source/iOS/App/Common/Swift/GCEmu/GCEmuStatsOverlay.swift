@@ -13,10 +13,13 @@ struct GCEmuStatsOverlay: View {
 
   /// Set by the free play session (Phase 6). Not persisted.
   static var forced = false
+  /// Free play time left on this console, while it counts.
+  static var freePlayLeft: (() -> TimeInterval?)?
 
   @AppStorage(defaultsKey) private var enabled = false
   @State private var fps = 0.0
   @State private var speed = 0.0
+  @State private var left: TimeInterval?
 
   var body: some View {
     if enabled || Self.forced {
@@ -36,6 +39,14 @@ struct GCEmuStatsOverlay: View {
       Text("·").foregroundStyle(.white.opacity(0.5))
       Text("\(Int((speed * 100).rounded()))%")
         .foregroundStyle(speedColor)
+      #if os(iOS)
+      if let left {
+        Text("·").foregroundStyle(.white.opacity(0.5))
+        Image(systemName: "hourglass").imageScale(.small)
+        Text(UnlockText.clock(left))
+          .accessibilityLabel(UnlockText.clockLabel(left))
+      }
+      #endif
     }
     .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
     .foregroundStyle(.white)
@@ -56,5 +67,6 @@ struct GCEmuStatsOverlay: View {
     let snap = DOLPerfBridge.snapshot()
     fps = snap["fps"]?.doubleValue ?? 0
     speed = snap["speed"]?.doubleValue ?? 0
+    left = Self.freePlayLeft?()
   }
 }

@@ -4,6 +4,7 @@
 #include "Core/HW/GCPadEmu.h"
 
 #include <array>
+#include <cstdio>
 
 #include "Common/Common.h"
 #include "Common/CommonTypes.h"
@@ -59,6 +60,7 @@ GCPad::GCPad(const unsigned int index) : m_index(index)
 
   // triggers
   groups.emplace_back(m_triggers = new ControllerEmu::MixedTriggers(TRIGGERS_GROUP));
+  m_triggers->AddLightPressSetting();
   for (const char* named_trigger : {L_DIGITAL, R_DIGITAL, L_ANALOG, R_ANALOG})
   {
     m_triggers->AddInput(Translatability::Translate, named_trigger);
@@ -182,6 +184,20 @@ GCPadStatus GCPad::GetInput() const
   m_triggers->GetState(&pad.button, trigger_bitmasks, triggers.data(), m_input_override_function);
   pad.triggerLeft = MapFloat<u8>(triggers[0], 0);
   pad.triggerRight = MapFloat<u8>(triggers[1], 0);
+
+#ifdef _DEBUG
+  // Z, the L/R clicks and the analog L/R (in steps of 16) as the game sees them, on every change.
+  static std::array<u32, 4> s_last{};
+  constexpr u16 watched = PAD_TRIGGER_Z | PAD_TRIGGER_L | PAD_TRIGGER_R;
+  const u32 now = (pad.button & watched) | (u32(pad.triggerLeft >> 4) << 16) | (u32(pad.triggerRight >> 4) << 24);
+  if (m_index < s_last.size() && now != s_last[m_index])
+  {
+    fprintf(stderr, "GCPAD%u Z=%d L=%d R=%d analogL=%u analogR=%u\n", m_index + 1,
+            !!(pad.button & PAD_TRIGGER_Z), !!(pad.button & PAD_TRIGGER_L),
+            !!(pad.button & PAD_TRIGGER_R), pad.triggerLeft, pad.triggerRight);
+    s_last[m_index] = now;
+  }
+#endif
 
   return pad;
 }

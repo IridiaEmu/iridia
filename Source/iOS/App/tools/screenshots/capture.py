@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Manifest-driven screenshot harness for iCube.
+Manifest-driven screenshot harness for Iridia.
 
 Two APIs, no vision round-trips:
 
@@ -209,7 +209,7 @@ PREPARE_DEFAULTS = {
     # FirstRunInitializationService enqueues the "unofficial build" boot notice
     # only when launch_times == 0. A non-zero value means "not a first run".
     "launch_times": ("-int", "5"),
-    # The "Welcome to iCube" import/remote-source onboarding overlay.
+    # The "Welcome to Iridia" import/remote-source onboarding overlay.
     "onboarding_seen_v1": ("-bool", "YES"),
 }
 # The TipKit coach marks ("Import Game", ...) have no defaults key; screenshot
@@ -318,7 +318,7 @@ def main():
     ap.add_argument("--udid")
     ap.add_argument("--device", choices=["iphone", "ipad", "appletv"])
     ap.add_argument("--out")
-    ap.add_argument("--bundle-id", default=os.environ.get("ICUBE_BUNDLE_ID", ""))
+    ap.add_argument("--bundle-id", default=os.environ.get("IRIDIA_BUNDLE_ID", ""))
     ap.add_argument("--manifest", default=os.path.join(HERE, "shots.json"))
     ap.add_argument("--only", nargs="*", default=None,
                     help="capture just these shot names")

@@ -193,10 +193,10 @@ void CheckForPixelFormatSupport(const MetalPixelFormatSupport& support)
         setUncompressed(Latte::E_GX2SURFFMT::BC5_UNORM, MTL::PixelFormatRG32Float, 8, TextureDecoder_BC5_UNORM_uncompress::getInstance());
         setUncompressed(Latte::E_GX2SURFFMT::BC5_SNORM, MTL::PixelFormatRG32Float, 8, TextureDecoder_BC5_SNORM_uncompress::getInstance());
 
-        // Iridia study: IRIDIA_BC_ASTC=1 transcodes the unorm BC formats to ASTC 4x4 at upload instead (1 byte per
-        // texel instead of 16; ASTC is lossy, see IridiaAstc.h). The snorm BC4/BC5 formats keep the decode above
-        // (ASTC has no signed formats).
-        if (iridia_getenv("IRIDIA_BC_ASTC") && atoi(iridia_getenv("IRIDIA_BC_ASTC")) == 1)
+        // The unorm BC formats are transcoded to ASTC 4x4 at upload instead (1 byte per texel instead of 16, which
+        // is what lets the big games fit on 4 GB devices; ASTC is lossy, see IridiaAstc.h). The snorm BC4/BC5
+        // formats keep the decode above (ASTC has no signed formats). IRIDIA_BC_ASTC=0 turns it off for tests.
+        if (!(iridia_getenv("IRIDIA_BC_ASTC") && atoi(iridia_getenv("IRIDIA_BC_ASTC")) == 0))
         {
             using IridiaAstc::Src;
             auto setAstc = [](Latte::E_GX2SURFFMT f, bool srgb, TextureDecoder* dec) {

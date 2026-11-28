@@ -48,7 +48,7 @@ public enum ContinuityPairingMath {
         clientPublicKey: Data,
         serverPublicKey: Data
     ) -> Data {
-        var transcript = Data("icube-continuity-pair-v1|".utf8)
+        var transcript = Data("iridia-continuity-pair-v1|".utf8)
         transcript += Data("\(pairingId)|\(clientId)|\(serverId)|".utf8)
         transcript += clientPublicKey
         transcript += Data("|".utf8)
@@ -76,7 +76,7 @@ public enum ContinuityPairingMath {
     /// What a trusted peer signs to claim a session: the nonce bound to both
     /// identities, so a captured signature cannot be replayed at another server.
     public static func authMessage(nonce: Data, peerId: String, serverId: String) -> Data {
-        var message = Data("icube-continuity-auth-v1|".utf8)
+        var message = Data("iridia-continuity-auth-v1|".utf8)
         message += Data("\(peerId)|\(serverId)|".utf8)
         message += nonce
         return message

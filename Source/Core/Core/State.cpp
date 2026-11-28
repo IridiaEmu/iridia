@@ -99,7 +99,7 @@ struct CompressAndDumpStateArgs
 static Common::WorkQueueThreadSP<CompressAndDumpStateArgs> s_compress_and_dump_thread;
 
 // Don't forget to increase this after doing changes on the savestate system
-// iCube: upstream is 192 (PR 14646); +1 for the bounded Auto VISkip gating state in
+// Iridia: upstream is 192 (PR 14646); +1 for the bounded Auto VISkip gating state in
 // VideoInterface::DoState. Keep this strictly above upstream's value at every merge.
 constexpr u32 STATE_VERSION = 193;
 
@@ -225,7 +225,7 @@ static bool CheckIfStateLoadIsAllowed(Core::System& system)
   return true;
 }
 
-// iCube: keeps the dual-core GPU thread from reading the FIFO for the whole DoState. A save or load
+// Iridia: keeps the dual-core GPU thread from reading the FIFO for the whole DoState. A save or load
 // made while the game runs executes as a CPU-thread job with the GPU thread still running, and the
 // video state (FIFO and CP registers) is done first, on the GPU thread, before RAM. On a load, the
 // GPU thread then went on reading the restored FIFO's pending commands from RAM that still held the
@@ -513,7 +513,7 @@ static void CompressAndDumpState(Core::System& system, const CompressAndDumpStat
   }
 }
 
-// iCube: Core::RunOnCPUThread runs its job inline on the caller when the core is not Running.
+// Iridia: Core::RunOnCPUThread runs its job inline on the caller when the core is not Running.
 // A save or load whose caller saw a running core can still land there if Core::Stop flips the
 // state in between (e.g. TVEmulationBridge.stop's auto-state save racing the host queue's stop),
 // and then DoState runs against a video backend that is shutting down: it blocks forever on the

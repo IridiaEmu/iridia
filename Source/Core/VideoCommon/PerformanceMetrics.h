@@ -45,7 +45,7 @@ public:
   // Last raw frame time in ms (per-frame, atomic, any thread). For 1%-low capture.
   double GetLastRawFrameTimeMs() const;
 
-  // --- iCube adaptive-controller sensors ---
+  // --- Iridia adaptive-controller sensors ---
   // Frame-time stability of the *presented* stream (host-thread frame counter), in seconds.
   // Both are flushed every present by DrawImGuiStats() -> UpdateStats(), which runs
   // unconditionally regardless of overlay visibility, so these are safe to poll from the
@@ -94,7 +94,7 @@ public:
   // bound; callers publish it via SetBound. Pure function (no global state), any thread.
   static Bound ClassifyBound(double speed, double max_speed, double speed_threshold);
 
-  // Whether the iCube adaptive clock controller is currently running. Set by EmulationCoordinator
+  // Whether the Iridia adaptive clock controller is currently running. Set by EmulationCoordinator
   // when it starts/stops the controller. Consulted by CoreTiming::GetVISkip so VI-skip can be
   // forced Off while the adaptive clock is on (step #4): VI-skip drops vblank IRQs to catch up,
   // which corrupts the adaptive clock's GetSpeed sensor (it reads "keeping up" only because frames
@@ -144,7 +144,7 @@ private:
   DT m_time_sleeping{};
   u64 m_cpu_wait_base_ns = 0;
 
-  // --- iCube StallMetrics window hook ---
+  // --- Iridia StallMetrics window hook ---
   // The StallMetrics report rolls on the same cadence as the speed/maxSpeed sensors, but gated to a
   // ~1 s wall window (the per-marker rate is far too fast for a human-readable stall table). These
   // track the previous boundary so CountPerformanceMarker can pass StallMetrics the wall time and

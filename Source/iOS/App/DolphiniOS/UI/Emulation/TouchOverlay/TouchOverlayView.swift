@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #if os(iOS)
+import GCControlsCore
+import GCControlsUI
 import SwiftUI
 import UIKit
 
@@ -38,6 +40,7 @@ struct TouchOverlayView: View {
   /// opacity, and the controls are drawn at it while being moved.
   private let gameID: String?
   @State private var gameOpacity: Float = DOLConfigBridge.mainTouchPadOpacity()
+  @AppStorage(PadBackdrop.Console.wii.key) private var backdropRaw = PadBackdrop.Console.wii.defaultChoice.rawValue
   @State private var openedOpacity: Float = DOLConfigBridge.mainTouchPadOpacity()
 
   /// - Parameter initialEditMode: opens straight into an edit mode, for
@@ -106,6 +109,15 @@ struct TouchOverlayView: View {
         ? Self.topRightClearance(otherBoxes, canvas: canvas, safeArea: safeArea) : 0
 
       ZStack {
+        // Upright, the controls sit on a shell over the bottom half of the screen, like the GameCube pad.
+        if orientation == .portrait {
+          let wells = Self.shellWells(positionedLayouts, boxes: otherBoxes)
+          // Small screens place controls above the middle: start the shell just above the highest one.
+          let top = min(canvas.height * 0.5, (wells.map(\.1.minY).min() ?? canvas.height) - 16)
+          PadShellBackground(style: PadBackdrop.choice(raw: backdropRaw, for: .wii).style,
+                             rect: CGRect(x: 0, y: max(0, top), width: canvas.width, height: canvas.height - max(0, top)),
+                             controls: wells)
+        }
         // Long-press-to-edit lives on a background layer BELOW every control surface, not on the
         // whole ZStack: attaching it to the container would let UIKit's ancestor gesture
         // recognizer cancel an in-progress touch on a button/D-pad/stick underneath it (its
@@ -146,6 +158,26 @@ struct TouchOverlayView: View {
       // `.ignoresSafeArea()` positions an explicitly sized frame.
       .frame(width: canvas.width, height: canvas.height)
       .offset(x: -geometry.hostOrigin.x, y: -geometry.hostOrigin.y)
+    }
+  }
+
+  /// One recess per control under the shell, from each group's box and its controls' frames in it.
+  static func shellWells(_ layouts: [TouchOverlayGroupLayout], boxes: [CGRect]) -> [(SkinShape, CGRect)] {
+    zip(layouts, boxes).flatMap { layout, box -> [(SkinShape, CGRect)] in
+      guard layout.size.width > 0, layout.size.height > 0 else { return [] }
+      let sx = box.width / layout.size.width, sy = box.height / layout.size.height
+      return layout.controls.compactMap { control in
+        let f = control.frame
+        let rect = CGRect(x: box.minX + f.minX * sx, y: box.minY + f.minY * sy, width: f.width * sx, height: f.height * sy)
+        switch control.kind {
+        case .irSurface: return nil
+        case .stick: return (.stick, rect)
+        case .dpad: return (.dpad, rect)
+        case .button, .axisButton, .buttons:
+          let ratio = rect.width / max(rect.height, 1)
+          return (ratio > 0.8 && ratio < 1.25 ? .circle : .pill, rect)
+        }
+      }
     }
   }
 

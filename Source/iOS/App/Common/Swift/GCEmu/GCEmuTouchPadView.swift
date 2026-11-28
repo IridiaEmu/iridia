@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// gc-emu: our on-screen GameCube controller (Packages/GCControls) inside the iCube
-// baseline app, replacing iCube's TCGameCubePad. It feeds iCube's existing input
+// gc-emu: our on-screen GameCube controller (Packages/GCControls) inside the Iridia
+// baseline app, replacing Iridia's TCGameCubePad. It feeds Iridia's existing input
 // path (TCManagerInterface), sending only the inputs that changed.
 //
 // Temporary bridge until our own app shell (Phase 5) and the lock-free core read
@@ -12,7 +12,41 @@ import GCControlsCore
 import GCControlsUI
 import UIKit
 
+/// What a plain tap on the on-screen L and R does (chosen in Edit Layout). Not set: L full, R light.
+enum GCTouchTriggerTap {
+  static let lKey = "gc_touch_l_tap"
+  static let rKey = "gc_touch_r_tap"
+
+  static var l: TriggerTap {
+    get { UserDefaults.standard.string(forKey: lKey).flatMap(TriggerTap.init(rawValue:)) ?? .full }
+    set { UserDefaults.standard.set(newValue.rawValue, forKey: lKey) }
+  }
+
+  static var r: TriggerTap {
+    get { UserDefaults.standard.string(forKey: rKey).flatMap(TriggerTap.init(rawValue:)) ?? .light }
+    set { UserDefaults.standard.set(newValue.rawValue, forKey: rKey) }
+  }
+}
+
+extension Notification.Name {
+  /// A GameCube touch layout was edited or reset: a pad in a running game loads it again.
+  static let gcEmuLayoutChanged = Notification.Name("GCEmuLayoutChanged")
+}
+
 final class GCEmuTouchPadView: UIView {
+  /// Where GameCube layouts live, for play and for Edit Layout alike.
+  static func layoutStore() -> LayoutOverrideStore {
+    LayoutOverrideStore(directory: LayoutOverrideStore.defaultDirectory())
+  }
+
+  /// Puts every GameCube layout (portrait and landscape) back to the default.
+  static func resetAllLayouts(store: LayoutOverrideStore = layoutStore()) {
+    for orientation in [SkinOrientation.portrait, .landscape] {
+      store.reset(skin: BuiltinSkins.default.identifier, orientation: orientation)
+    }
+    NotificationCenter.default.post(name: .gcEmuLayoutChanged, object: nil)
+  }
+
   /// Touchscreen controller port, assigned by the emulation screen.
   var port: Int = 0 {
     didSet {
@@ -24,12 +58,21 @@ final class GCEmuTouchPadView: UIView {
   }
 
   private let pad = TouchControllerView(frame: .zero)
-  private let overrideStore = LayoutOverrideStore(directory: LayoutOverrideStore.defaultDirectory())
+  private let overrideStore: LayoutOverrideStore
+  private var layoutObserver: NSObjectProtocol?
+
+  /// Edit Layout: touches move (drag) and resize (pinch) controls instead of playing; each change is saved.
+  /// An editing pad sends no input.
+  var isEditing = false {
+    didSet { pad.isEditing = isEditing }
+  }
+
+  var currentOverrides: LayoutOverrides { pad.overrides }
   private var last = PadState.neutralPacked
   private var current = PadState.neutralPacked
   private var loadedOrientation: SkinOrientation?
 
-  // iCube's GameCube button IDs (TCButtonType).
+  // Iridia's GameCube button IDs (TCButtonType).
   private static let buttonIDs: [(GCButtons, Int)] = [
     (.a, TCButtonType.gcButtonA.rawValue), (.b, TCButtonType.gcButtonB.rawValue),
     (.start, TCButtonType.gcButtonStart.rawValue), (.x, TCButtonType.gcButtonX.rawValue),
@@ -38,27 +81,72 @@ final class GCEmuTouchPadView: UIView {
     (.dpadLeft, TCButtonType.gcButtonLeft.rawValue), (.dpadRight, TCButtonType.gcButtonRight.rawValue),
   ]
 
-  override init(frame: CGRect) {
+  override convenience init(frame: CGRect) {
+    self.init(frame: frame, store: Self.layoutStore())
+  }
+
+  init(frame: CGRect, store: LayoutOverrideStore) {
+    overrideStore = store
     super.init(frame: frame)
     backgroundColor = .clear
     isMultipleTouchEnabled = true
     pad.skin = BuiltinSkins.default
     pad.onStateChange = { [weak self] packed in self?.send(packed) }
     pad.onMenu = { NotificationCenter.default.post(name: Notification.Name("DOLShowPauseMenu"), object: nil) }
+    pad.onOverridesChanged = { [weak self] in self?.saveLayout($0) }
     pad.settings.hapticsEnabled = IridiaHaptics.enabled
+    pad.settings.lTap = GCTouchTriggerTap.l
+    pad.settings.rTap = GCTouchTriggerTap.r
+    pad.shellStyle = PadBackdrop.gameCubeShellStyle()
     addSubview(pad)
-    // Follow Settings > Controllers > Vibration, also when it's changed from the pause menu mid-game.
+    observeLayoutChanges()
+    // Follow Settings > Controllers > Vibration and the controller background, also when they change mid-game.
     defaultsObserver = NotificationCenter.default.addObserver(
       forName: UserDefaults.didChangeNotification, object: nil, queue: .main
     ) { [weak self] _ in
       MainActor.assumeIsolated {
-        guard let self, self.pad.settings.hapticsEnabled != IridiaHaptics.enabled else { return }
-        self.pad.settings.hapticsEnabled = IridiaHaptics.enabled
+        guard let self else { return }
+        var settings = self.pad.settings
+        settings.hapticsEnabled = IridiaHaptics.enabled
+        settings.lTap = GCTouchTriggerTap.l
+        settings.rTap = GCTouchTriggerTap.r
+        if settings != self.pad.settings { self.pad.settings = settings }
+        self.pad.shellStyle = PadBackdrop.gameCubeShellStyle()
       }
     }
   }
 
   private var defaultsObserver: NSObjectProtocol?
+
+  private func observeLayoutChanges() {
+    layoutObserver = NotificationCenter.default.addObserver(forName: .gcEmuLayoutChanged, object: nil, queue: .main) { [weak self] note in
+      MainActor.assumeIsolated {
+        guard let self, note.object as? GCEmuTouchPadView !== self else { return }
+        self.reloadLayout()
+      }
+    }
+  }
+
+  private var orientationNow: SkinOrientation { bounds.width > bounds.height ? .landscape : .portrait }
+
+  func reloadLayout() {
+    let o = loadedOrientation ?? orientationNow
+    pad.overrides = overrideStore.load(skin: pad.skin.identifier, orientation: o)
+  }
+
+  func saveLayout(_ overrides: LayoutOverrides) {
+    overrideStore.save(overrides, skin: pad.skin.identifier, orientation: loadedOrientation ?? orientationNow)
+    NotificationCenter.default.post(name: .gcEmuLayoutChanged, object: self)
+  }
+
+  /// Edit Layout's Reset: both orientations back to the default.
+  func resetLayout() {
+    for orientation in [SkinOrientation.portrait, .landscape] {
+      overrideStore.reset(skin: pad.skin.identifier, orientation: orientation)
+    }
+    pad.overrides = LayoutOverrides()
+    NotificationCenter.default.post(name: .gcEmuLayoutChanged, object: self)
+  }
 
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
@@ -89,7 +177,7 @@ final class GCEmuTouchPadView: UIView {
   }
 
   /// Only touches that land on our controls are ours; everything else reaches the
-  /// game view and iCube's gestures underneath.
+  /// game view and Iridia's gestures underneath.
   override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
     let p = convert(point, to: pad)
     return pad.point(inside: p, with: event) ? pad.hitTest(p, with: event) : nil
@@ -97,11 +185,13 @@ final class GCEmuTouchPadView: UIView {
 
   override func willMove(toSuperview newSuperview: UIView?) {
     super.willMove(toSuperview: newSuperview)
-    if newSuperview == nil { release() }
+    if newSuperview == nil, !isEditing { release() }
   }
 
   deinit {
     if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+    if let layoutObserver { NotificationCenter.default.removeObserver(layoutObserver) }
+    guard !isEditing else { return }
     let p = port
     DispatchQueue.main.async { TCManagerInterface.clearAll(forController: p) }
   }
@@ -135,7 +225,7 @@ final class GCEmuTouchPadView: UIView {
     sendTrigger(TCButtonType.gcTriggerR.rawValue, new.triggerR, old.triggerR, click: new.buttons.contains(.r), wasClick: old.buttons.contains(.r))
   }
 
-  /// iCube/Android ButtonManager convention: base+1…+4 = up, down, left, right, each
+  /// Iridia/Android ButtonManager convention: base+1…+4 = up, down, left, right, each
   /// carrying the signed axis value in screen space (+y = down), as TCJoystick sends it.
   private func sendStick(base: Int, x: UInt8, y: UInt8) {
     let fx = Float(Int(x) - 128) / 127

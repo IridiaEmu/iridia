@@ -50,28 +50,58 @@ enum WiiUImport {
 
   enum KeyError: LocalizedError {
     case noKeys
-    var errorDescription: String? { L("That isn't a disc key. A key is 32 characters, using 0 to 9 and A to F.") }
+    case unreadableKeysFile
+    var errorDescription: String? {
+      switch self {
+      case .noKeys: return L("That isn't a disc key. A key is 32 characters, using 0 to 9 and A to F.")
+      case .unreadableKeysFile: return L("keys.txt in the Wii U folder couldn't be read, so it wasn't changed. Save it as plain text and try again.")
+      }
+    }
+  }
+
+  /// A text file as a string, whatever encoding a text editor saved it in (UTF-8, UTF-16 with a byte order
+  /// mark, or Latin-1). Nil if it can't be read.
+  nonisolated static func readText(_ url: URL) -> String? {
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    for encoding in [String.Encoding.utf8, .utf16, .isoLatin1] {
+      if let text = String(data: data, encoding: encoding) { return text }
+    }
+    return nil
   }
 
   /// The key on a keys.txt line, the way the core reads it: before any # or ;, without spaces, dashes or
   /// underscores. Nil unless it's 32 hex characters (anything else would make the core show an error).
+  /// Also drops any other spacing a paste can carry (no-break spaces, a byte order mark, zero-width spaces).
   nonisolated static func key(in line: Substring) -> String? {
     let text = line.prefix { $0 != "#" && $0 != ";" }
-    let k = text.filter { !" \t-_".contains($0) }.lowercased()
+    var k = text.filter { !$0.isWhitespace && !"-_:\u{FEFF}\u{200B}".contains($0) }.lowercased()
+    if k.hasPrefix("0x") { k.removeFirst(2) }
     return k.count == 32 && k.allSatisfy(\.isHexDigit) ? k : nil
+  }
+
+  /// The keys in a keys.txt, in order, each once.
+  nonisolated static func keys(in text: String) -> [String] {
+    var seen = Set<String>()
+    return text.split(whereSeparator: \.isNewline).compactMap { key(in: $0) }.filter { seen.insert($0).inserted }
   }
 
   /// Adds the keys in `source` that the Wii U folder's keys.txt doesn't have yet. Returns how many.
   nonisolated static func mergeKeys(from source: URL, into folder: URL) throws -> Int {
-    try mergeKeys(text: String(contentsOf: source, encoding: .utf8), into: folder)
+    guard let text = readText(source) else { throw KeyError.noKeys }
+    return try mergeKeys(text: text, into: folder)
   }
 
   /// Adds the keys in `incoming` that keys.txt doesn't have yet (other lines are left out). Returns how many;
   /// throws when `incoming` has no key at all.
   nonisolated static func mergeKeys(text incoming: String, into folder: URL) throws -> Int {
     let target = folder.appendingPathComponent("keys.txt")
-    let existing = (try? String(contentsOf: target, encoding: .utf8)) ?? ""
-    var known = Set(existing.split(whereSeparator: \.isNewline).compactMap { key(in: $0) })
+    var existing = ""
+    if FileManager.default.fileExists(atPath: target.path) {
+      // Never rewrite a keys.txt we couldn't read: that would lose the keys already in it.
+      guard let text = readText(target) else { throw KeyError.unreadableKeysFile }
+      existing = text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text
+    }
+    var known = Set(keys(in: existing))
     var added: [String] = []
     var valid = 0
     for line in incoming.split(whereSeparator: \.isNewline) {
@@ -79,7 +109,12 @@ enum WiiUImport {
       valid += 1
       guard !known.contains(k) else { continue }
       known.insert(k)
-      added.append(line.contains("#") ? line.trimmingCharacters(in: .whitespaces) : k)
+      // the key as the core reads it, plus the player's comment if there was one
+      if let hash = line.firstIndex(of: "#") {
+        added.append(k + " " + line[hash...].trimmingCharacters(in: .whitespaces))
+      } else {
+        added.append(k)
+      }
     }
     guard valid > 0 else { throw KeyError.noKeys }
     guard !added.isEmpty else { return 0 }

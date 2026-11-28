@@ -4,7 +4,7 @@
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Covers `PlayerScreenModelBuilder` (controller hub spec, Testing: "sections per system and
 /// device; Advanced collapsed by default; Pointer & Motion only where it applies"), plus the

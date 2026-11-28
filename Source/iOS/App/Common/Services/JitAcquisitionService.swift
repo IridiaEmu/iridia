@@ -11,10 +11,6 @@ class JitAcquisitionService: UIResponder, UIApplicationDelegate {
 
     if !manager.acquiredJit {
       manager.acquireJitByPTrace()
-
-      #if NONJAILBROKEN || APPSTORE
-      manager.acquireJitByAltServer()
-      #endif
     }
 
     return true

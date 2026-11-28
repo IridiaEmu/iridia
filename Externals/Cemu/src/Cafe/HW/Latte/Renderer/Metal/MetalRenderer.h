@@ -408,6 +408,14 @@ public:
         return m_supportsMetal3;
     }
 
+    // object and mesh stages only exist where mesh shaders do (not on A12-class GPUs)
+    MTL::RenderStages IridiaDeviceStages(MTL::RenderStages stages) const
+    {
+        if (!SupportsMeshShaders())
+            stages &= ~(MTL::RenderStageObject | MTL::RenderStageMesh);
+        return stages ? stages : MTL::RenderStageVertex;
+    }
+
     bool SupportsMeshShaders() const
     {
         return m_supportsMeshShaders;
@@ -598,6 +606,8 @@ private:
 	std::thread m_iridiaWarmThread;
 	std::vector<std::pair<size_t, size_t>> m_iridiaPassReads; // buffer cache ranges read by draws of the open render pass
 	struct IridiaRedirect { size_t offset, size; MTL::Buffer* buffer; size_t bufferOffset; };
+	uint32 m_iridiaPassW = ~0u, m_iridiaPassH = ~0u; // size of the current render pass (smallest attachment)
+	uint64 m_iridiaScissorClamps = 0;
 	MetalActiveFBOState m_iridiaResumeFBO; // render pass cut by a draw-count commit: the next pass reopens with its attachments if they cover the new ones
 	std::vector<IridiaRedirect> m_iridiaRedirects; // buffer cache ranges whose newest data is in staging (open render pass only)
 	void IridiaBindCacheBuffer(MTL::RenderCommandEncoder* encoder, MetalShaderType shaderType, size_t offset, size_t size, uint32 index);

@@ -43,7 +43,7 @@ final class WebServerPageRendererTests: XCTestCase {
 
     func testUploadPageEscapesScriptCloseInCurrentPath() {
         let html = WebServerPageRenderer.uploadPage(
-            appName: "iCube", ipAddress: "10.0.0.5", portSuffix: "",
+            appName: "Iridia", ipAddress: "10.0.0.5", portSuffix: "",
             fileRows: "<tr><td>row</td></tr>",
             currentPath: "</script><script>alert(1)</script>")
         XCTAssertTrue(html.contains("<\\/script>"), "the injected path must not close the script block")
@@ -59,10 +59,10 @@ final class WebServerPageRendererTests: XCTestCase {
     }
 
     func testUploadPageHasNoUnrenderedTokensAndUsesAppName() {
-        let html = WebServerPageRenderer.uploadPage(appName: "iCube", ipAddress: "10.0.0.5", portSuffix: "",
+        let html = WebServerPageRenderer.uploadPage(appName: "Iridia", ipAddress: "10.0.0.5", portSuffix: "",
                                                     fileRows: "<tr><td>row</td></tr>", currentPath: "Wii")
         XCTAssertFalse(html.contains("{{"), "unrendered token in page")
-        XCTAssertTrue(html.contains("iCube"))
+        XCTAssertTrue(html.contains("Iridia"))
         XCTAssertTrue(html.contains("http://10.0.0.5/"))
         XCTAssertTrue(html.contains("<tr><td>row</td></tr>"))
         XCTAssertTrue(html.contains("Wii"))

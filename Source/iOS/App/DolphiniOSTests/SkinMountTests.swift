@@ -4,7 +4,7 @@
 #if os(iOS)
 import Combine
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 @MainActor
 final class SkinMountTests: XCTestCase {

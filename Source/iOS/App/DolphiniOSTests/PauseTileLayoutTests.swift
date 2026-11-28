@@ -4,7 +4,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Spec §5.1: 6 columns on tvOS, 3 on an iPhone in portrait, 4 in landscape, 4–6 on iPad by width.
 final class PauseTileLayoutTests: XCTestCase {

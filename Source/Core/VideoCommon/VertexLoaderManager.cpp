@@ -52,7 +52,7 @@ static std::mutex s_vertex_loader_map_lock;
 static VertexLoaderMap s_vertex_loader_map;
 // TODO - change into array of pointers. Keep a map of all seen so far.
 
-// iCube (jitless): scratch buffer for re-running the CPU loader over the trailing three vertices
+// Iridia (jitless): scratch buffer for re-running the CPU loader over the trailing three vertices
 // to populate the position cache after a GPU-compute decode. Single-threaded (video thread) use.
 static std::vector<u8> s_cpu_cache_scratch;
 
@@ -453,7 +453,7 @@ int RunVertices(int vtx_attr_group, OpcodeDecoder::Primitive primitive, int coun
       const int max_vertices = 16380;  // Max is 16383, but 16380 is divisible by both 4 and 3
       const int run = CanSplit(primitive) && count > max_vertices ? max_vertices : count;
       count -= run;
-      // iCube (jitless): when GPU-compute vertex decode is enabled, the compute kernel writes
+      // Iridia (jitless): when GPU-compute vertex decode is enabled, the compute kernel writes
       // straight into the streaming vertex buffer the following draw consumes. CPU cull reads that
       // buffer immediately after decode, so it must be disabled for any draw we hand to the GPU
       // (the read would race the queued, not-yet-executed compute pass). Probe whether the backend

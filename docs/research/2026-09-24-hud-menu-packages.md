@@ -75,7 +75,7 @@ This document surveys Swift packages (SPM, iOS 17+/tvOS 17+, permissive licenses
 - **Dependencies:** None
 - **Verdict:** **Compact inline selector.** Use for menu sub-sections; not HUD/focus-focused.
 
-## Recommendation Ranked for iCube
+## Recommendation Ranked for Iridia
 
 1. **@FocusState + .focusable() (built-in)** — Start here. Zero dependencies, native tvOS focus resolution, data-driven menu rows via SwiftUI state. Maps game-controller dpad to focus via `UIFocusSystem.movement(in:direction:)` or `.onMoveCommand`.
 

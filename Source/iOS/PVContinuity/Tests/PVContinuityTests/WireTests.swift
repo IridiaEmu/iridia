@@ -85,7 +85,7 @@ final class AdvertisementCodecTests: XCTestCase {
                 platform: "gc", discNumber: 0, revision: 2
             ),
             saveStateStem: "GALE01",
-            urlCandidates: [URL(string: "http://icube.local/")!, URL(string: "http://192.168.1.5/")!],
+            urlCandidates: [URL(string: "http://iridia.local/")!, URL(string: "http://192.168.1.5/")!],
             sharesLibrary: true,
             peerId: "peer-1",
             deviceType: "ip"
@@ -205,12 +205,12 @@ final class AdvertisementCodecTests: XCTestCase {
         XCTAssertNil(ContinuityAdvertisement(userInfo: ["somethingElse": 1]))
     }
 
-    func testActivityTypeIsTheICubeOne() {
+    func testActivityTypeIsTheIridiaOne() {
         // Must match the NSUserActivityTypes entry in Info.plist / Info-TV.plist.
         XCTAssertEqual(ContinuityAdvertisement.activityType, "app.iridia.continuity.play")
     }
 
-    func testServiceTypeIsTheICubeOne() {
+    func testServiceTypeIsTheIridiaOne() {
         // Must match the NSBonjourServices entry in both Info.plists.
         XCTAssertEqual(ContinuityService.type, "_iridia-continuity._tcp")
     }

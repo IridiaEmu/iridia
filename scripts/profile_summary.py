@@ -5,8 +5,8 @@
 #
 #   xcrun xctrace export --input X.trace \
 #     --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' > X.xml
-#   scripts/profile_summary.py X.xml --process iCube --top 25 \
-#     --sym PVlibDolphin-ios=path/to/PVlibDolphin-ios --sym iCube=path/to/iCube
+#   scripts/profile_summary.py X.xml --process Iridia --top 25 \
+#     --sym PVlibDolphin-ios=path/to/PVlibDolphin-ios --sym Iridia=path/to/Iridia
 #
 # Sections: CPU per thread; binaries; top functions by self time; by inclusive time; and
 # "attributed": each sample charged to the nearest frame from one of the --sym binaries
@@ -22,7 +22,7 @@ from collections import Counter
 
 ap = argparse.ArgumentParser()
 ap.add_argument("xml")
-ap.add_argument("--process", default="iCube")
+ap.add_argument("--process", default="Iridia")
 ap.add_argument("--top", type=int, default=25)
 ap.add_argument("--sym", action="append", default=[], help="binary-name=path (repeatable)")
 ap.add_argument("--thread", default=None, help="only samples whose thread name contains this")

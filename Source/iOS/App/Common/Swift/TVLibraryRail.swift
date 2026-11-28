@@ -50,7 +50,7 @@ struct TVLibraryRail<ImportMenu: View, ViewMenu: View, SortMenu: View>: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: ICubeDesign.Spacing.xs.rawValue) {
+    VStack(alignment: .leading, spacing: IridiaDesign.Spacing.xs.rawValue) {
       searchRow
       libraryRow(icon: "house.fill", title: L("My Library"), item: .library, selected: destination == .home) {
         destination = .home
@@ -68,7 +68,7 @@ struct TVLibraryRail<ImportMenu: View, ViewMenu: View, SortMenu: View>: View {
           destination = .platform(platform)
         }
       }
-      Spacer(minLength: ICubeDesign.Spacing.l.rawValue)
+      Spacer(minLength: IridiaDesign.Spacing.l.rawValue)
       libraryRow(
         icon: isSelecting ? "checkmark.circle.fill" : "checkmark.circle",
         title: isSelecting ? L("Done") : L("Select"),
@@ -81,16 +81,16 @@ struct TVLibraryRail<ImportMenu: View, ViewMenu: View, SortMenu: View>: View {
       menuRow(icon: "arrow.up.arrow.down", title: L("Sort"), item: .sort, menu: sortMenu)
       libraryRow(icon: "gearshape.fill", title: L("Settings"), item: .settings, selected: false, action: onSettings)
     }
-    .padding(.vertical, ICubeDesign.Spacing.l.rawValue)
-    .padding(.trailing, ICubeDesign.Spacing.s.rawValue)
+    .padding(.vertical, IridiaDesign.Spacing.l.rawValue)
+    .padding(.trailing, IridiaDesign.Spacing.s.rawValue)
     .frame(
-      width: isExpanded ? ICubeDesign.Motion.railExpandedWidth : ICubeDesign.Motion.railCollapsedWidth,
+      width: isExpanded ? IridiaDesign.Motion.railExpandedWidth : IridiaDesign.Motion.railCollapsedWidth,
       alignment: .leading
     )
     .frame(maxHeight: .infinity, alignment: .top)
-    .icubePanel()
+    .iridiaPanel()
     .focusSection()
-    .animation(ICubeDesign.Motion.selection, value: isExpanded)
+    .animation(IridiaDesign.Motion.selection, value: isExpanded)
     .onChange(of: focusedItem) { _, item in
       if item == nil, !searchFieldFocused, !searchActivating {
         showSearchField = false
@@ -108,17 +108,17 @@ struct TVLibraryRail<ImportMenu: View, ViewMenu: View, SortMenu: View>: View {
   @ViewBuilder
   private var searchRow: some View {
     if isExpanded, showSearchField {
-      HStack(spacing: ICubeDesign.Spacing.s.rawValue) {
+      HStack(spacing: IridiaDesign.Spacing.s.rawValue) {
         Image(systemName: "magnifyingglass")
-          .font(ICubeDesign.symbolFont(.shelf))
-          .frame(width: ICubeDesign.Spacing.xl.rawValue)
+          .font(IridiaDesign.symbolFont(.shelf))
+          .frame(width: IridiaDesign.Spacing.xl.rawValue)
         TextField(L("Search"), text: $searchText)
           .focused($searchFieldFocused)
-          .icubeText(.nav)
+          .iridiaText(.nav)
           .onSubmit { searchFieldFocused = false }
           .onAppear { searchFieldFocused = true }
       }
-      .padding(.horizontal, ICubeDesign.Spacing.s.rawValue)
+      .padding(.horizontal, IridiaDesign.Spacing.s.rawValue)
       .focused($focusedItem, equals: .search)
     } else {
       libraryRow(
@@ -143,7 +143,7 @@ struct TVLibraryRail<ImportMenu: View, ViewMenu: View, SortMenu: View>: View {
     Button(action: action) {
       rowLabel(icon: icon, title: title)
     }
-    .buttonStyle(ICubeRailButtonStyle(isSelected: selected))
+    .buttonStyle(IridiaRailButtonStyle(isSelected: selected))
     .focused($focusedItem, equals: item)
   }
 
@@ -157,18 +157,18 @@ struct TVLibraryRail<ImportMenu: View, ViewMenu: View, SortMenu: View>: View {
       rowLabel(icon: icon, title: title)
     }
     .menuStyle(.button)
-    .buttonStyle(ICubeRailButtonStyle())
+    .buttonStyle(IridiaRailButtonStyle())
     .focused($focusedItem, equals: item)
   }
 
   private func rowLabel(icon: String, title: String) -> some View {
-    HStack(spacing: ICubeDesign.Spacing.s.rawValue) {
+    HStack(spacing: IridiaDesign.Spacing.s.rawValue) {
       Image(systemName: icon)
-        .font(ICubeDesign.symbolFont(.shelf))
-        .frame(width: ICubeDesign.Spacing.xl.rawValue)
+        .font(IridiaDesign.symbolFont(.shelf))
+        .frame(width: IridiaDesign.Spacing.xl.rawValue)
       if isExpanded {
         Text(title)
-          .icubeText(.nav)
+          .iridiaText(.nav)
           .lineLimit(1)
       }
     }

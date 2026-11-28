@@ -6,7 +6,7 @@
 "automatic distribution" pick it up; external groups -- the public TestFlight
 links -- never do. Every nightly therefore reached only the Internal group,
 and the public links kept serving whichever build someone last assigned by
-hand, until it expired 90 days later (iCube: builds from 2026-06-10 expired
+hand, until it expired 90 days later (Iridia: builds from 2026-06-10 expired
 2026-09-08; Provenance's Public group was on an 2026-08-18 build).
 
 This script closes that gap after the upload:
@@ -22,7 +22,7 @@ This script closes that gap after the upload:
 
 Environment:
   ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_CONTENT (raw .p8 or base64)
-  BUNDLE_ID          e.g. com.joemattiello.iCube
+  BUNDLE_ID          e.g. com.joemattiello.Iridia
   BUILD_NUMBER       the CFBundleVersion the archive was uploaded with
   PLATFORM           IOS | TV_OS | MAC_OS | VISION_OS   (default IOS)
   GROUPS             comma-separated beta group names; empty = all external

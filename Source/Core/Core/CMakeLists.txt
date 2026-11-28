@@ -611,6 +611,19 @@ add_custom_command(
 
 target_sources(core PRIVATE AchievementApprovedHash.h)
 
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(WHOLE_RUNS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/PowerPC/CachedInterpreter)
+add_custom_command(
+  OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/PowerPC/CachedInterpreter/WholeRuns.inc
+  COMMAND ${Python3_EXECUTABLE} ${WHOLE_RUNS_DIR}/gen_whole_runs.py --keys
+          ${WHOLE_RUNS_DIR}/WholeRunShapes.txt
+          ${CMAKE_CURRENT_BINARY_DIR}/PowerPC/CachedInterpreter/WholeRuns.inc
+  DEPENDS ${WHOLE_RUNS_DIR}/gen_whole_runs.py ${WHOLE_RUNS_DIR}/WholeRunShapes.txt
+  COMMENT "Generating WholeRuns.inc"
+)
+target_sources(core PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/PowerPC/CachedInterpreter/WholeRuns.inc)
+target_include_directories(core PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/..)
+
 if(_M_X86_64)
   target_sources(core PRIVATE
     DSP/Jit/x64/DSPEmitter.cpp

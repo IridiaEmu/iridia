@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// Writes a zip by hand (stored entries, no compression) so a test can name entries the zip tools refuse to.
 enum TestZipBuilder {

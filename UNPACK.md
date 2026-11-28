@@ -116,7 +116,7 @@ The 1.46 GB RVZ ran 60 s at a steady 60 fps; Mario Galaxy too. No cache or read-
 
 ```sh
 # test archives: any folder of .zip/.7z, with expected.sha256 (shasum -a 256 format) one level up
-TEST_RUNNER_UNPACK_BENCH_DIR=<folder> xcodebuild ... test -only-testing:iCubeTests/UnpackBenchTests \
+TEST_RUNNER_UNPACK_BENCH_DIR=<folder> xcodebuild ... test -only-testing:IridiaTests/UnpackBenchTests \
   GCC_OPTIMIZATION_LEVEL=s SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule
 ```
 

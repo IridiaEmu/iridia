@@ -29,7 +29,6 @@ class ServiceManager {
   #else
   let services: [UIApplicationDelegate] = [
     DefaultsInitService(),
-    WebUploadImportService(),
     // gc-emu: no web server, iCloud sync or Nearby Devices in version 1 (IridiaFeatures.networkSharing).
     DolphinCoreService(),
     FirstRunInitializationService(),

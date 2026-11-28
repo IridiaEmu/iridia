@@ -4,7 +4,7 @@
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class ConfigWiiModelBuilderTests: XCTestCase {
   private var changes: [ConfigWiiChange] = []

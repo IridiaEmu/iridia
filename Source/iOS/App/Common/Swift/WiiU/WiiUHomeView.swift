@@ -25,7 +25,7 @@ struct WiiUHomeView: View {
 
   private var isLandscapePhone: Bool { verticalSizeClass == .compact }
   /// The screen's size, for `u`.
-  @State private var screen = CGSize.zero
+  @Environment(\.homeScreenSize) private var screen
   /// iPad: the iPhone layout drawn larger to fill the screen (ShelfScale). 1 on iPhone.
   private var u: CGFloat { isLandscapePhone ? 1 : ShelfScale.value(screen, regular: horizontalSizeClass == .regular) }
   /// Cases grow with the rest on iPad, shrink in iPhone landscape.
@@ -75,7 +75,6 @@ struct WiiUHomeView: View {
       }
       if model.importing { importingOverlay }
     }
-    .onGeometryChange(for: CGSize.self) { $0.size } action: { screen = $0 }
     .onAppear {
       model.start()
       model.rescan()
@@ -136,6 +135,9 @@ struct WiiUHomeView: View {
     }
     .iridiaAlert(item: $model.ticketMissing, look: .wiiU, title: { _ in L("Can't Open This Game") },
                  message: { WiiUModel.noTicketNote([$0.name]) })
+    .iridiaAlert(item: $model.lowMemoryNote, look: .wiiU, title: { _ in L("Before You Play") },
+                 message: { _ in L("Wii U on this device is experimental. Lighter games may run; large games like Breath of the Wild may not run or may close.") },
+                 buttons: { _ in [IridiaAlertButton(L("Continue")) { model.continueAfterLowMemoryNote() }, .cancel()] })
     .sheet(item: $model.keyNeeded) { game in
       NavigationStack { WiiUDiscKeyView(game: game) }
         .environment(\.menuLook, .wiiU)
@@ -154,7 +156,7 @@ struct WiiUHomeView: View {
       [IridiaAlertButton(L("Delete"), .destructive) { delete(game) }, .cancel()]
     })
     .fullScreenCover(item: $model.playing) { game in
-      WiiUPlayView(game: game)
+      FreePlayGate(console: .wiiU) { WiiUPlayView(game: game) }
     }
   }
 
@@ -209,8 +211,7 @@ struct WiiUHomeView: View {
   /// The same height and place as the GameCube shelf's caption, so the two tabs line up when they cross-fade;
   /// the refresh button floats at the end of the line without making it taller.
   private var shelfCaption: some View {
-    Text(String(format: model.games.count == 1 ? L("Your Wii U shelf · %d game") : L("Your Wii U shelf · %d games"),
-                model.games.count).uppercased())
+    Text(String.localizedStringWithFormat(L("Your Wii U shelf · %d games"), model.games.count).uppercased())
       .font(.system(size: 13 * u, weight: .medium))
       .tracking(1.5 * u)
       .foregroundStyle(WiiUTheme.dim)
@@ -356,6 +357,8 @@ struct WiiUHomeView: View {
           .font(.system(size: 26 * u, weight: .bold))
           .foregroundStyle(WiiUTheme.ink)
           .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, 20 * u)
         Text(emptyMessage)
           .font(.system(size: 14 * u))
           .foregroundStyle(WiiUTheme.soft)
@@ -374,8 +377,10 @@ struct WiiUHomeView: View {
               Label(L("Choose a Game File"), systemImage: "doc.badge.plus")
                 .font(.system(size: 16 * u, weight: .bold))
                 .foregroundStyle(WiiUTheme.onAccent)
-                .lineLimit(1)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.8)
+                .padding(.horizontal, 10 * u)
                 .frame(maxWidth: .infinity, minHeight: 58 * u)
                 .wiiUSurface(radius: 29 * u, prominent: true)
             }
@@ -408,7 +413,7 @@ struct WiiUHomeView: View {
 
   private var emptyMessage: String {
     if !WiiUModel.canRunGames {
-      return L("Wii U games need a device with 8 GB of memory, such as iPhone 15 Pro or later, or an iPad with an M1 chip or later.")
+      return L("Wii U games need a device with at least 4 GB of memory.")
     }
     return L("Add a Wii U game to start playing.")
   }

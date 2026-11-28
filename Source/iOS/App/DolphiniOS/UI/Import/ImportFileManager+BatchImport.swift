@@ -87,7 +87,7 @@ public final class ImportStaging: NSObject {
   /// Keep the process alive while a long copy runs after the user leaves the app; without this a
   /// background suspend turns into exactly the truncated file this type exists to prevent.
   @objc public static func beginBackgroundTask() -> UIBackgroundTaskIdentifier {
-    UIApplication.shared.beginBackgroundTask(withName: "iCube.import", expirationHandler: nil)
+    UIApplication.shared.beginBackgroundTask(withName: "Iridia.import", expirationHandler: nil)
   }
 
   @objc public static func endBackgroundTask(_ task: UIBackgroundTaskIdentifier) {

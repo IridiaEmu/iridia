@@ -6,13 +6,13 @@ import SwiftUI
 import UIKit
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Renders the in-game top bar at iPhone width, portrait and landscape, with the toggles off and on, to
 /// PNGs for eyeballing. Not an assertion test: it is skipped unless an output directory is given. Export
 /// the variable before running (passing it inside TEST_ARGS silently skips the test):
 ///   export TEST_RUNNER_TOP_BAR_SNAPSHOT_DIR=/tmp/shots
-///   make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-only-testing:iCubeTests/TopBarSnapshotTests"
+///   make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-only-testing:IridiaTests/TopBarSnapshotTests"
 @MainActor
 final class TopBarSnapshotTests: XCTestCase {
   private static let outputDirKey = "TOP_BAR_SNAPSHOT_DIR"

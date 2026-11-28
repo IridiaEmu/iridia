@@ -18,12 +18,12 @@
 #include "Core/PowerPC/PowerPC.h"
 
 // ============================================================================
-// iCube: NEON (ARM64) paired-single ARITHMETIC fast-path.
+// Iridia: NEON (ARM64) paired-single ARITHMETIC fast-path.
 //
 // The scalar interpreter below emulates each ps_* op as TWO independent scalar f64 lanes. On ARM64
 // both lanes live in one float64x2 register, so vmulq_f64/vaddq_f64/vfmaq_f64 do both lanes in a
 // single op. This closes the gap with JitArm64 (which already vectorizes these) for the jitless
-// CachedInterpreter / IR engine that iCube's App-Store core relies on.
+// CachedInterpreter / IR engine that Iridia's App-Store core relies on.
 //
 // CORRECTNESS CONTRACT: the fast path is taken ONLY when it can be proven to produce results
 // bit-identical to the existing scalar code; otherwise the op runs its UNCHANGED scalar body. The
@@ -82,7 +82,7 @@ bool s_ps_neon_validate = false;
 bool PsNeonEnabled() { return s_ps_neon_enabled; }
 bool PsNeonValidate() { return s_ps_neon_validate; }
 
-// iCube: fast-path observability. CIRPsNeon measured +4.3 % on NFS Underground but -1.2 % on Wind
+// Iridia: fast-path observability. CIRPsNeon measured +4.3 % on NFS Underground but -1.2 % on Wind
 // Waker and -2.7 % on Chibi-Robo, and a speed number alone cannot say why. A game loses either
 // because most ops bail (pay the guard, then run scalar anyway) or because hits themselves cost
 // more than they save; these counters tell the two apart. Profiler-gated (MAIN_CIR_PROFILE) like
@@ -160,7 +160,7 @@ inline bool PsNeonModeOk(const PowerPC::PowerPCState& ppc_state, PsNeonOp op)
 }
 }  // namespace
 
-// iCube: refresh the NEON paired-single fast-path flags from Config. Called from every CPU engine's Init()
+// Iridia: refresh the NEON paired-single fast-path flags from Config. Called from every CPU engine's Init()
 // so toggling the setting + relaunching the game applies it (see the s_ps_neon_* note above). Kept here so
 // the Config read stays in this translation unit with the flags it controls.
 void Interpreter::RefreshNeonPairedConfig()

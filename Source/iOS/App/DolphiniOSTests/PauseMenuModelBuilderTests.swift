@@ -5,7 +5,7 @@
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `PauseMenuModelBuilder` (unified menu UX spec §5): pure builder, three sections, every tile described.
 final class PauseMenuModelBuilderTests: XCTestCase {

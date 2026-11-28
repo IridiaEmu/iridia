@@ -62,12 +62,12 @@ private var isEnabled: Bool {
   #if DEBUG
   return true
   #else
-  return UserDefaults.standard.bool(forKey: "ICubeBenchServerEnabled")
+  return UserDefaults.standard.bool(forKey: "IridiaBenchServerEnabled")
   #endif
 }
 ```
 
-* **Debug configs** (`Debug (Non-Jailbroken)` → `com.joemattiello.iCube-debug`): always on.
+* **Debug configs** (`Debug (Non-Jailbroken)` → `com.joemattiello.Iridia-debug`): always on.
 * **Every Release config**: needs Settings → Debug → **Perf Test Bench (HTTP)**,
   and it is read at **scene connect and game boot** — its caption says "takes
   effect at the next game boot" for that reason. Toggling it mid-game does nothing
@@ -79,17 +79,17 @@ private var isEnabled: Bool {
 ### 3. Which device are you actually tunnelling to?
 
 `Release (AppStore)`, `Release (Non-Jailbroken)` and `Debug (AppStore)` **all
-produce bundle id `com.joemattiello.iCube`**, so the bundle id does not tell you
+produce bundle id `com.joemattiello.Iridia`**, so the bundle id does not tell you
 which config is installed, and a process listing does not tell you which device
 Xcode deployed to. With several devices attached, `iproxy` with no `-u` picks one
 for you.
 
 ```bash
 xcrun devicectl list devices | grep -v simulated          # UDIDs, and which are 'connected'
-xcrun devicectl device info processes --device <UDID> | grep -i icube
+xcrun devicectl device info processes --device <UDID> | grep -i iridia
 ```
 
-An `iCube.app/iCube` line means the app is running on *that* device.
+An `Iridia.app/Iridia` line means the app is running on *that* device.
 
 ### 4. Start the tunnel, pinned
 
@@ -119,7 +119,7 @@ the old tunnel goes stale; this produced exit 56 repeatedly in this session.
   The upload server uses `NWListener(using:on:)` **without** `requiredLocalEndpoint`,
   so it is not affected. Neither server has this bug today.
 * **Assuming a suspended app held the port.** It can (see the memory note), but
-  check first: `devicectl device info processes` shows one line per running iCube.
+  check first: `devicectl device info processes` shows one line per running Iridia.
 * **Profiling the wrong configuration.** `Release (AppStore)` can *never* use JIT
   (no `get-task-allow`, TXM hard-off). Measuring a CPU-bound title there measures
   the Cached Interpreter by construction. `Release (Non-Jailbroken)` has the same

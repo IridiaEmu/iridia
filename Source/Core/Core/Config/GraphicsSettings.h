@@ -88,7 +88,7 @@ extern const Info<bool> GFX_SSAA;
 extern const Info<int> GFX_EFB_SCALE;
 extern const Info<int> GFX_MAX_EFB_SCALE;
 
-// Auto Internal Resolution Controller (iCube; controller logic lands in the GFX cluster)
+// Auto Internal Resolution Controller (Iridia; controller logic lands in the GFX cluster)
 extern const Info<bool> GFX_AUTO_IR_ENABLE;
 extern const Info<int> GFX_AUTO_IR_TARGET_FPS;
 extern const Info<int> GFX_AUTO_IR_MIN_SCALE;
@@ -190,7 +190,7 @@ extern const Info<bool> GFX_HACK_COPY_EFB_SCALED;
 extern const Info<bool> GFX_HACK_EFB_EMULATE_FORMAT_CHANGES;
 extern const Info<bool> GFX_HACK_VERTEX_ROUNDING;
 extern const Info<bool> GFX_HACK_VI_SKIP;
-// iCube tri-state VI-skip mode: Off/On/Auto (supersedes the bool above; logic in the GFX cluster)
+// Iridia tri-state VI-skip mode: Off/On/Auto (supersedes the bool above; logic in the GFX cluster)
 extern const Info<TriState> GFX_HACK_VI_SKIP_MODE;
 extern const Info<u32> GFX_HACK_MISSING_COLOR_VALUE;
 extern const Info<bool> GFX_HACK_FAST_TEXTURE_SAMPLING;
@@ -210,9 +210,9 @@ extern const Info<std::string> GFX_DRIVER_LIB_NAME;
 
 extern const Info<VertexLoaderType> GFX_VERTEX_LOADER_TYPE;
 
-// --- iCube re-baseline: carried custom Config keys ---
+// --- Iridia re-baseline: carried custom Config keys ---
 extern const Info<bool> GFX_ASYNC_PRESENT;
-// iCube bbox readback mode. 0 = Latched (serve a complete 1-frame-stale snapshot, no CPU stall);
+// Iridia bbox readback mode. 0 = Latched (serve a complete 1-frame-stale snapshot, no CPU stall);
 // 1 = ForceSync (block on GPU completion for exact same-frame values). Game-INI overridable.
 extern const Info<int> GFX_BBOX_SYNC_MODE;
 extern const Info<bool> GFX_HACK_FAST_MATH;

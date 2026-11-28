@@ -37,7 +37,7 @@ struct PlayerScreenView: View {
         if !viewModel.displayState.isCapturing && !viewModel.isCaptureSettling { dismiss() }
       },
       modal: modal)
-      .navigationTitle(viewModel.slot.title)
+      .fittedNavigationTitle(viewModel.slot.title)
       .alert(alertPrompt?.title ?? "", isPresented: isPromptShown, presenting: alertPrompt) { prompt in
         promptActions(prompt)
       } message: { prompt in

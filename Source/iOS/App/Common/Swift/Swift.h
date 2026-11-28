@@ -11,4 +11,4 @@
 
 // Import the Swift header now.
 
-#include "iCube-Swift.h"
+#include "Iridia-Swift.h"

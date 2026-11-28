@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The one-time settings repair: which Base-layer keys each rule deletes or keeps, the user-defaults
 /// clean-up, and the once-per-install gate. Rules run against plain dictionaries (the Base layer as
@@ -216,19 +216,19 @@ final class SettingsRepairTests: XCTestCase {
   func testCleanUserDefaultsRemovesLearnedClocksAndTheProfilerOnly() {
     defaults.set(0.6, forKey: "adaptive_clock_cpu_GALE01")
     defaults.set(0.8, forKey: "adaptive_clock_vi_GALE01")
-    defaults.set(true, forKey: "icube.cirProfile")
-    defaults.set(true, forKey: "ICubeBenchServerEnabled")
-    defaults.set(Data(), forKey: "icube.perfSnapshots")
+    defaults.set(true, forKey: "iridia.cirProfile")
+    defaults.set(true, forKey: "IridiaBenchServerEnabled")
+    defaults.set(Data(), forKey: "iridia.perfSnapshots")
     defaults.set(true, forKey: "adaptive_clock_enable")
     defaults.set(3, forKey: "adaptive_clock_schema_v")
 
     let removed = SettingsRepair.cleanUserDefaults(defaults)
 
-    XCTAssertEqual(removed, ["adaptive_clock_cpu_GALE01", "adaptive_clock_vi_GALE01", "icube.cirProfile"])
+    XCTAssertEqual(removed, ["adaptive_clock_cpu_GALE01", "adaptive_clock_vi_GALE01", "iridia.cirProfile"])
     XCTAssertNil(defaults.object(forKey: "adaptive_clock_cpu_GALE01"))
     // The Perf Test Bench toggle is a user choice and A/B snapshots are user data: both stay.
-    XCTAssertTrue(defaults.bool(forKey: "ICubeBenchServerEnabled"))
-    XCTAssertNotNil(defaults.data(forKey: "icube.perfSnapshots"))
+    XCTAssertTrue(defaults.bool(forKey: "IridiaBenchServerEnabled"))
+    XCTAssertNotNil(defaults.data(forKey: "iridia.perfSnapshots"))
     XCTAssertTrue(defaults.bool(forKey: "adaptive_clock_enable"))
     XCTAssertEqual(defaults.integer(forKey: "adaptive_clock_schema_v"), 5)
   }

@@ -28,7 +28,7 @@ import Foundation
     return dir
     #endif
     #else
-    return "/private/var/mobile/Documents/iCube"
+    return "/private/var/mobile/Documents/Iridia"
     #endif
   }()
 

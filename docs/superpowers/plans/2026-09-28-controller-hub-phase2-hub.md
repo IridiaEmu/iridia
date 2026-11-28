@@ -11,7 +11,7 @@
 
 Player rows push the existing `RemapPlayerView`; Phase 3 replaces it. Everything below the hub is a push. No core (C++) changes.
 
-**Tech Stack:** Swift 5 mode, SwiftUI (Observation, `NavigationStack`), XCTest (`@testable import iCube`), Tuist-generated project, iOS 17+ / tvOS 17+.
+**Tech Stack:** Swift 5 mode, SwiftUI (Observation, `NavigationStack`), XCTest (`@testable import Iridia`), Tuist-generated project, iOS 17+ / tvOS 17+.
 
 **Spec:** `docs/superpowers/specs/2026-09-28-controller-hub-design.md`. Read it first. This plan implements its "Delivery phases → 2. Hub". Phase 1's plan (`docs/superpowers/plans/2026-09-28-controller-hub-phase1-foundation.md`) and handoff (`docs/handoff-2026-09-28-controller-hub-phase1.md`) describe what this builds on.
 
@@ -26,7 +26,7 @@ Player rows push the existing `RemapPlayerView`; Phase 3 replaces it. Everything
 - Gates, run from `Source/iOS/App`:
   - Tests: `make test SIM="iPhone 17 Pro"`, which must end in `** TEST SUCCEEDED **`.
   - Release compile for both platforms: `make gate-release`, which must print `** BUILD SUCCEEDED **` twice.
-  - If another `xcodebuild` is running (`pgrep -f "xcodebuild .*iCube"`), wait for it to finish; the builds share the core's CMake directories.
+  - If another `xcodebuild` is running (`pgrep -f "xcodebuild .*Iridia"`), wait for it to finish; the builds share the core's CMake directories.
 - Commits: conventional (`feat:`, `fix:`, `refactor:`, `test:`), subject under 72 characters, ending with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - `MenuScreen` already renders a tvOS `.picker` as one focusable row per option. Do not add a `Menu` or `Picker` of your own on a tvOS path.
@@ -149,7 +149,7 @@ Replace `Source/iOS/App/DolphiniOSTests/PointerModeControllerTests.swift` with:
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// `PointerModeController` is `@MainActor`, so each test is too, and the controller is built per test
 /// (not in the nonisolated `setUp`), following `LocalGameDeleterTests`.
@@ -227,7 +227,7 @@ final class PointerModeControllerTests: XCTestCase {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PointerModeControllerTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PointerModeControllerTests"`
 Expected: build failure, `extra argument 'writeCurrentRun' in call` (or `incorrect argument label`).
 
 - [ ] **Step 3: Write the implementation**
@@ -327,7 +327,7 @@ Do not add `nonisolated` or `DispatchQueue.main.async` wrappers.
 
 - [ ] **Step 6: Run the tests and the gates**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PointerModeControllerTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PointerModeControllerTests"`
 Expected: `Executed 6 tests, with 0 failures`.
 Then: `make test SIM="iPhone 17 Pro" 2>&1 | grep -E "TEST (SUCCEEDED|FAILED)|with [1-9][0-9]* failures"` and `make gate-release`.
 Expected: `** TEST SUCCEEDED **`; `** BUILD SUCCEEDED **` twice (tvOS compiles `TVSoftwarePropertiesView`'s call site).
@@ -368,7 +368,7 @@ Add any file Step 5 had to annotate to the same `git add`.
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class DSUSettingsTests: XCTestCase {
   private var store: UserDefaults!
@@ -424,7 +424,7 @@ final class DSUSettingsTests: XCTestCase {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/DSUSettingsTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/DSUSettingsTests"`
 Expected: build failure, `cannot find 'DSUSettings' in scope`.
 
 - [ ] **Step 3: Write the implementation**
@@ -467,7 +467,7 @@ enum DSUSettings {
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/DSUSettingsTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/DSUSettingsTests"`
 Expected: `Executed 5 tests, with 0 failures`.
 
 - [ ] **Step 5: Adopt it**
@@ -669,7 +669,7 @@ git commit -m "feat(menu): a controller's A pushes a destination row"
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Covers `ControllerHubModelBuilder` (controller hub spec, "Controllers hub"): rows per system,
 /// "Show All Ports" collapsing, platform differences. Pure: every action is a recorded closure,
@@ -938,7 +938,7 @@ final class ControllerHubModelBuilderTests: XCTestCase {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ControllerHubModelBuilderTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ControllerHubModelBuilderTests"`
 Expected: build failure, `cannot find 'ControllerHubActions' in scope`.
 
 - [ ] **Step 3: Write the snapshot types**
@@ -1297,7 +1297,7 @@ enum ControllerHubModelBuilder {
 
 - [ ] **Step 6: Run the tests to verify they pass**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ControllerHubModelBuilderTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ControllerHubModelBuilderTests"`
 Expected: `Executed 26 tests, with 0 failures`.
 
 - [ ] **Step 7: Run the full gates**
@@ -1957,7 +1957,7 @@ git commit -m "refactor(settings): pushable DSU, More Controller Settings and ed
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `ControllerHubViewModel` against a fake reader: which ports it reads in which order, and that
 /// it reloads on assignment changes only while started. Observers deliver on the main queue, so
@@ -2082,7 +2082,7 @@ final class ControllerHubViewModelTests: XCTestCase {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ControllerHubViewModelTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ControllerHubViewModelTests"`
 Expected: build failure, `cannot find type 'ControllerHubReading' in scope`.
 
 - [ ] **Step 3: Declare the notification**
@@ -2400,7 +2400,7 @@ struct ControllerHubView: View {
 
 - [ ] **Step 6: Run the tests to verify they pass**
 
-Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ControllerHubViewModelTests"`
+Run: `cd Source/iOS/App && tuist generate --no-open && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ControllerHubViewModelTests"`
 Expected: `Executed 6 tests, with 0 failures`.
 
 - [ ] **Step 7: Run the full gates**
@@ -2584,7 +2584,7 @@ Append inside `ControllerHubModelBuilderTests`:
     XCTAssertEqual(ControllerSetupSystem.forSettings, .both, "the test host runs no game")
   }
 ```
-Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/ControllerHubModelBuilderTests"`
+Run: `cd Source/iOS/App && make test SIM="iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/ControllerHubModelBuilderTests"`
 Expected: build failure, `type 'ControllerSetupSystem' has no member 'forSettings'`.
 
 - [ ] **Step 2: Add `forSettings`**

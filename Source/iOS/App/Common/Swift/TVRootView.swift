@@ -3,8 +3,8 @@ import SwiftUI
 struct TVRootView: View {
   var body: some View {
     #if DEBUG
-    // `-ICubePausePreview` opens the pause menu on a stand-in game, for simulator screenshots of the pause UI.
-    if ProcessInfo.processInfo.arguments.contains("-ICubePausePreview") {
+    // `-IridiaPausePreview` opens the pause menu on a stand-in game, for simulator screenshots of the pause UI.
+    if ProcessInfo.processInfo.arguments.contains("-IridiaPausePreview") {
       PauseMenuView(selectedSlot: .constant(1), onClose: {}, onShowSettings: {}, platform: .tvos,
                     game: PauseMenuView.previewGame())
     } else {

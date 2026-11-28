@@ -341,7 +341,7 @@ GameCube and Wii games may sit in either the Games or the Wii folder, since both
 
 ### Test matrix
 
-`iCubeTests/GameImportTests`, 11 tests, fixtures in DolphiniOSTests/Fixtures/Games. Last run Nov 12 with
+`IridiaTests/GameImportTests`, 11 tests, fixtures in DolphiniOSTests/Fixtures/Games. Last run Nov 12 with
 the full suite (1,486 run, 0 failures):
 - **Discs and programs:** small made-up GameCube and Wii discs, the test disc's RVZ/WIA, small homebrew
   programs, and Wii U files with the right signatures. No real games, no keys; the keys check passes on the

@@ -1,4 +1,4 @@
-# SwiftLint configuration for iCube (DolphiniOS) app layer.
+# SwiftLint configuration for Iridia (DolphiniOS) app layer.
 # Scope is Joe's app Swift only. swiftformat owns formatting/whitespace;
 # the overlapping swiftlint rules are disabled below so the two tools don't
 # fight each other on repeated runs.

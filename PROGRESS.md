@@ -49,29 +49,29 @@ Notes:
 - Wrote RESEARCH.md: App Store landscape, licenses, JIT-less approach, GPL obligations, App Review rules.
 - Key findings:
   - Provenance already ships a JIT-less Dolphin GameCube core on the App Store, so there's precedent.
-  - iCube (GPL-2.0-or-later) has the most heavily optimized Cached Interpreter.
+  - upstream (GPL-2.0-or-later) has the most heavily optimized Cached Interpreter.
   - No JIT for App Store apps on iOS 26/27.
   - The Wii common key in Dolphin's source is a Nintendo target, so we should strip Wii support.
   - The "10-min session" model should be framed as free play, not a 3.1.1 "free trial."
-- Recommendation: fork iCube's core, build our own app, add upstream Dolphin as a second remote, GameCube-only.
+- Recommendation: fork upstream's core, build our own app, add upstream Dolphin as a second remote, GameCube-only.
 
 **CHECKPOINT 1 reached.** Waiting for the user's decision on the base codebase.
 
 ### Decisions (user, 2026-10-11)
-1. **Base:** fork iCube's emulation core (GPL-2.0-or-later) and build our own app. Upstream Dolphin is added as a second remote. Pin to tested iCube commits.
+1. **Base:** fork upstream's emulation core (GPL-2.0-or-later) and build our own app. Upstream Dolphin is added as a second remote. Pin to tested upstream commits.
 2. **GameCube only:** remove Wii support and the Wii common key from the source tree and the binary.
 3. **Naming:** the IAP is "Unlock Full Version." The free tier is called **"free 10-min play sessions"**, never "trial" (so it isn't read as a guideline 3.1.1 "XX-day Trial"). Users can check performance during these sessions, and the FPS overlay stays visible.
 
 ## Phase 2 — Baseline build (started 2026-10-11)
-- Cloned iCube @ b7fdf8aa with 37 submodules into ~/Projects/gc-emu. Remotes: `icube`, `upstream`.
+- Cloned upstream @ b7fdf8aa with 37 submodules into ~/Projects/gc-emu. Remotes: `iridia`, `upstream`.
 - Installed tuist 4.211.1 and bartycrouch 4.15.
 - ✅ Core xcframework built from source for the iOS Simulator (`BuildiOSXCFramework.py -p SIMULATORARM64`). Log in build-logs/core-sim.log.
-- ❌ Simulator app build fails under Xcode 27: "package product 'PLzmaSDK-product' cannot be used as a dependency … uses unsafe build flags". iCube CI uses Xcode 26.3.
+- ❌ Simulator app build fails under Xcode 27: "package product 'PLzmaSDK-product' cannot be used as a dependency … uses unsafe build flags". upstream CI uses Xcode 26.3.
   - Try 1: build as-is. Try 2: pin to exact revision 4dbac7ac. Both failed, so I stopped (two-failure rule) and reverted try 2.
   - PLzmaSDK is only used by `ZipImportHelper.swift` (extracting 7z/zip on import).
 - devkitPro pacman installer (v6.0.2, SHA-256 verified against the GitHub release) is unsigned. The user needs to allow it in Privacy & Security.
-- Fixed the Simulator launch crash (unsigned MoltenVK): use ad-hoc signing. The baseline iCube app runs in the iOS 27 Simulator.
-- Built the core from source for OS64 + SIMULATORARM64, and stopped tracking iCube's prebuilt xcframework.
+- Fixed the Simulator launch crash (unsigned MoltenVK): use ad-hoc signing. The baseline upstream app runs in the iOS 27 Simulator.
+- Built the core from source for OS64 + SIMULATORARM64, and stopped tracking upstream's prebuilt xcframework.
 - Downloaded the Metal Toolchain (Xcode 26+ ships it separately).
 
 ### Controller work (user request, 2026-10-11): PLAN.md "Touch controls and controllers" + "Smart mapping mode"
@@ -97,25 +97,25 @@ Notes:
 - ✅ **Device builds** on the user's iPhone 16 Pro (iPhone17,1) with the free Personal Team:
   - Xcode created the certificate and profiles itself via `-allowProvisioningUpdates`, so the user didn't need to click anything.
   - Controls Lab is installed and launched; the user trusted the developer profile.
-  - The iCube baseline (Release, NJB) is installed and launched. It uses a new **free-team mode** in `Source/iOS/App/Project.swift` (`TUIST_GCEMU_FREE_TEAM=1`): our bundle prefix, the minimal `FreeTeam.entitlements` (only team ID + `get-task-allow`, no JIT or memory entitlements), and no thumbnail/Quick Look extensions.
+  - The upstream baseline (Release, NJB) is installed and launched. It uses a new **free-team mode** in `Source/iOS/App/Project.swift` (`TUIST_GCEMU_FREE_TEAM=1`): our bundle prefix, the minimal `FreeTeam.entitlements` (only team ID + `get-task-allow`, no JIT or memory entitlements), and no thumbnail/Quick Look extensions.
   - Layout checks on the iPhone SE (3rd gen) and 13 mini simulators are fine.
 - Waiting on: the user's touch-feel feedback; the devkitPro install for the homebrew test program.
 - devkitPro installed (the user ran the sudo steps).
   - Fixed "GPGME error: Invalid crypto engine": GPGME finds `gpgconf` only via PATH, so `/opt/devkitpro/pacman/bin` has to be on PATH (`sudo env "PATH=$PATH" pacman …`).
   - Toolchain: devkitPPC 16.2.0 + libogc (cube).
-- Built 5 homebrew test programs from devkitPro's examples into `roms/homebrew/` (gitignored): fb-consoletest, gx-triangle, gx-gxSprites, gx-neheGX-lesson06, modplay. Copied them to iCube's `Documents/Software` on the iPhone with `devicectl device copy to`.
+- Built 5 homebrew test programs from devkitPro's examples into `roms/homebrew/` (gitignored): fb-consoletest, gx-triangle, gx-gxSprites, gx-neheGX-lesson06, modplay. Copied them to upstream's `Documents/Software` on the iPhone with `devicectl device copy to`.
   - ⚠️ Licensing: the devkitPro examples have no LICENSE, and modplay embeds a third-party `technique.mod`. They're **for private testing only** and must not be used in screenshots or shipped. Phase 9 needs our own demo program.
-- **Our controller now runs in the emulator** (user request, after seeing iCube's own pad):
+- **Our controller now runs in the emulator** (user request, after seeing upstream's own pad):
   - `Source/iOS/App/Common/Swift/GCEmu/GCEmuTouchPadView.swift` hosts `TouchControllerView` (bottom half in portrait, overlay in landscape) and replaces `TCGameCubePad` at both mount sites in `EmulationScreen+TouchAndMotion.swift`.
-  - It sends only changed inputs to iCube's `TCManagerInterface`: button IDs and the stick-axis convention match `TCJoystick`, and L/R send an analog value plus a digital click.
-  - ☰ posts `DOLShowPauseMenu`. Touches that miss our controls pass through to iCube's gestures.
+  - It sends only changed inputs to upstream's `TCManagerInterface`: button IDs and the stick-axis convention match `TCJoystick`, and L/R send an analog value plus a digital click.
+  - ☰ posts `DOLShowPauseMenu`. Touches that miss our controls pass through to upstream's gestures.
   - Added an `onStateChange` hook to TouchControllerView.
-  - Raised the iCube app's iOS deployment target from 17.0 to 26.0 to match our minimum (GCControls requires 26).
+  - Raised the upstream app's iOS deployment target from 17.0 to 26.0 to match our minimum (GCControls requires 26).
   - Built and installed on the iPhone 16 Pro. The test .dol files survived the reinstall.
-  - Note: this bridge still goes through iCube's mutex + std::map StateManager. Phase 4 replaces it with the core reading `gcpad_read`.
+  - Note: this bridge still goes through upstream's mutex + std::map StateManager. Phase 4 replaces it with the core reading `gcpad_read`.
 
 ## Phase 3 — Enforce no-JIT (2026-10-11, started early at the user's request)
-The user saw iCube asking for JIT/StikDebug. The goal is an App Store build with **no JIT at all**.
+The user saw upstream asking for JIT/StikDebug. The goal is an App Store build with **no JIT at all**.
 - **Core** (`GCEMU_NO_JIT`, CMake option, default ON):
   - Excludes JitArm64, VertexLoaderARM64 and Arm64Emitter from the build.
   - Replaces the iOS executable-memory implementations (Legacy/LuckNoTXM/LuckTXM, JITMemoryTracker) with an empty `MemoryUtil_iOS_NoJIT.cpp`, and undeclares the whole executable-memory API in `MemoryUtil.h`.
@@ -127,18 +127,18 @@ The user saw iCube asking for JIT/StikDebug. The goal is an App Store build with
   - `GCEMU_NO_JIT` is defined for C/ObjC/Swift, and `Common/Jit/**` + `JitAcquisitionService.swift` are excluded.
   - The boot path no longer does JIT detection, TXM handshakes or exec-memory allocation, and any JIT CPU setting falls back to the Cached Interpreter.
   - Removed: the "Waiting for JIT" prompt, the ptrace child process, the JIT debug API routes, JIT telemetry, and the JIT/debugger/TXM/StikDebug rows in Debug settings (replaced by a "CPU Emulation: No JIT" row).
-  - Removed the bundled `icube.js` StikDebug broker, `dolphin_jit_lldb.py`, `.lldbinit` and the scheme LLDB init hooks.
-  - iCube's DebugRootModelBuilderTests (JIT debug UI) are compiled out.
+  - Removed the bundled `iridia.js` StikDebug broker, `dolphin_jit_lldb.py`, `.lldbinit` and the scheme LLDB init hooks.
+  - upstream's DebugRootModelBuilderTests (JIT debug UI) are compiled out.
 - **`scripts/verify_no_jit.sh`**:
-  - Against the old build: FAIL, 7 findings (ptrace/csops, icache flush, JitArm64/Arm64Gen symbols, StikDebug strings, icube.js, no marker).
+  - Against the old build: FAIL, 7 findings (ptrace/csops, icache flush, JitArm64/Arm64Gen symbols, StikDebug strings, iridia.js, no marker).
   - Against the new build: **PASS**.
   - `vm_remap` is allowed: MemArenaDarwin uses it for RW views of emulated RAM (fastmem data, not code).
 - Installed the no-JIT build on the iPhone 16 Pro.
 - Remaining for CHECKPOINT 3: confirm on the device that the test programs boot with no JIT prompt; release-mode check (no get-task-allow) once we have App Store signing (Phase 9).
-- Fix: iCube mounts its programmatic `TouchOverlayView` by default (since its 2026-10-01 change), so our GCEmuTouchPadView never showed. The GameCube pad now always takes the non-hosted path (ours), and iCube skins don't move the game picture. **Verified with a device screenshot** (`devicectl device capture screenshot`): neheGX lesson06 running in the top half, our matte controller in the bottom half.
-- Note for Phase 5: iCube's placeholder library covers contain the "Nintendo GameCube" logo, and the app uses a dolphin icon. Both must go when we replace the UI.
+- Fix: upstream mounts its programmatic `TouchOverlayView` by default (since its 2026-10-01 change), so our GCEmuTouchPadView never showed. The GameCube pad now always takes the non-hosted path (ours), and upstream skins don't move the game picture. **Verified with a device screenshot** (`devicectl device capture screenshot`): neheGX lesson06 running in the top half, our matte controller in the bottom half.
+- Note for Phase 5: upstream's placeholder library covers contain the "Nintendo GameCube" logo, and the app uses a dolphin icon. Both must go when we replace the UI.
 - **fb-consoletest black screen fixed.**
-  - Cause: three display shortcuts iCube enables by default: Immediate XFB, XFB-to-texture-only (skip XFB copy to RAM) and VBI skip mode 2. They hide frames the CPU draws directly into the XFB.
+  - Cause: three display shortcuts upstream enables by default: Immediate XFB, XFB-to-texture-only (skip XFB copy to RAM) and VBI skip mode 2. They hide frames the CPU draws directly into the XFB.
   - Diagnosed on device: Dolphin file logging showed the .dol booting normally. Turning the three off globally in GFX.ini made the text appear.
   - Fix: `EmulationCoordinator.mm` turns them off in the CurrentRun layer for .dol/.elf only; discs keep the faster defaults.
   - Verified with the original GFX.ini restored: "testing console / Hello World / RTC time" shows.
@@ -148,7 +148,7 @@ The user saw iCube asking for JIT/StikDebug. The goal is an App Store build with
   - `devicectl device process launch --payload-url "dolphinios://play?id=<game ID>"` boots a game remotely.
   - `devicectl device copy to/from` with `--domain-type appDataContainer` reads and writes the app's config and logs.
   - `devicectl device orientation set` only works in the Simulator.
-- ✅ Input verified end to end: in fb-consoletest, the user tapped START on our on-screen controller. The program's `PAD_BUTTON_START` exit ran and iCube returned to the library.
+- ✅ Input verified end to end: in fb-consoletest, the user tapped START on our on-screen controller. The program's `PAD_BUTTON_START` exit ran and upstream returned to the library.
 
 **CHECKPOINT 2 complete (2026-10-11):**
 - The baseline builds for the iOS 27 Simulator and the iPhone 16 Pro (free Apple ID).
@@ -174,20 +174,20 @@ The user saw iCube asking for JIT/StikDebug. The goal is an App Store build with
     - Keep frame pointers (drop `-fomit-frame-pointer`) for readable profiles; measure the cost.
     - Full LTO A/B (`DOL_FULL_LTO=1`).
     - PGO (the script has env-driven support).
-    - Route touch input through lock-free `gcpad_read` instead of iCube's StateManager + expression parsing.
+    - Route touch input through lock-free `gcpad_read` instead of upstream's StateManager + expression parsing.
     - Audio mixer cost (battery).
-    - Real-game workloads once the user adds their own dumps (Files → On My iPhone → iCube → Software).
+    - Real-game workloads once the user adds their own dumps (Files → On My iPhone → Iridia → Software).
   - Free-team app installs expire around 2026-10-18; reinstall via BUILDING.md step 5.
 - Added **IridiaBench** (`Tools/homebrew/iridiabench`, original GPL program; `make SCALE=n`). x16/x32 are CPU-bound on the iPhone 16 Pro.
-- iCube's off-by-default CIR FP/PSQ flags were A/B tested (`scripts/cir_ab*.sh`): no gain, kept off.
+- upstream's off-by-default CIR FP/PSQ flags were A/B tested (`scripts/cir_ab*.sh`): no gain, kept off.
 - The phone hit "serious" thermal state during sustained benchmarking, so testing was paused to let it cool.
 - **Opt #5:** Force25Bit/ClassifyFloat/ClassifyDouble now branch on the common case (asm barrier against if-conversion). Proven bit-identical (all 2^32 floats). **+4.3%** on IridiaBench x16 (interleaved build A/B via `scripts/build_ab.sh`). The phone now runs build B.
 - **PGO blocked (stopped after 2 attempts, per the ground rules):**
   - Attempt 1: the app build's "Build Dolphin Core" phase replaced the instrumented core with a normal one. Fix: pass `DOL_PGO=generate` to xcodebuild, as `Tools/pgo/pgo.sh` does.
-  - Attempt 2: the core was instrumented, but `___llvm_profile_write_file` / `___llvm_profile_set_filename` are linked "non-external (was a private external)", not exported. So `ICubePGOAvailable()` (dlsym) returns 0, no profile path is set, and nothing is written.
+  - Attempt 2: the core was instrumented, but `___llvm_profile_write_file` / `___llvm_profile_set_filename` are linked "non-external (was a private external)", not exported. So `IridiaPGOAvailable()` (dlsym) returns 0, no profile path is set, and nothing is written.
   - Proposed fix: export those two symbols in DOL_PGO=generate builds (`-Wl,-exported_symbol,…` in BuildiOSXCFramework.py, next to the existing `-u` flags). Awaiting the user's OK.
   - Build B was reinstalled on the phone.
-- **PGO adopted:** +3.3% to +4.9% on all three workloads. The profile is stored at `pgo/icube.profdata` (Git LFS). The phone now runs build E (PGO). Metal confirmed over Vulkan (3–6%). The IridiaPerformance package is done (11 tests).
+- **PGO adopted:** +3.3% to +4.9% on all three workloads. The profile is stored at `pgo/iridia.profdata` (Git LFS). The phone now runs build E (PGO). Metal confirmed over Vulkan (3–6%). The IridiaPerformance package is done (11 tests).
 - **Paused 2026-10-12 (overnight).** The phone runs build E (PGO). Next: the user adds their own Twilight Princess dump; then benchmark, profile and retrain PGO on it; then finish Phase 4 (FPS overlay) and CHECKPOINT 4.
 - **Compressed game import (user request):**
   - `.zip` already worked.
@@ -211,16 +211,16 @@ The user saw iCube asking for JIT/StikDebug. The goal is an App Store build with
 - 2026-10-12: Glass pause sheet, interface sounds (no music), shelf controller navigation, landscape/iPad shelf layouts. Pause backdrop capture does not land (dark backdrop for now).
 - 2026-10-12: Pause sheet see-through (game visible), Acknowledgements, per-device presets + Power Mode, Keep Cool on by default (gentler), Settings restyled, shelf Settings button fixed.
 - 2026-10-12: Phase 6 built. IridiaStore package (StoreKit 2 unlock + FreePlayTimer), 10 tests pass in Tools/StoreTestHost (purchase, persist, restore, refund re-locks, cancel). Free play session + unlock screen verified on device (25 s test session). Product loads once the IAP exists in App Store Connect (Phase 9).
-- 2026-10-12: Phase 7 started. Removed iCube Sentry telemetry (was sending crash/perf data to iCube's Sentry account); verified no Sentry in the binary. Next: PrivacyInfo.xcprivacy, strip Wii firmware/NAND/online-update UI, memory entitlement decision, store docs, GPL repo prep (ask before pushing).
+- 2026-10-12: Phase 7 started. Removed upstream Sentry telemetry (was sending crash/perf data to upstream's Sentry account); verified no Sentry in the binary. Next: PrivacyInfo.xcprivacy, strip Wii firmware/NAND/online-update UI, memory entitlement decision, store docs, GPL repo prep (ask before pushing).
 - 2026-10-12: Phase 7: firmware/Wii features removed (HLE boot, no IPL anywhere), privacy manifest, clean App Store entitlements + Iridia App Group/identifiers, local-network usage text, AltServer Bonjour removed. Store/ docs: review notes, listing, privacy policy, age rating + privacy label. Remaining: GPL repo (needs owner decisions).
 - 2026-10-13: Phase 8 started. All package tests pass (GCControls 23, IridiaPerformance 11, IridiaStore 10). New `scripts/smoke_test.sh` boots each test program on the phone and checks full speed: 7/7 pass incl. TP (BENCHMARKS #14). Phone is at 8x resolution (left from the sweep), which explained the lower headroom; no regression. Hyrule Field needs a save there from the owner.
 - 2026-10-13: Owner requests: Keep Cool removed (no resolution drop when hot); Resolution slider confirmed in free sessions and moved to the top of the in-game Performance panel; camera-stick invert confirmed by the owner. Hyrule Field skipped (owner has no time; free sessions let players test). Frame stability study (BENCHMARKS #15): heat throttling is the main cause; ImmediateXFB was on on the owner's phone and made pacing worse (turned off: +9% headroom, −5% CPU, steadier).
-- 2026-10-13: iPad Pro 12.9" 3rd gen (A12X) added as a test device. Core now built for A12 (iPadOS 26 still supports A12/A12X iPads); A12 iPads added to the device tiers. TP transferred; full speed at 1x–4x (BENCHMARKS #16). Fixed: Immediate XFB no longer seeded on for new installs (iCube default), benchmark file dates on non-Gregorian calendars, "1 games", iPad shelf case not centred. Device scripts now require GCEMU_DEVICE (a paired iPhone showed up over Wi-Fi and two runs went to it by mistake).
+- 2026-10-13: iPad Pro 12.9" 3rd gen (A12X) added as a test device. Core now built for A12 (iPadOS 26 still supports A12/A12X iPads); A12 iPads added to the device tiers. TP transferred; full speed at 1x–4x (BENCHMARKS #16). Fixed: Immediate XFB no longer seeded on for new installs (upstream default), benchmark file dates on non-Gregorian calendars, "1 games", iPad shelf case not centred. Device scripts now require GCEMU_DEVICE (a paired iPhone showed up over Wi-Fi and two runs went to it by mistake).
 - 2026-10-13: Save States, Game Info and Controllers screens restyled to the Iridia look (IridiaScreenStyle.swift); verified on iPhone; smoke test 7/7. Game Info drops the Wii sensor bar and the never-populated 'Apply Recommended'. Test hook -iridiaOpen saves|controllers|properties.
 - 2026-10-13: Shelf '+' is now a menu: Choose a Game File, or Add with the Files App (guide restyled). The Continue (resume) save now gets a picture (pause preview on Save & Exit, live frame on leaving the app or when a free session ends); save thumbnails are decoded at card size and shrunk on disk (8x screenshots were ~13 MB). Test hooks: -iridiaOpen filesguide, -iridiaResumeAnswer continue|title.
 - 2026-10-13: Vibration is now a setting (Controllers > Touch Controls > Vibration, key iridia_haptics), off by default; covers the Iridia and legacy on-screen pads and all interface taps. Controller rumble unchanged.
 - 2026-10-13: Owner clarified: keep button vibration (back on by default, now 'Button Vibration'), and make game rumble on the device optional: new 'Game Rumble' setting (iridia_game_rumble, off by default) checked in the core's iOS Motor for the touchscreen's motor and the device-haptics mirror.
-- 2026-10-13: App unit tests running for the first time on the Simulator (core Simulator slice built): 1466 tests, 0 failures, 7 skipped. Fixed: test target deployment target, skin fixture identifier (traversal tests weren't exercising anything), 7 tests out of date with intentional changes; Sentry link test inverted into a no-telemetry guard; ICubeCardFocusTests skipped on iOS 27 (two renders of the same view differ).
+- 2026-10-13: App unit tests running for the first time on the Simulator (core Simulator slice built): 1466 tests, 0 failures, 7 skipped. Fixed: test target deployment target, skin fixture identifier (traversal tests weren't exercising anything), 7 tests out of date with intentional changes; Sentry link test inverted into a no-telemetry guard; IridiaCardFocusTests skipped on iOS 27 (two renders of the same view differ).
 - 2026-10-13: Heat study (BENCHMARKS #17): GPU nearly idle up to 4x (8%), ~82–87% from 5x; CPU profile flat (in-app sampler, Instruments couldn't attach). Owner chose to keep 8x with a warning from 5x. Found devicectl 'copy to' silently skips a same-size file that's older than the device copy, so ini_ab restores could fail (likely left the phone at 3x); fixed (touch + verify). Phone set back to 3x where it was found.
 - 2026-10-13: UI text pass (owner: 'sound less like AI'): ~190 user-visible strings rewritten plainly; ja translations re-keyed; Wii-only and developer-only screens left as is. 1466 tests pass.
-- 2026-10-13: v1 scope: no RetroAchievements; built-in Help replaces iCube's online wiki; no cover downloads (generated Iridia covers or the player's own image; old GameTDB covers deleted); iCloud Sync, Wi-Fi upload/WebDAV and Nearby Devices held back behind IridiaFeatures.networkSharing.
+- 2026-10-13: v1 scope: no RetroAchievements; built-in Help replaces upstream's online wiki; no cover downloads (generated Iridia covers or the player's own image; old GameTDB covers deleted); iCloud Sync, Wi-Fi upload/WebDAV and Nearby Devices held back behind IridiaFeatures.networkSharing.

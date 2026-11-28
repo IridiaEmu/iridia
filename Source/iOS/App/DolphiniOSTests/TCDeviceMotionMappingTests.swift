@@ -5,7 +5,7 @@ import UIKit
 import simd
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Unit tests for the pure IMU mapping helpers on `TCDeviceMotion`. These do not touch
 /// CoreMotion or `TCManagerInterface` at all: they exercise the orientation math and the

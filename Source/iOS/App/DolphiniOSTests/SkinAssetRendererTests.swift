@@ -6,7 +6,7 @@ import XCTest
 import Compression
 import ImageIO
 import UIKit
-@testable import iCube
+@testable import Iridia
 
 final class SkinAssetRendererTests: XCTestCase {
   private static let pdfName = "pad.pdf"

@@ -55,10 +55,10 @@ protocol ControllerConfigWriting {
 
   // MARK: Profile
 
-  /// The default input-profile name for a device qualifier
-  /// (DSU -> "DSU", iOS -> "Touchscreen", MFi -> "Physical Controller"), or
-  /// `nil` if the device type has no known default profile.
-  func defaultProfileName(forQualifier qualifier: String) -> String?
+  /// The default input-profile name for a device qualifier on a system
+  /// (DSU -> "DSU", iOS -> "Touchscreen", a GameCube keyboard -> "Keyboard", MFi -> "Physical Controller"),
+  /// or `nil` if the device type has no known default profile.
+  func defaultProfileName(forQualifier qualifier: String, system: EmulatedSystem) -> String?
 
   /// Load a named input profile for a port, optionally restoring the bound device.
   func loadProfile(_ name: String, system: EmulatedSystem, port: Int, restoreDevice: Bool)

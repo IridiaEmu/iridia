@@ -4,9 +4,9 @@
 import os
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
-/// ICUBE-2F: the Library's delete alert removed game files on the main thread, and removing a
+/// IRIDIA-2F: the Library's delete alert removed game files on the main thread, and removing a
 /// multi-GB image or a Wii folder title hung the app for 3-4 s (once per game in a batch delete).
 final class LocalGameDeleterTests: XCTestCase {
 

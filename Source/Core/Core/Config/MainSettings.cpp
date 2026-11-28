@@ -57,7 +57,7 @@ const Info<bool> MAIN_RUSH_FRAME_PRESENTATION{{System::Main, "Core", "RushFrameP
 const Info<bool> MAIN_SMOOTH_EARLY_PRESENTATION{{System::Main, "Core", "SmoothEarlyPresentation"},
                                                 false};
 #if defined(ANDROID) || defined(IPHONEOS) || defined(__APPLE__)
-// Enabled by default on Android because the performance boost is really needed. iCube: on by
+// Enabled by default on Android because the performance boost is really needed. Iridia: on by
 // default on iOS/tvOS too (2026-10-08); the old cached-interpreter FIFO-fence hang that kept it off
 // is gone.
 constexpr bool DEFAULT_CPU_THREAD = true;
@@ -920,7 +920,7 @@ bool IsDebuggingEnabled()
          !AchievementManager::GetInstance().IsHardcoreModeActive();
 }
 
-// --- iCube re-baseline: carried custom Config keys ---
+// --- Iridia re-baseline: carried custom Config keys ---
 // INVERTED DEFAULT (false) on this Apple-only fork: the iFly fork measured "remove prefetch on Apple
 // Silicon = +33%" — the manual __builtin_prefetch hints fight Apple's hardware prefetcher, so the FAST
 // state is NO hints. The CIR consumer (CachedInterpreter.cpp) emits hints ONLY when this is true, so
@@ -935,14 +935,14 @@ const Info<bool> MAIN_FAST_FORWARD_CTR_IDLE{{System::Main, "Core", "FastForwardC
 const Info<bool> MAIN_FP_FAST{{System::Main, "Core", "FpFast"}, false};
 
 const Info<bool> MAIN_RELAXED_IDLE_DETECTION{{System::Main, "Core", "RelaxedIdleDetection"}, true};
-// iCube: skip per-block PMC update on the CachedInterpreter (~4% on CPU-bound titles). Default
+// Iridia: skip per-block PMC update on the CachedInterpreter (~4% on CPU-bound titles). Default
 // false (PMC emulated for correctness); flip true to A/B the speedup on titles that don't read PMC.
 const Info<bool> MAIN_CIR_SKIP_PERF_MONITOR{{System::Main, "Core", "CIRSkipPerfMonitor"}, false};
-// iCube: emit specialized, directly-dispatched callbacks for a small whitelist of hot integer-ALU
+// Iridia: emit specialized, directly-dispatched callbacks for a small whitelist of hot integer-ALU
 // PowerPC ops on the CachedInterpreter. Collapses the two indirect calls (dispatch + per-op handler
 // trampoline) into a direct, inlinable call (full body inline under ThinLTO). Default false (generic
 // path, identical to upstream); flip true to A/B the speedup. RESEARCH-GRADE, MEASUREMENT-GATED.
-// iCube 2509 re-baseline: defaulted ON. (It was briefly reverted to OFF when a no-audio report
+// Iridia 2509 re-baseline: defaulted ON. (It was briefly reverted to OFF when a no-audio report
 // coincided with this flip — but that turned out to be a device on the silent switch, NOT
 // specialized-ops, so the win is restored.) The path is self-validating
 // (MAIN_CIR_SPECIALIZED_OPS_VALIDATE double-runs each ALU op against the generic Interpreter handler
@@ -950,18 +950,18 @@ const Info<bool> MAIN_CIR_SKIP_PERF_MONITOR{{System::Main, "Core", "CIRSkipPerfM
 // Interpreter::name function the generic path would call, just by a direct/inlinable pointer. Flip
 // OFF (on-device toggle) to A/B back to the stock pointer-compare chain.
 const Info<bool> MAIN_CIR_SPECIALIZED_OPS{{System::Main, "Core", "CIRSpecializedOps"}, true};
-// iCube: self-validation for CIRSpecializedOps. When true, every specialized callback re-derives the
+// Iridia: self-validation for CIRSpecializedOps. When true, every specialized callback re-derives the
 // dispatch bookkeeping (pc/npc/return-distance) on a scratch copy and asserts it matches the generic
 // Interpret<write_pc> trampoline contract before committing the real handler. Catches integration
 // bugs (wrong write_pc, wrong return distance, payload mismatch) — NOT handler math (by construction
 // the same Interpreter:: function). Default false; flip true during on-device correctness passes.
 const Info<bool> MAIN_CIR_SPECIALIZED_OPS_VALIDATE{
     {System::Main, "Core", "CIRSpecializedOpsValidate"}, false};
-// iCube Phase-0 gate-0 SECONDARY/confirmatory discriminators (default 0 = inert). See MainSettings.h and
+// Iridia Phase-0 gate-0 SECONDARY/confirmatory discriminators (default 0 = inert). See MainSettings.h and
 // the compile-time CIR_TAPE_PAD_BYTES pad (the decisive knob) in CachedInterpreterEmitter.h.
 const Info<int> MAIN_CIR_TAPE_PREFETCH_DIST{{System::Main, "Core", "CIRTapePrefetchDist"}, 0};
 const Info<int> MAIN_CIR_TAPE_THRASH_STRIDE{{System::Main, "Core", "CIRTapeThrashStride"}, 0};
-// iCube: FP load/store specialization — the FP analogue of MAIN_CIR_SPECIALIZED_OPS, but as its OWN
+// Iridia: FP load/store specialization — the FP analogue of MAIN_CIR_SPECIALIZED_OPS, but as its OWN
 // default-OFF flag so it can be A/B-tested on device independently of the (default-ON) integer
 // specialization. Routes the hot FP D-form/indexed load/stores (lfs/lfsu/lfd/lfdu/stfs/stfsu/stfd/stfdu
 // and the X-form lfsx/lfsux/lfdx/lfdux/stfsx/stfsux/stfdx/stfdux/stfiwx) through the same specialized
@@ -984,7 +984,7 @@ const Info<int> MAIN_CIR_TAPE_THRASH_STRIDE{{System::Main, "Core", "CIRTapeThras
 // Default OFF pending on-device A/B; flag-off the emitted callback stream is byte-identical to baseline
 // (no marker callback is ever written for FP-LS — they fall through to the unchanged generic emit).
 const Info<bool> MAIN_CIR_SPECIALIZED_FP_LS{{System::Main, "Core", "CIRSpecializedFpLs"}, false};
-// iCube: paired-single quantized load/store DISPATCH specialization — the psq analogue of
+// Iridia: paired-single quantized load/store DISPATCH specialization — the psq analogue of
 // MAIN_CIR_SPECIALIZED_FP_LS, again as its OWN default-OFF flag so it can be A/B-tested on device
 // independently of both the (default-ON) integer specialization and the FP-LS flag. Routes the hot psq
 // quantized paired load/stores (D-form psq_l/psq_lu/psq_st/psq_stu and the primary-4 indexed
@@ -1012,7 +1012,7 @@ const Info<bool> MAIN_CIR_SPECIALIZED_FP_LS{{System::Main, "Core", "CIRSpecializ
 // byte-identical to baseline (no marker callback is ever written for psq — they fall through to the
 // unchanged generic emit).
 const Info<bool> MAIN_CIR_SPECIALIZED_PSQ{{System::Main, "Core", "CIRSpecializedPsq"}, false};
-// iCube: FP + paired-single ARITHMETIC DISPATCH specialization — the arithmetic analogue of
+// Iridia: FP + paired-single ARITHMETIC DISPATCH specialization — the arithmetic analogue of
 // MAIN_CIR_SPECIALIZED_FP_LS, again as its OWN default-OFF flag so it can be A/B-tested on device
 // independently of the (default-ON) integer specialization, the FP-LS flag, and the psq flag. Routes the
 // hot FP arith/compare/FPSCR ops (faddx/fmulx/fmaddx/frspx/fcmpu/... ) and the paired-single arith ops
@@ -1041,7 +1041,7 @@ const Info<bool> MAIN_CIR_SPECIALIZED_PSQ{{System::Main, "Core", "CIRSpecialized
 const Info<bool> MAIN_CIR_SPECIALIZED_FP_ARITH{{System::Main, "Core", "CIRSpecializedFpArith"}, false};
 const Info<bool> MAIN_CIR_SPECIALIZED_FP_ARITH_VALIDATE{
     {System::Main, "Core", "CIRSpecializedFpArithValidate"}, false};
-// iCube: CachedInterpreter block linking. When a block ends at a STATIC direct branch (bx/bcx) whose
+// Iridia: CachedInterpreter block linking. When a block ends at a STATIC direct branch (bx/bcx) whose
 // target block is already compiled with matching feature_flags, let the block continue DIRECTLY into
 // the target's callback stream instead of round-tripping through the dispatcher (Dispatch +
 // GetBlockFromStartAddress, ~3.6% on F-Zero). Reuses the upstream JitBaseBlockCache link/unlink
@@ -1054,7 +1054,7 @@ const Info<bool> MAIN_CIR_SPECIALIZED_FP_ARITH_VALIDATE{
 // cap), the npc==expected_pc guard keeps it correctness-safe by construction, and on-device testing
 // showed no crashes. The biggest CIR dispatch win. Flip OFF (on-device toggle) to A/B.
 const Info<bool> MAIN_CIR_BLOCK_LINKING{{System::Main, "Core", "CIRBlockLinking"}, true};
-// iCube: self-validation for CIRBlockLinking. When true, the link callback — before following any
+// Iridia: self-validation for CIRBlockLinking. When true, the link callback — before following any
 // patched distance — re-resolves the next block the dispatcher WOULD have selected
 // (GetBlockFromStartAddress(npc, feature_flags)) and asserts (a) it exists, (b) its normalEntry is
 // exactly callback_site+distance (the patched rel is not stale and points at the right block),
@@ -1064,7 +1064,7 @@ const Info<bool> MAIN_CIR_BLOCK_LINKING{{System::Main, "Core", "CIRBlockLinking"
 // device correctness passes only. Default false.
 const Info<bool> MAIN_CIR_BLOCK_LINKING_VALIDATE{
     {System::Main, "Core", "CIRBlockLinkingValidate"}, false};
-// iCube 2026-09-17: dynamic-link inline cache on top of CIRBlockLinking. Static links only cover
+// Iridia 2026-09-17: dynamic-link inline cache on top of CIRBlockLinking. Static links only cover
 // bx and the taken edge of bcx; blr/bctr returns and bcx fallthrough round-tripped the dispatcher
 // every time (Wind Waker's process-list search: 6 of its 9 block transitions per node). Each link
 // trampoline now also remembers the last DYNAMIC successor and hops straight into it on a repeat,
@@ -1072,22 +1072,25 @@ const Info<bool> MAIN_CIR_BLOCK_LINKING_VALIDATE{
 // feature_flags. Same per-hop guards as the static path (downcount, Running, 256-hop cap). Requires
 // CIRBlockLinking. Flip OFF to A/B.
 const Info<bool> MAIN_CIR_DYN_LINKING{{System::Main, "Core", "CIRDynLinking"}, true};
-// iCube: pack integer load/stores into fused micro-op runs (needs CIRPICLoadStore and
+// Iridia: pack integer load/stores into fused micro-op runs (needs CIRPICLoadStore and
 // CIRMicroOpFusion). Flip OFF to A/B: they then get a direct-pointer record of their own.
 const Info<bool> MAIN_CIR_MEM_MICROOPS{{System::Main, "Core", "CIRMemMicroOps"}, true};
-// iCube: record chaining. Consecutive chain-capable tape records (fused runs, direct-pointer
+// Iridia: record chaining. Consecutive chain-capable tape records (fused runs, direct-pointer
 // load/stores, generic and specialized non-terminal ops) tail-call each other instead of returning
 // to the executor loop between every record. Flip OFF to A/B.
 const Info<bool> MAIN_CIR_RECORD_CHAINING{{System::Main, "Core", "CIRRecordChaining"}, true};
-// iCube: long blocks. Turns on PPCAnalyst's conditional-continue and branch-follow for the cached
+// Iridia: long blocks. Turns on PPCAnalyst's conditional-continue and branch-follow for the cached
 // interpreter (it used to end a block at EVERY branch): a block runs on past not-taken conditional
 // branches and through unconditional b/bl (and leaf returns), so there are far fewer block
 // transitions to pay for. Off while debugging. Flip OFF to A/B.
 const Info<bool> MAIN_CIR_LONG_BLOCKS{{System::Main, "Core", "CIRLongBlocks"}, true};
-// iCube: fused micro-op pairs: two adjacent micro-ops in one tape record, one dispatch instead of
+// Iridia: fused micro-op pairs: two adjacent micro-ops in one tape record, one dispatch instead of
 // two. Flip OFF to A/B.
 const Info<bool> MAIN_CIR_MICRO_PAIRS{{System::Main, "Core", "CIRMicroPairs"}, true};
-// iCube: gather-pipe copy fusion. GX command streams are emitted by the games as long runs of
+// Iridia: common straight-line micro-op runs as one handler with registers in locals
+// (WholeRuns.inc, generated from runs counted in test games). Flip OFF to A/B.
+const Info<bool> MAIN_CIR_WHOLE_RUNS{{System::Main, "Core", "CIRWholeRuns"}, true};
+// Iridia: gather-pipe copy fusion. GX command streams are emitted by the games as long runs of
 // `lbz rD,k(rA) ; stb rD,d(rB)` pairs with a CONSTANT store displacement — every store hits the one
 // write-gather-pipe address (WPAR, 0x0C008000 physical). Need for Speed: Underground's rank-2 block
 // 0x8025e1c8 is 16.5% of all emulated cycles on the CachedInterpreter and is exactly this shape.
@@ -1097,14 +1100,14 @@ const Info<bool> MAIN_CIR_MICRO_PAIRS{{System::Main, "Core", "CIRMicroPairs"}, t
 // any failure falls back to running the pairs one at a time through the unchanged micro-op handlers,
 // so a run that does not actually target the pipe costs one extra compare. Flip OFF to A/B.
 // UNVALIDATED on-device — gated for A/B, like MAIN_CIR_STORE_LOOP_FF and MAIN_CIR_CACHE_LOOP_FF.
-// iCube: global indirect-target cache for the dyn-link path (see CachedInterpreter.cpp). The
+// Iridia: global indirect-target cache for the dyn-link path (see CachedInterpreter.cpp). The
 // per-site inline cache is monomorphic, so a `blr` in a function with several callers thrashes it:
 // measured on NFS: Underground, 100% of dyn-link misses are pc-changed and `blr` is 97.3M of the
 // 98.5M. Keys on the target pc instead, so a return hits whoever called. UNVALIDATED on-device —
 // gated for A/B, like MAIN_CIR_STORE_LOOP_FF and MAIN_CIR_GP_COPY_FUSION.
 const Info<bool> MAIN_CIR_DYN_TARGET_CACHE{{System::Main, "Core", "CIRDynTargetCache"}, false};
 const Info<bool> MAIN_CIR_GP_COPY_FUSION{{System::Main, "Core", "CIRGatherPipeCopyFusion"}, false};
-// iCube WIN#1: PIC (position-independent-code) direct-pointer load/store on the CachedInterpreter.
+// Iridia WIN#1: PIC (position-independent-code) direct-pointer load/store on the CachedInterpreter.
 // Integer D-form/X-form load/stores resolve the host RAM pointer directly and do the access with the
 // correct endian swap, bypassing the per-access MMU/region lookup (~15% on memory-bound titles).
 // Default TRUE so on-device A/B starts enabled. The fast path is ALWAYS additionally gated at the
@@ -1113,7 +1116,7 @@ const Info<bool> MAIN_CIR_GP_COPY_FUSION{{System::Main, "Core", "CIRGatherPipeCo
 // not cover delegates to the exact generic interpreter handler. UNVALIDATED on-device — needs a
 // bit-exact dual-run A/B before shipping enabled.
 const Info<bool> MAIN_CIR_PIC_LOADSTORE{{System::Main, "Core", "CIRPICLoadStore"}, true};
-// iCube WIN#2: CachedInterpreter micro-op fusion + CONST32 folding. When on, DoJit recognizes runs of
+// Iridia WIN#2: CachedInterpreter micro-op fusion + CONST32 folding. When on, DoJit recognizes runs of
 // fusable pure-register integer/immediate ops and emits ONE ExecuteMicroOps callback (a computed-goto
 // C++ dispatch over a packed MicroOp array) instead of N generic Interpret trampolines, and folds the
 // addis rt,r0,hi; ori rt,rt,lo idiom into a single CONST32 immediate write (~13% on ALU-bound titles).
@@ -1126,7 +1129,7 @@ const Info<bool> MAIN_CIR_PIC_LOADSTORE{{System::Main, "Core", "CIRPICLoadStore"
 // and asserts equality, and on-device testing showed no crashes. Flip OFF (on-device toggle) to A/B,
 // or enable the VALIDATE flag for a bit-exact correctness session.
 const Info<bool> MAIN_CIR_MICROOP_FUSION{{System::Main, "Core", "CIRMicroOpFusion"}, true};
-// iCube: self-validation for CIRMicroOpFusion. When true, every fused ExecuteMicroOps callback FIRST
+// Iridia: self-validation for CIRMicroOpFusion. When true, every fused ExecuteMicroOps callback FIRST
 // runs the equivalent GENERIC per-op interpretation — the actual Interpreter:: handlers for the
 // ORIGINAL consumed PowerPC instructions (the addis/ori CONST32 fold runs BOTH original handlers) —
 // on the live state, snapshots the resulting GPR/CR/XER(ca,so_ov)/pc/npc/Exceptions, restores, then
@@ -1139,7 +1142,7 @@ const Info<bool> MAIN_CIR_MICROOP_FUSION{{System::Main, "Core", "CIRMicroOpFusio
 // on-device correctness passes only. Default false. Flip ON to A/B-verify fusion before shipping it.
 const Info<bool> MAIN_CIR_MICROOP_FUSION_VALIDATE{
     {System::Main, "Core", "CIRMicroOpFusionValidate"}, false};
-// iCube: Dive-2 Rank-1 cross-block TAIL-LINK. INTENDED behavior: when a block is linked and all the
+// Iridia: Dive-2 Rank-1 cross-block TAIL-LINK. INTENDED behavior: when a block is linked and all the
 // existing MAIN_CIR_BLOCK_LINKING guards pass (downcount>0, npc==expected_pc, non-stale rel, matching
 // feature_flags, not single-stepping/breakpointing), [[clang::musttail]]-branch straight into the next
 // block's first handler instead of returning the relative distance through ExecuteOneBlock's dispatch
@@ -1156,12 +1159,12 @@ const Info<bool> MAIN_CIR_MICROOP_FUSION_VALIDATE{
 // requires converting EVERY handler to a uniform cursor-threaded `(PowerPCState&, cursor)` shape that
 // ends the chain with `return 0` — i.e. a second, parallel dispatch model. That cannot be flag-off
 // byte-identical without compiling two dispatchers, and is the CPython "1-5%" threaded-interp trap the
-// synthesis doc explicitly ranks against. The reference good branch (feature/icube-testflight) confirms
+// synthesis doc explicitly ranks against. The reference good branch (feature/iridia-testflight) confirms
 // the same distance-return shape (LinkToBlockEndDistance returns the distance); no threaded handler
 // model exists to port. The flag is reserved here (default false, currently UNREAD by the CIR) so the
 // parent can wire a UI toggle without a follow-up MainSettings edit; flipping it has NO effect today.
 const Info<bool> MAIN_CIR_TAIL_LINK{{System::Main, "Core", "CIRTailLink"}, false};
-// iCube: CachedInterpreter hot-block profiler (Flycast/PPSSPP-style sampler). When ON, the CIR
+// Iridia: CachedInterpreter hot-block profiler (Flycast/PPSSPP-style sampler). When ON, the CIR
 // accumulates a per-block run-count + total emulated cycles keyed by the block ENTRY guest PC, into
 // a pre-sized fixed open-addressing table (no rehash, lock-free for the cross-thread report read).
 // The block's existing per-block cycle count (the SAME value charged to downcount) is reused — NO
@@ -1171,9 +1174,9 @@ const Info<bool> MAIN_CIR_TAIL_LINK{{System::Main, "Core", "CIRTailLink"}, false
 // missed (high run-count + tiny cycles/run). Default FALSE: the accumulation is gated once per block
 // on this flag (read once in Init alongside the other CIR flags), so the per-INSTRUCTION hot path in
 // ExecuteOneBlock is byte-for-byte untouched and the flag-off build pays nothing measurable. Flip ON
-// (config key or the icube.cirProfile NSUserDefault) for a profiling session, then Copy State.
+// (config key or the iridia.cirProfile NSUserDefault) for a profiling session, then Copy State.
 const Info<bool> MAIN_CIR_PROFILE{{System::Main, "Core", "CIRProfile"}, false};
-// iCube: CachedInterpreter dead CR-flag elimination. PowerPC `.`(Rc) integer ops set CR0 and FP Rc ops
+// Iridia: CachedInterpreter dead CR-flag elimination. PowerPC `.`(Rc) integer ops set CR0 and FP Rc ops
 // set CR1; the analyzer (PPCAnalyst) already proves which of those CR results are OVERWRITTEN before any
 // branch/mfcr reads them (op.crDiscardable) and resets that set to empty at every exception/block-exit/
 // interrupt boundary, so a field marked discardable can never be observed. When ON, DoJit skips the CR
@@ -1187,7 +1190,7 @@ const Info<bool> MAIN_CIR_PROFILE{{System::Main, "Core", "CIRProfile"}, false};
 // so this is opt-in A/B + profiler-measured before defaulting on. Flip the VALIDATE flag for a bit-exact
 // correctness session. XER (CA/OV) elimination is intentionally OUT of this first pass (CR0 is the win).
 const Info<bool> MAIN_CIR_DEAD_FLAG_ELIM{{System::Main, "Core", "CIRDeadFlagElim"}, false};
-// iCube: self-validation for CIRDeadFlagElim. EXACT analogue of the Micro-Op Fusion / Specialized-Ops
+// Iridia: self-validation for CIRDeadFlagElim. EXACT analogue of the Micro-Op Fusion / Specialized-Ops
 // double-run validate harnesses. When ON, every dead-flag-eliminated op runs BOTH ways at execution time:
 // first the REFERENCE (original instruction, Rc set -> CR computed) on the live state, snapshotting the
 // resulting CR fields; then it restores and runs the ELIMINATED form (Rc cleared -> dead CR skipped), the
@@ -1198,7 +1201,7 @@ const Info<bool> MAIN_CIR_DEAD_FLAG_ELIM{{System::Main, "Core", "CIRDeadFlagElim
 // eliminated op); on-device correctness passes only. Default false.
 const Info<bool> MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE{
     {System::Main, "Core", "CIRDeadFlagElimValidate"}, false};
-// iCube IR engine (CPUCore 6, experimental, NON-DEFAULT) Milestone 2: dead CR-flag elimination as the
+// Iridia IR engine (CPUCore 6, experimental, NON-DEFAULT) Milestone 2: dead CR-flag elimination as the
 // FIRST optimizer pass over the explicit IRInst vector. SAME transform and SAME PPCAnalyst liveness as
 // the shipping CachedInterpreter's MAIN_CIR_DEAD_FLAG_ELIM (above) — an Rc-form op whose ENTIRE crOut is
 // proven discardable (overwritten before any branch/mfcr reads it, with crDiscardable reset at every
@@ -1208,7 +1211,7 @@ const Info<bool> MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE{
 // not the CIR's emit-time skip; the two engines are independent. Default FALSE: when off the IR pass stage
 // makes ZERO edits and the lowered vector is byte-identical to the M1 1:1 lowering.
 const Info<bool> MAIN_CIR_IR_DEAD_FLAG_ELIM{{System::Main, "Core", "CIRIRDeadFlagElim"}, false};
-// iCube IR engine M2: self-validation twin for MAIN_CIR_IR_DEAD_FLAG_ELIM. EXACT analogue of the CIR's
+// Iridia IR engine M2: self-validation twin for MAIN_CIR_IR_DEAD_FLAG_ELIM. EXACT analogue of the CIR's
 // MAIN_CIR_DEAD_FLAG_ELIM_VALIDATE. The M1 DOLPHIN_IR_VALIDATE (1:1 lowering-vs-M0-tape check) deliberately
 // does NOT apply to optimized blocks (the pass makes the IR differ from the M0 tape on purpose), so this is
 // the optimizer-pass validate mode. When ON, every eliminated op double-runs at execution time: first the
@@ -1219,7 +1222,7 @@ const Info<bool> MAIN_CIR_IR_DEAD_FLAG_ELIM{{System::Main, "Core", "CIRIRDeadFla
 // passes only. Default false.
 const Info<bool> MAIN_CIR_IR_DEAD_FLAG_ELIM_VALIDATE{
     {System::Main, "Core", "CIRIRDeadFlagElimValidate"}, false};
-// iCube IR engine (CPUCore 6) Milestone 4: constant-address fusion. The FIRST optimizer pass that the
+// Iridia IR engine (CPUCore 6) Milestone 4: constant-address fusion. The FIRST optimizer pass that the
 // shipping data-interpreted CachedInterpreter cannot easily do — it requires the explicit IRInst layer.
 // Every hot block builds 32-bit base addresses with an `lis rX,hi` (addis rX,r0,hi) immediately followed by
 // an `addi/addis/subi/ori rX,rX,lo`: two interpreter dispatches to materialize one constant into rX. This
@@ -1230,7 +1233,7 @@ const Info<bool> MAIN_CIR_IR_DEAD_FLAG_ELIM_VALIDATE{
 // no exception, so matching the exact opcode IS the flag/exception exclusion. Default FALSE: when off the
 // pass never runs and the lowered vector is byte-identical to the M3 lowering.
 const Info<bool> MAIN_CIR_IR_CONST_FUSION{{System::Main, "Core", "CIRIRConstFusion"}, false};
-// iCube IR engine M4: self-validation twin for MAIN_CIR_IR_CONST_FUSION. When ON, every fused SetRegConst
+// Iridia IR engine M4: self-validation twin for MAIN_CIR_IR_CONST_FUSION. When ON, every fused SetRegConst
 // op double-runs at execution time: first the REFERENCE (the original two ops, run via the interpreter on a
 // snapshot of rX), capturing the resulting rX, then RESTORES rX and commits the SHIPPING form
 // (gpr[rX]=precomputed value, run last), and ASSERTs the two rX results are byte-identical. The two ops write
@@ -1238,7 +1241,7 @@ const Info<bool> MAIN_CIR_IR_CONST_FUSION{{System::Main, "Core", "CIRIRConstFusi
 // Slow; correctness only. Default false.
 const Info<bool> MAIN_CIR_IR_CONST_FUSION_VALIDATE{
     {System::Main, "Core", "CIRIRConstFusionValidate"}, false};
-// iCube IR engine (CPUCore 6) Milestone 5: micro-op fusion. Ports the shipping CachedInterpreter's proven
+// Iridia IR engine (CPUCore 6) Milestone 5: micro-op fusion. Ports the shipping CachedInterpreter's proven
 // micro-op fusion (MAIN_CIR_MICROOP_FUSION) to the IR engine as an optimizer pass. Straight-line integer code
 // — the bulk of every block — is a run of plain Interpret<false> ALU ops, each costing one IRInst dispatch
 // (switch + branch + call). This pass coalesces maximal runs of consecutive fusible integer-ALU ops (the
@@ -1248,7 +1251,7 @@ const Info<bool> MAIN_CIR_IR_CONST_FUSION_VALIDATE{
 // terminal/control/check, so the M3 EndBlockLink invariants are untouched. Default FALSE: when off the pass
 // never runs and the lowered vector is byte-identical to the M4 lowering.
 const Info<bool> MAIN_CIR_IR_MICROOP_FUSION{{System::Main, "Core", "CIRIRMicroOpFusion"}, false};
-// iCube IR engine M5: self-validation twin for MAIN_CIR_IR_MICROOP_FUSION. When ON, every FusedAluRun op
+// Iridia IR engine M5: self-validation twin for MAIN_CIR_IR_MICROOP_FUSION. When ON, every FusedAluRun op
 // double-runs at execution time: snapshot the PPC state, run the run un-fused (one interpreter call per op),
 // capture the result, restore, then run the fused form (the SHIPPING path, committed last), and assert the
 // full GPR/CR/XER/PC state is byte-identical. The fused path calls the SAME funcs in the SAME order, so this
@@ -1256,7 +1259,7 @@ const Info<bool> MAIN_CIR_IR_MICROOP_FUSION{{System::Main, "Core", "CIRIRMicroOp
 // implementations agree (there is only one). Slow; correctness only. Default false.
 const Info<bool> MAIN_CIR_IR_MICROOP_FUSION_VALIDATE{
     {System::Main, "Core", "CIRIRMicroOpFusionValidate"}, false};
-// iCube IR engine (CPUCore 6) Milestone 6: PIC direct-pointer load/store fast path. Ports the shipping
+// Iridia IR engine (CPUCore 6) Milestone 6: PIC direct-pointer load/store fast path. Ports the shipping
 // CachedInterpreter's proven LoadStoreDFormPIC/LoadStoreXFormPIC fast path (MAIN_CIR_PIC_LOADSTORE) to the
 // IR engine as an optimizer pass: integer D-form/X-form load/stores resolve the host RAM pointer directly
 // and do the access with the correct endian swap, bypassing the per-access MMU/region lookup — the single
@@ -1268,7 +1271,7 @@ const Info<bool> MAIN_CIR_IR_MICROOP_FUSION_VALIDATE{
 // PIC result last. Slow; correctness only. Default FALSE.
 const Info<bool> MAIN_CIR_IR_PIC_LOADSTORE_VALIDATE{
     {System::Main, "Core", "CIRIRPICLoadStoreValidate"}, false};
-// iCube IR engine (CPUCore 6) Milestone 7: specialized-op direct dispatch. Ports the shipping CachedInterpreter's
+// Iridia IR engine (CPUCore 6) Milestone 7: specialized-op direct dispatch. Ports the shipping CachedInterpreter's
 // proven InterpretSpecialized fast path (MAIN_CIR_SPECIALIZED_OPS) to the IR engine as an optimizer pass: a
 // whitelisted hot integer ALU / D-form load-store op is dispatched by its compile-time-constant Interpreter::name
 // handler via a jump-table switch keyed on a compact op-id, instead of the generic indirect operands.func call
@@ -1280,7 +1283,7 @@ const Info<bool> MAIN_CIR_IR_PIC_LOADSTORE_VALIDATE{
 // only. Default FALSE.
 const Info<bool> MAIN_CIR_IR_SPECIALIZED_OPS_VALIDATE{
     {System::Main, "Core", "CIRIRSpecializedOpsValidate"}, false};
-// iCube: CachedInterpreter dead FP-Result-Flags (FPRF) elimination. The paired-single / floating-point
+// Iridia: CachedInterpreter dead FP-Result-Flags (FPRF) elimination. The paired-single / floating-point
 // handlers call UpdateFPRFSingle/UpdateFPRFDouble on essentially every arithmetic FP op to classify the
 // result into the FPSCR.FPRF field — but PPCAnalyst's back-to-front pass already computes op.wantsFPRF,
 // the FP analogue of the CR/CA liveness used by dead-flag elim, and (like CA) forces FPRF LIVE across
@@ -1294,7 +1297,7 @@ const Info<bool> MAIN_CIR_IR_SPECIALIZED_OPS_VALIDATE{
 // baseline. FP correctness is sensitive (physics/netplay), so flip the VALIDATE flag for a bit-exact
 // correctness session before trusting it.
 const Info<bool> MAIN_CIR_DEAD_FPRF_ELIM{{System::Main, "Core", "CIRDeadFprfElim"}, false};
-// iCube: self-validation for CIRDeadFprfElim. Analogue of CIRDeadFlagElimValidate, widened for FP. When
+// Iridia: self-validation for CIRDeadFprfElim. Analogue of CIRDeadFlagElimValidate, widened for FP. When
 // ON, every FPRF-eliminated op runs BOTH ways at execution time: first the REFERENCE (no hint -> FPRF
 // computed) on the live state, snapshotting the resulting FPRs + full FPSCR; then it restores and runs
 // the ELIMINATED form (hint set -> FPRF skipped), the SHIPPING path committed last. It then ASSERTs that
@@ -1304,7 +1307,7 @@ const Info<bool> MAIN_CIR_DEAD_FPRF_ELIM{{System::Main, "Core", "CIRDeadFprfElim
 // reference run per eliminated op); on-device correctness passes only. Default false.
 const Info<bool> MAIN_CIR_DEAD_FPRF_ELIM_VALIDATE{
     {System::Main, "Core", "CIRDeadFprfElimValidate"}, false};
-// iCube: CachedInterpreter quantized paired-single (psq) FLOAT fast-path. psq_l/psq_st (and the indexed
+// Iridia: CachedInterpreter quantized paired-single (psq) FLOAT fast-path. psq_l/psq_st (and the indexed
 // psq_lx/psq_stx + update forms) load/store TWO values with an optional per-element type conversion
 // (float/u8/s8/u16/s16) and a scale, both selected at RUNTIME from the graphics-quantization register the
 // instruction's I field picks (GQR0-7). The generic interpreter handler runs the full GQR decode +
@@ -1323,7 +1326,7 @@ const Info<bool> MAIN_CIR_DEAD_FPRF_ELIM_VALIDATE{
 // predicted-not-taken branch and the handler falls straight into the unchanged generic switch, so behavior
 // is byte-identical to the flag-off baseline. Opt-in A/B + profiler-measured before defaulting on.
 const Info<bool> MAIN_CIR_PSQ_FASTPATH{{System::Main, "Core", "CIRPsqFastPath"}, false};
-// iCube: self-validation for CIRPsqFastPath. EXACT analogue of the dead-flag / FPRF / fusion double-run
+// Iridia: self-validation for CIRPsqFastPath. EXACT analogue of the dead-flag / FPRF / fusion double-run
 // validate harnesses: the fast path runs alongside an INDEPENDENT reference (the generic FLOAT path, NOT a
 // re-run of the fast helper) and their results are ASSERT'd byte-identical. Because the leaf conversion ops
 // are shared, what this actually exercises is the fast path's ORCHESTRATION — the W (single vs paired)
@@ -1338,7 +1341,7 @@ const Info<bool> MAIN_CIR_PSQ_FASTPATH{{System::Main, "Core", "CIRPsqFastPath"},
 // assert. Slow (an extra reference run per fast-path op); on-device correctness passes only. Default false.
 const Info<bool> MAIN_CIR_PSQ_FASTPATH_VALIDATE{
     {System::Main, "Core", "CIRPsqFastPathValidate"}, false};
-// iCube: CachedInterpreter cache-management loop fast-forward. Default OFF, for on-device A/B. When OFF
+// Iridia: CachedInterpreter cache-management loop fast-forward. Default OFF, for on-device A/B. When OFF
 // the CIR is byte-identical to current behavior (no fast-forward callback emitted, recognizer never
 // runs). When ON, DoJit recognizes the EXACT shape "dcbX 0,rB + addi rB,rB,STRIDE + bdnz self-loop"
 // (dcbX in {dcbf,dcbi,dcbst}, rB!=0, STRIDE>0) and emits a CacheLoopFlush callback ALONGSIDE the
@@ -1351,7 +1354,7 @@ const Info<bool> MAIN_CIR_PSQ_FASTPATH_VALIDATE{
 // flush then) or, for dcbi only, when msr.PR is set (privileged — the real op would fault). Targets the
 // hot Chibi-Robo dcbf/dcbi CTR loops (~2% of all cycles doing nothing but per-line ICache invalidation).
 const Info<bool> MAIN_CIR_CACHE_LOOP_FF{{System::Main, "Core", "CIRCacheLoopFF"}, false};
-// iCube: self-validation for CIRCacheLoopFF. EXACT analogue of the other CIR double-run validators, but
+// Iridia: self-validation for CIRCacheLoopFF. EXACT analogue of the other CIR double-run validators, but
 // no memory snapshot is needed (ICache invalidation is idempotent — double-running the lines is safe):
 // snapshot (rB, CTR, Exceptions); run the REAL per-line loop (InvalidateICacheLine each EA + advance rB)
 // as the authoritative reference and capture (rB, Exceptions); restore rB+CTR; run the fast-forward
@@ -1359,7 +1362,7 @@ const Info<bool> MAIN_CIR_CACHE_LOOP_FF{{System::Main, "Core", "CIRCacheLoopFF"}
 // only. Default OFF.
 const Info<bool> MAIN_CIR_CACHE_LOOP_FF_VALIDATE{
     {System::Main, "Core", "CIRCacheLoopFFValidate"}, false};
-// iCube: counted-store-loop (memset) fast-path. Default OFF, for on-device A/B. When OFF the CIR is
+// Iridia: counted-store-loop (memset) fast-path. Default OFF, for on-device A/B. When OFF the CIR is
 // byte-identical to current behavior (no fill callback emitted, recognizer never runs). When ON, DoJit
 // recognizes the EXACT shape "M contiguous stb rS,k(rB) + addi rB,rB,M + bdnz self-loop" (rS/rB
 // loop-invariant, rS!=rB, rB!=0) and emits a StoreLoopFill callback ALONGSIDE the unchanged store
@@ -1370,17 +1373,17 @@ const Info<bool> MAIN_CIR_CACHE_LOOP_FF_VALIDATE{
 // downcount, then lets the real records execute the final iteration — so MMIO/DSI/SMC for the tail
 // store go through the genuine faulting path and rB/CTR/npc/downcount end exactly as the unfused loop.
 const Info<bool> MAIN_CIR_STORE_LOOP_FF{{System::Main, "Core", "CIRStoreLoopFF"}, false};
-// iCube: self-validation for CIRStoreLoopFF. EXACT analogue of the other CIR double-run validators, but
+// Iridia: self-validation for CIRStoreLoopFF. EXACT analogue of the other CIR double-run validators, but
 // the two runs are SEQUENCED on a snapshot (memory can't be written twice): snapshot (rB, CTR, the
 // [base,total) bytes); run the REAL per-store loop (mmu.Write_U8 — the authoritative reference) and
 // capture (rB, CTR, range); restore memory+rB+CTR; run the bulk memset path; ASSERT the filled range,
 // rB, and CTR match. Trap on mismatch. Slow; on-device correctness passes only. Default OFF.
 const Info<bool> MAIN_CIR_STORE_LOOP_FF_VALIDATE{
     {System::Main, "Core", "CIRStoreLoopFFValidate"}, false};
-// iCube: NEON (ARM64) paired-single ARITHMETIC fast-path. Default ON. The scalar interpreter emulates each
+// Iridia: NEON (ARM64) paired-single ARITHMETIC fast-path. Default ON. The scalar interpreter emulates each
 // ps_* op as TWO independent scalar f64 lanes; on ARM64 both lanes fit in one float64x2 register, so the
 // multiply/add/FMA runs once instead of twice (this is what Dolphin's JitArm64 already does for these ops,
-// but the interpreter — which iCube's App-Store CachedInterpreter and IR engine both fall back to — does
+// but the interpreter — which Iridia's App-Store CachedInterpreter and IR engine both fall back to — does
 // not). Read at each engine Init (Interpreter::RefreshNeonPairedConfig). When OFF — and on every non-ARM64
 // build regardless of the flag — the accelerated ops run their UNCHANGED scalar bodies. The fast path only
 // fires when it is bit-identical to scalar (round-to-nearest, inputs normal or +/-0, results +/-0 or at least
@@ -1388,14 +1391,14 @@ const Info<bool> MAIN_CIR_STORE_LOOP_FF_VALIDATE{
 // Defaulted on 2026-10-08 once exact zeros were admitted: 97-99.6 % of ops take the fast path on ten
 // games, NFS Underground +4.3 %, Wind Waker / Chibi-Robo neutral within noise; Tools/psneon-fuzz guards it.
 const Info<bool> MAIN_CIR_PS_NEON{{System::Main, "Core", "CIRPsNeon"}, true};
-// iCube: self-validation for CIRPsNeon. EXACT analogue of the other CIR double-run validators. When ON, for
+// Iridia: self-validation for CIRPsNeon. EXACT analogue of the other CIR double-run validators. When ON, for
 // every ps_* op that takes the NEON path, ALSO run the original scalar computation and ASSERT_MSG the two FD
 // lanes are bit-identical (compare the u64 bit-patterns, NOT float ==, so a NaN/sign/precision divergence is
 // caught). In the fast-path domain the scalar NI_* calls are side-effect-free (finite/normal operands never
 // mutate FPSCR), so the reference run is pure and the single commit happens once. Trap on mismatch. Slow (an
 // extra scalar run per accelerated op); on-device correctness passes only. Default OFF = zero overhead.
 const Info<bool> MAIN_CIR_PS_NEON_VALIDATE{{System::Main, "Core", "CIRPsNeonValidate"}, false};
-// iCube: stall / wasted-time instrumentation (VideoCommon/StallMetrics). Gates the per-site
+// Iridia: stall / wasted-time instrumentation (VideoCommon/StallMetrics). Gates the per-site
 // accumulators and the windowed report. Default TRUE — the cost is one relaxed atomic load per
 // CPU-thread wait when on, and the data drives the "CPU under-utilized, where's the wasted time"
 // investigation, so it ships enabled and is only flipped off for a clean A/B against the overhead.

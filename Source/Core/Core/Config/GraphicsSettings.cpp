@@ -66,7 +66,7 @@ const Info<bool> GFX_DUMP_MIP_TEXTURES{{System::GFX, "Settings", "DumpMipTexture
 const Info<bool> GFX_DUMP_BASE_TEXTURES{{System::GFX, "Settings", "DumpBaseTextures"}, true};
 const Info<int> GFX_TEXTURE_PNG_COMPRESSION_LEVEL{
     {System::GFX, "Settings", "TexturePNGCompressionLevel"}, 6};
-// iCube: custom textures and their prefetch are off as upstream; the iOS app turns them on at launch for
+// Iridia: custom textures and their prefetch are off as upstream; the iOS app turns them on at launch for
 // an install that already has a texture pack. Prefetch is capped at half of RAM by CustomAssetCache.
 const Info<bool> GFX_HIRES_TEXTURES{{System::GFX, "Settings", "HiresTextures"}, false};
 const Info<bool> GFX_CACHE_HIRES_TEXTURES{{System::GFX, "Settings", "CacheHiresTextures"}, false};
@@ -93,8 +93,8 @@ const Info<bool> GFX_SSAA{{System::GFX, "Settings", "SSAA"}, false};
 const Info<int> GFX_EFB_SCALE{{System::GFX, "Settings", "InternalResolution"}, 1};
 const Info<int> GFX_MAX_EFB_SCALE{{System::GFX, "Settings", "MaxInternalResolution"}, 12};
 
-// Auto Internal Resolution Controller (iCube) — config keys; controller logic ported in the GFX cluster.
-// Default OFF on Apple: Auto-IR offers no benefit when the title is CPU-bound (the usual iCube case,
+// Auto Internal Resolution Controller (Iridia) — config keys; controller logic ported in the GFX cluster.
+// Default OFF on Apple: Auto-IR offers no benefit when the title is CPU-bound (the usual Iridia case,
 // per the toggle's own help text) and it fights the manual IR picker over GFX_EFB_SCALE. With it off,
 // a manual 1x selection actually renders at 1x out of the box. Users can still opt in.
 const Info<bool> GFX_AUTO_IR_ENABLE{{System::GFX, "Settings", "AutoInternalResolution"},
@@ -142,7 +142,7 @@ const Info<bool> GFX_SHADER_CACHE{{System::GFX, "Settings", "ShaderCache"}, true
 const Info<bool> GFX_WAIT_FOR_SHADERS_BEFORE_STARTING{
     {System::GFX, "Settings", "WaitForShadersBeforeStarting"}, false};
 const Info<ShaderCompilationMode> GFX_SHADER_COMPILATION_MODE{
-    // iCube: Hybrid Ubershaders by default. The app compiles shaders before starting
+    // Iridia: Hybrid Ubershaders by default. The app compiles shaders before starting
     // (DolphinCoreService.mm), so a shader the game has used before is ready at boot either way;
     // the modes differ only on a shader the game has never used. Specialized stalls emulation until
     // it compiles (a visible hitch); Hybrid draws that material with the ubershader for the few
@@ -178,7 +178,7 @@ const Info<bool> GFX_SW_DUMP_TEV_TEX_FETCHES{{System::GFX, "Settings", "SWDumpTe
 
 const Info<bool> GFX_PREFER_GLES{{System::GFX, "Settings", "PreferGLES"}, false};
 
-// iCube: default ON (upstream: off). Nothing changes for a game with no mod installed.
+// Iridia: default ON (upstream: off). Nothing changes for a game with no mod installed.
 const Info<bool> GFX_MODS_ENABLE{{System::GFX, "Settings", "EnableMods"}, true};
 
 const Info<std::string> GFX_DRIVER_LIB_NAME{{System::GFX, "Settings", "DriverLibName"}, ""};
@@ -257,7 +257,7 @@ const Info<bool> GFX_HACK_EFB_EMULATE_FORMAT_CHANGES{
     {System::GFX, "Hacks", "EFBEmulateFormatChanges"}, false};
 const Info<bool> GFX_HACK_VERTEX_ROUNDING{{System::GFX, "Hacks", "VertexRounding"}, false};
 const Info<bool> GFX_HACK_VI_SKIP{{System::GFX, "Hacks", "VISkip"}, false};
-// iCube tri-state VI-skip mode (Off/On/Auto) — config key; CoreTiming logic ported in the GFX cluster.
+// Iridia tri-state VI-skip mode (Off/On/Auto) — config key; CoreTiming logic ported in the GFX cluster.
 const Info<TriState> GFX_HACK_VI_SKIP_MODE{{System::GFX, "Hacks", "VISkipMode"},
 #ifdef __APPLE__
                                            TriState::Auto
@@ -277,7 +277,7 @@ const Info<bool> GFX_HACK_NO_MIPMAPPING{{System::GFX, "Hacks", "NoMipmapping"}, 
 
 const Info<bool> GFX_PERF_QUERIES_ENABLE{{System::GFX, "GameSpecific", "PerfQueriesEnable"}, false};
 
-// --- iCube re-baseline: carried custom Config keys ---
+// --- Iridia re-baseline: carried custom Config keys ---
 const Info<bool> GFX_ASYNC_PRESENT{{System::GFX, "Settings", "AsyncPresent"},
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__ARM64__) || defined(__arm64__))
                                    true
@@ -286,7 +286,7 @@ const Info<bool> GFX_ASYNC_PRESENT{{System::GFX, "Settings", "AsyncPresent"},
 #endif
 };
 
-// iCube bbox readback mode: 0 = Latched (default everywhere; safer than today's torn read), 1 =
+// Iridia bbox readback mode: 0 = Latched (default everywhere; safer than today's torn read), 1 =
 // ForceSync. Supersedes the old GFX_ASYNC_PRESENT branch in Metal::BoundingBox::Read.
 const Info<int> GFX_BBOX_SYNC_MODE{{System::GFX, "Settings", "BBoxSyncMode"}, 0};
 
@@ -305,7 +305,7 @@ const Info<bool> GFX_HACK_VI_DECIMATE_INTERLACE{{System::GFX, "Hacks", "VIDecima
 };
 
 const Info<bool> GFX_USE_COMPUTE_EFBXFB{{System::GFX, "Hacks", "UseComputeEfbXfb"}, false};
-// iCube (jitless): offload the software vertex loader's bulk decode to a Metal compute kernel.
+// Iridia (jitless): offload the software vertex loader's bulk decode to a Metal compute kernel.
 // Default OFF; with it off the existing CPU vertex-loader path is used unchanged. Only the Metal
 // backend implements it, and only for a subset of direct (non-indexed) vertex formats; every other
 // case (unsupported format, live zfreeze/lighting caches, non-Metal backend) falls back to the CPU

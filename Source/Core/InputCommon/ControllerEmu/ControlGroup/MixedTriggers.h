@@ -25,7 +25,16 @@ public:
 
   size_t GetTriggerCount() const;
 
+  // GameCube only (the Classic Controller has none): a press of a trigger that only reads 0 or 1
+  // reaches the game as this strength instead, short of the click.
+  void AddLightPressSetting();
+  ControlState GetLightPress() const;
+
 private:
+  ControlState LightPressed(ControlState analog_value) const;
+
+  bool m_has_light_press = false;
+  SettingValue<double> m_light_press_setting;
   SettingValue<double> m_threshold_setting;
   SettingValue<double> m_deadzone_setting;
 };

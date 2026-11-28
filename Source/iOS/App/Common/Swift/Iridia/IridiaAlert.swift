@@ -418,7 +418,7 @@ private struct UnpackCardView: View {
     let percent = "\(Int((card.fraction * 100).rounded(.down)))%"
     guard let left = card.secondsLeft else { return percent }
     let time = left < 60 ? L("less than a minute left")
-      : String(format: L("about %d min left"), Int((left / 60).rounded(.up)))
+      : String.localizedStringWithFormat(L("about %d min left"), Int((left / 60).rounded(.up)))
     return "\(percent), \(time)"
   }
 }

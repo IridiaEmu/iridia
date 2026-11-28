@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `PlayerScreenViewModel` against fakes: what it reads in which order, the capture session, the
 /// spec's edge cases (disconnect while armed, timeout, a broken expression), the signed-off

@@ -180,7 +180,7 @@ HStack { rowLabel; chevron.left; Text(value).monospacedDigit(); chevron.right }
 
 - tvOS background is `Color.black` at :55-57.
 - tvOS goes straight to the shell; iPad-regular also uses the shell; iPhone uses `phoneList` (`MenuScreen(.list)` :69, `.navigationTitle` :75).
-- Background pattern to copy: TVLibraryView:266 declares `@AppStorage(ConfigInterfaceDefaultsKey.backgroundStyle)`, and :783 renders `ICubeRoom(style: LibraryBackgroundStyle(rawValue:) ?? .gradient)`.
+- Background pattern to copy: TVLibraryView:266 declares `@AppStorage(ConfigInterfaceDefaultsKey.backgroundStyle)`, and :783 renders `IridiaRoom(style: LibraryBackgroundStyle(rawValue:) ?? .gradient)`.
 
 ### Leaf host
 
@@ -265,7 +265,7 @@ HStack { rowLabel; chevron.left; Text(value).monospacedDigit(); chevron.right }
 
 **Existing tests are model-only.** There is no view-structure testing. The PNG tests are env-gated and `#if os(iOS) && DEBUG`.
 
-**Renderer recipe:** PauseMenuSnapshotTests.swift:25-56 hosts the view in a `UIWindow` + `UIHostingController` and calls `drawHierarchy` at scale 2. ICubeDesignSnapshotTests.swift:67-84 does the same with `overrideUserInterfaceStyle`.
+**Renderer recipe:** PauseMenuSnapshotTests.swift:25-56 hosts the view in a `UIWindow` + `UIHostingController` and calls `drawHierarchy` at scale 2. IridiaDesignSnapshotTests.swift:67-84 does the same with `overrideUserInterfaceStyle`.
 
 **Fixtures:**
 - `MenuScreen(model:style:onBack:modal:)` accepts a hand-built `MenuModel(sections: [MenuSection(id:header:items:)])`.
@@ -294,4 +294,4 @@ HStack { rowLabel; chevron.left; Text(value).monospacedDigit(); chevron.right }
 - The `count*110+40` tvOS confirm height must follow the new 72 pt minimum row height.
 - `.custom` rows pass through unstyled.
 - A destructive tile is `.red` today; the spec says to use the `destructive` role.
-- Rows that change to `ICubeRowButtonStyle` inside a `List` need `.listRowBackground(Color.clear)` and possibly `.listRowInsets`.
+- Rows that change to `IridiaRowButtonStyle` inside a `List` need `.listRowBackground(Color.clear)` and possibly `.listRowInsets`.

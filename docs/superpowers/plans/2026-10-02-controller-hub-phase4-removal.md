@@ -11,9 +11,9 @@
 
 Everything else is removing dead views, dead model members and dead strings, and rewording comments that name deleted types. No core (Dolphin C++) changes.
 
-**Tech Stack:** Swift 5 / SwiftUI (iOS 17, tvOS 17), XCTest, Tuist-generated `iCube.xcworkspace`.
+**Tech Stack:** Swift 5 / SwiftUI (iOS 17, tvOS 17), XCTest, Tuist-generated `Iridia.xcworkspace`.
 
-**Spec:** `docs/superpowers/specs/2026-09-28-controller-hub-design.md`, "Delivery phases" item 4 and "Removed or moved". Read it with the Phase 3 handoff, `docs/handoff-2026-09-30-controller-hub-phase3.md`, "Next (Phase 4)". The dead-code survey this plan is built from is in `~/.icube-debug/phase4-deadcode-map.md`.
+**Spec:** `docs/superpowers/specs/2026-09-28-controller-hub-design.md`, "Delivery phases" item 4 and "Removed or moved". Read it with the Phase 3 handoff, `docs/handoff-2026-09-30-controller-hub-phase3.md`, "Next (Phase 4)". The dead-code survey this plan is built from is in `~/.iridia-debug/phase4-deadcode-map.md`.
 
 ## Global Constraints
 
@@ -21,14 +21,14 @@ Everything else is removing dead views, dead model members and dead strings, and
 - User-facing text goes through `L("…")`. CI runs `Source/iOS/App/Project/Scripts/check_localized_keys.py --check`, which fails when an `L` key is missing from `en.lproj/Core.strings`. Every new key needs en and ja entries. A removed key can be deleted from both.
 - SwiftLint line length is 200.
 - Commits use conventional prefixes (`fix:`, `refactor:`, `test:`, `docs:`). **No `Co-Authored-By` or other LLM attribution trailers.**
-- Work in a git worktree of the iCube submodule. After `git worktree add`, set the per-worktree override:
+- Work in a git worktree of the Iridia submodule. After `git worktree add`, set the per-worktree override:
   `git config --file "$(git rev-parse --git-common-dir)/worktrees/<name>/config.worktree" core.worktree "<abs worktree path>"`.
   Then check that `git -C <wt> rev-parse --show-toplevel` prints the worktree path and `git status --short` is empty.
 - In a fresh worktree, copy the empty `Externals/*` submodule folders from the main checkout. Then run `cd Source/iOS/App && tuist generate --no-open`. Rerun `tuist generate` after deleting or adding a Swift file.
 - A local build rewrites the TRACKED `build/xcframework` slices. Run `git checkout -- build/xcframework` before every commit.
 - Test command (use a simulator no other session is using):
   `cd Source/iOS/App && make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-skipPackagePluginValidation -skipMacroValidation"`.
-  To run one class, add `-only-testing:iCubeTests/<Class>` to `TEST_ARGS`. The console interleaves test lines; read the counts with:
+  To run one class, add `-only-testing:IridiaTests/<Class>` to `TEST_ARGS`. The console interleaves test lines; read the counts with:
   `xcrun xcresulttool get test-results summary --path "$(ls -td build-Xcode-ios/Logs/Test/*.xcresult | head -1)"`.
 - Before merging: `cd Source/iOS/App && make gate-release` (Release, iOS and tvOS).
 - The decisions this phase implements, made by the user on 2026-10-02:
@@ -94,7 +94,7 @@ Create `Source/iOS/App/DolphiniOSTests/TouchOverlayArtTests.swift`:
 #if os(iOS)
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// The overlay's button art follows the pad shown (controller hub Phase 4: the separate colour
 /// override is gone; the hub's "Overlay Style" picks the pad).
@@ -123,7 +123,7 @@ final class TouchOverlayArtTests: XCTestCase {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run `tuist generate --no-open` (new test file), then `make test` with `-only-testing:iCubeTests/TouchOverlayArtTests -only-testing:iCubeTests/ControllerHubModelBuilderTests`.
+Run `tuist generate --no-open` (new test file), then `make test` with `-only-testing:IridiaTests/TouchOverlayArtTests -only-testing:IridiaTests/ControllerHubModelBuilderTests`.
 Expected: the build fails, because `TouchOverlayArt.variant(for:)` does not exist.
 
 - [ ] **Step 3: Implement**
@@ -459,7 +459,7 @@ Add to `ControllerHubModelBuilderTests.swift`, after `test_playerRow_boundToAPad
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run `make test` with `-only-testing:iCubeTests/ControllerHubModelBuilderTests`.
+Run `make test` with `-only-testing:IridiaTests/ControllerHubModelBuilderTests`.
 Expected: FAIL. The subtitle is `"Pad C (Disconnected) · GameCube Controller"`.
 
 - [ ] **Step 3: Implement**

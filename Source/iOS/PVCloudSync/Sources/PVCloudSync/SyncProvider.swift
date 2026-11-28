@@ -7,7 +7,7 @@ import Foundation
 /// no explanation is the failure mode this exists to prevent.
 public enum SyncUnavailableReason: Sendable, Equatable {
     /// The CloudKit container has not been provisioned in the developer account
-    /// and the entitlements do not request it. This is the state iCube ships in
+    /// and the entitlements do not request it. This is the state Iridia ships in
     /// until that work is done — see `CloudSyncConstants`.
     case containerNotProvisioned
     /// `CKContainer(identifier:)` would trap on this build (simulator, or an
@@ -89,7 +89,7 @@ public protocol SyncProvider: Actor {
 /// The provider used when CloudKit is unusable: unprovisioned container, missing
 /// entitlement, simulator.
 ///
-/// iFly degrades by swapping in its iCloud-Drive provider; iCube has nothing to
+/// iFly degrades by swapping in its iCloud-Drive provider; Iridia has nothing to
 /// swap to, so "off" has to be a first-class provider rather than an optional
 /// that every call site checks. It reports its reason, answers an empty remote,
 /// and refuses writes — so the coordinator runs its whole normal path, finds

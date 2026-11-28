@@ -13,7 +13,7 @@ import Foundation
 /// (or to the launch seed). Deliberate choices are kept: a CPU overclock above 100 %, dual core on, CPU
 /// engine, backend, internal resolution, aspect, V-Sync, audio, speed, SYSCONF, RetroAchievements,
 /// region and language, cheats, SD card, controllers and touch layouts.
-@objc(ICubeSettingsRepair)
+@objc(IridiaSettingsRepair)
 final class SettingsRepair: NSObject {
   /// Raise to run the rules once more on every install.
   static let currentVersion = 2
@@ -116,7 +116,7 @@ final class SettingsRepair: NSObject {
     // The CIR profiler is a user toggle (Performance Tuning), reset because leaving it on costs
     // performance. The "Perf Test Bench (HTTP)" toggle and saved A/B snapshots are kept: one is a
     // deliberate choice, the other is the user's data, not a setting.
-    DefaultsRule(key: "icube.cirProfile", since: 1),
+    DefaultsRule(key: "iridia.cirProfile", since: 1),
   ]
 
   /// The Base-layer keys to delete. `base` maps each key present in the Base layer
@@ -225,6 +225,7 @@ final class SettingsRepair: NSObject {
   /// The launch entry point (DolphinCoreService): live Config, standard defaults.
   @objc(runAtLaunchWithFastmemAvailable:)
   static func runAtLaunch(fastmemAvailable: Bool) {
+    LegacyDefaults.migrate(.standard)
     runIfNeeded(defaults: .standard, config: BridgeSettingsRepairConfigStore(), fastmemAvailable: fastmemAvailable)
   }
 

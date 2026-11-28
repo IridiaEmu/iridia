@@ -37,7 +37,7 @@ struct GraphicsGeneralState: Equatable {
   var saveClipsToPhotos = false
   var saveOnlyToPhotos = false
   var clipSeconds = GraphicsGeneralState.defaultClipSeconds
-  // Placeholder until sync() reads Config (the iCube default is Hybrid Ubershaders; the old view's @State also started at Specialized).
+  // Placeholder until sync() reads Config (the Iridia default is Hybrid Ubershaders; the old view's @State also started at Specialized).
   var shaderType = ShaderCompileType.specialized
   var compileBeforeStart = true
   /// The frame cap and Recording rows are iOS only; the tvOS host leaves this false.

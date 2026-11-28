@@ -3,7 +3,7 @@
 
 #pragma once
 
-// iCube stall-instrumentation signposts. This is the SIGNPOST half of the stall-metrics work
+// Iridia stall-instrumentation signposts. This is the SIGNPOST half of the stall-metrics work
 // (the accumulating counters live in VideoCommon/StallMetrics). It is split into Common so the
 // peripheral/IO sleep sites in Common/Thread.cpp can emit signposts WITHOUT Common taking a
 // dependency on VideoCommon (which would be a layering violation): a signpost is just an Apple
@@ -31,13 +31,13 @@ namespace Common::StallSignpost
 // intentionally (process-lifetime), matching how os_log handles are normally held.
 inline os_log_t WaitLog()
 {
-  static os_log_t log = os_log_create("com.icube.dol.stall", "wait");
+  static os_log_t log = os_log_create("com.iridia.dol.stall", "wait");
   return log;
 }
 
 inline os_log_t PoiLog()
 {
-  static os_log_t log = os_log_create("com.icube.dol.stall", "PointsOfInterest");
+  static os_log_t log = os_log_create("com.iridia.dol.stall", "PointsOfInterest");
   return log;
 }
 
@@ -90,20 +90,20 @@ inline void Point(const char* name, uint64_t value)
 }  // namespace Common::StallSignpost
 
 // Two-level paste so __LINE__ expands to its value before concatenation (unique guard var name).
-#define ICUBE_STALL_SP_CAT2(a, b) a##b
-#define ICUBE_STALL_SP_CAT(a, b) ICUBE_STALL_SP_CAT2(a, b)
-// Place around just the wait call, in its own scope:  { ICUBE_STALL_INTERVAL("gpu.flush.wait"); ... }
-#define ICUBE_STALL_INTERVAL(name)                                                                 \
-  ::Common::StallSignpost::IntervalGuard ICUBE_STALL_SP_CAT(_icube_stall_sp_, __LINE__)(name)
-#define ICUBE_STALL_POINT(name, v) ::Common::StallSignpost::Point((name), (v))
+#define IRIDIA_STALL_SP_CAT2(a, b) a##b
+#define IRIDIA_STALL_SP_CAT(a, b) IRIDIA_STALL_SP_CAT2(a, b)
+// Place around just the wait call, in its own scope:  { IRIDIA_STALL_INTERVAL("gpu.flush.wait"); ... }
+#define IRIDIA_STALL_INTERVAL(name)                                                                 \
+  ::Common::StallSignpost::IntervalGuard IRIDIA_STALL_SP_CAT(_iridia_stall_sp_, __LINE__)(name)
+#define IRIDIA_STALL_POINT(name, v) ::Common::StallSignpost::Point((name), (v))
 
 #else  // !__APPLE__ or signposts not requested: hard no-ops, byte-neutral.
 
-#define ICUBE_STALL_INTERVAL(name)                                                                 \
+#define IRIDIA_STALL_INTERVAL(name)                                                                 \
   do                                                                                               \
   {                                                                                                \
   } while (0)
-#define ICUBE_STALL_POINT(name, v)                                                                 \
+#define IRIDIA_STALL_POINT(name, v)                                                                 \
   do                                                                                               \
   {                                                                                                \
   } while (0)

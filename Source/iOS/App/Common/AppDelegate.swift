@@ -7,7 +7,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   var window: UIWindow?
 
   func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-    // Before anything logs: a JIT debugger's undrained stdio pipe must not block main (ICUBE-AC).
+    // Before anything logs: a JIT debugger's undrained stdio pipe must not block main (IRIDIA-AC).
     DebuggerStdio.makeStdioNonBlocking()
     // gc-emu: move the old Documents layout into the hidden user folder + Documents/Games before
     // anything reads Dolphin's folders.
@@ -24,7 +24,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     MotionSettings.registerDefaults()
     DSUSettings.registerDefaults()
 
-    // gc-emu: no telemetry (iCube's Sentry crash/performance reporting removed).
+    // gc-emu: no telemetry (Iridia's Sentry crash/performance reporting removed).
 
     // Settings-sync backbone: one global Config-changed hook (debounced auto-save of menu changes so
     // settings persist between runs, + a coalesced refresh notification so open settings UI re-reads

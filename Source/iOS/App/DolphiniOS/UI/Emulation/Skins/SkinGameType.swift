@@ -4,7 +4,7 @@
 #if os(iOS)
 import Foundation
 
-/// The games a Delta/Manic skin can target that iCube runs. A skin declares its game type as a
+/// The games a Delta/Manic skin can target that Iridia runs. A skin declares its game type as a
 /// reverse-DNS identifier (`public.aoshuang.game.ngc`, `com.rileytestut.delta.game.wii`); only the
 /// last component matters, so both Delta and Manic spellings resolve to the same case.
 enum SkinGameType: Equatable {

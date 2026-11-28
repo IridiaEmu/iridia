@@ -106,7 +106,7 @@ static bool HasTexturePack()
   // fires ResetThrottle (CoreTiming.cpp:113) which clears the lag flag and unsticks it for a few
   // seconds until it drifts back past the 20ms threshold and re-wedges. Manual downclocking
   // (or the adaptive clock) fixes it by keeping the core inside the 20ms window. NOTE: the good
-  // icube-testflight branch ALSO defaults this ON, but its faster custom CIR stays within the
+  // iridia-testflight branch ALSO defaults this ON, but its faster custom CIR stays within the
   // window so it never wedges — so this is a lean-CIR-speed limitation, not a wrong default per se.
   SetBaseIfUnspecified(Config::GFX_HACK_VI_SKIP, false);
   // The legacy GFX_HACK_VI_SKIP bool above is NOT what the runtime reads.
@@ -151,7 +151,7 @@ static bool HasTexturePack()
   }
   // The copy above never overwrites, so an install made under the old all-types-on default keeps
   // it. Move it to the quiet default before the rewrite below and LogManager's init read it.
-  [ICubeLoggerIniMigration
+  [IridiaLoggerIniMigration
       runAtLaunchWithIniPath:CppToFoundationString(File::GetUserPath(F_LOGGERCONFIG_IDX))];
 
   // Configure libcurl to use bundled CA bundle for SSL
@@ -164,13 +164,13 @@ static bool HasTexturePack()
   BOOL logsEnabled = [[NSUserDefaults standardUserDefaults] boolForKey:@"logger_console_enabled"];
   NSInteger verbosity = [[NSUserDefaults standardUserDefaults] integerForKey:@"logger_console_verbosity"];
   if (verbosity <= 0)
-    verbosity = ICubeLoggerIniMigration.defaultVerbosity;
+    verbosity = IridiaLoggerIniMigration.defaultVerbosity;
   {
     // [Options] keys only (a comment or another section holding the same text is not touched).
     // No window listener exists when LogManager initializes; the debug bench registers and enables
     // its own at runtime, so WriteToWindow stays off: a True here (an old default, or a saved bench
     // run) would make every enabled log line count as having a listener.
-    [ICubeLoggerIniMigration
+    [IridiaLoggerIniMigration
         applyLaunchOptionsToIniPath:CppToFoundationString(File::GetUserPath(F_LOGGERCONFIG_IDX))
                      consoleEnabled:logsEnabled
                           verbosity:verbosity];
@@ -211,7 +211,7 @@ static bool HasTexturePack()
   // One-time repair of settings older builds saved by mistake (SettingsRepair.swift). Before the
   // seeds below, so a key it deletes is seeded again where the launch has a value for it.
   const bool fastmemAvailable = [FastmemManager shared].fastmemAvailable;
-  [ICubeSettingsRepair runAtLaunchWithFastmemAvailable:fastmemAvailable];
+  [IridiaSettingsRepair runAtLaunchWithFastmemAvailable:fastmemAvailable];
 
   [DolphinCoreService seedLaunchDefaultsWithFastmemAvailable:fastmemAvailable];
 
@@ -237,10 +237,10 @@ static bool HasTexturePack()
 
   // PGO (Profile-Guided Optimization) profile capture. Only active when the linked core was
   // built with DOL_PGO=generate (the weak __llvm_profile_* symbols resolved); a normal shipping
-  // build returns 0 from ICubePGOAvailable() and this whole block is skipped. Point the
-  // instrumented runtime at <Software>/pgo/icube-%m.profraw — the Software folder is what the
+  // build returns 0 from IridiaPGOAvailable() and this whole block is skipped. Point the
+  // instrumented runtime at <Software>/pgo/iridia-%m.profraw — the Software folder is what the
   // in-app web server already serves for download, and %m gives a cross-run merged profile.
-  if (ICubePGOAvailable()) {
+  if (IridiaPGOAvailable()) {
     NSString* pgoDir = [[UserFolderUtil getUserFolder] stringByAppendingPathComponent:@"pgo"];  // gc-emu: hidden
     NSError* dirErr = nil;
     [[NSFileManager defaultManager] createDirectoryAtPath:pgoDir
@@ -250,8 +250,8 @@ static bool HasTexturePack()
     if (dirErr) {
       NSLog(@"[PGO] failed to create profile dir %@: %@", pgoDir, dirErr);
     } else {
-      NSString* pgoPath = [pgoDir stringByAppendingPathComponent:@"icube-%m.profraw"];
-      ICubePGOSetPath([pgoPath UTF8String]);
+      NSString* pgoPath = [pgoDir stringByAppendingPathComponent:@"iridia-%m.profraw"];
+      IridiaPGOSetPath([pgoPath UTF8String]);
       NSLog(@"[PGO] instrumented core detected; profiles -> %@", pgoPath);
     }
   }
@@ -272,12 +272,12 @@ static bool HasTexturePack()
   // Kill-safe PGO flush point. A long-running emulator force-killed by iOS while backgrounded
   // never runs willTerminate/atexit, so background is the reliable place to persist counters.
   // No-op on a non-instrumented (shipping) core.
-  ICubePGOFlush();
+  IridiaPGOFlush();
 }
 
 - (void)applicationWillTerminate:(UIApplication*)application {
   // Flush PGO counters before tearing down the core (no-op on a shipping build).
-  ICubePGOFlush();
+  IridiaPGOFlush();
 
   DOLHostQueueRunSync(^{
     auto& system = Core::System::GetInstance();

@@ -11,9 +11,9 @@ DOL_PBID_ORGANIZATION_IDENTIFIER = com.joemattiello
 // You probably shouldn't touch anything below. (Unless you know what you're doing.)
 //
 
-DOL_PBID_APP_NAME = iCube
-PRODUCT_BUNDLE_IDENTIFIER[config=Debug \(AppStore\)] = iCube EMU
-PRODUCT_BUNDLE_IDENTIFIER[config=Release \(AppStore\)] = iCube EMU
+DOL_PBID_APP_NAME = Iridia
+PRODUCT_BUNDLE_IDENTIFIER[config=Debug \(AppStore\)] = Iridia EMU
+PRODUCT_BUNDLE_IDENTIFIER[config=Release \(AppStore\)] = Iridia EMU
 
 PRODUCT_BUNDLE_IDENTIFIER = $(DOL_PBID_ORGANIZATION_IDENTIFIER).$(DOL_PBID_APP_NAME)
 PRODUCT_BUNDLE_IDENTIFIER[config=Debug \(Non-Jailbroken\)] = $(DOL_PBID_ORGANIZATION_IDENTIFIER).$(DOL_PBID_APP_NAME)-debug

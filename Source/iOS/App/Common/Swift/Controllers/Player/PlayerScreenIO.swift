@@ -19,7 +19,7 @@ protocol PlayerScreenIO {
   /// `deleteProfile` can remove.
   func userProfileNames(for slot: PlayerSlot) -> [String]
   /// The profile a device gets when first bound ("Physical Controller", "Touchscreen", "DSU").
-  func defaultProfileName(forQualifier qualifier: String) -> String?
+  func defaultProfileName(forQualifier qualifier: String, system: EmulatedSystem) -> String?
   /// The expression `profile` gives `row` ("" when it leaves it unbound), nil when the profile
   /// cannot be read. Reads the file; changes nothing.
   func expression(inProfile profile: String, for row: RemapControlRow, port: Int) -> String?
@@ -130,8 +130,8 @@ struct LivePlayerScreenIO: PlayerScreenIO {
       : TVControllerMappingBridge.userProfiles(forWiimote: slot.port) as [String]
   }
 
-  func defaultProfileName(forQualifier qualifier: String) -> String? {
-    BridgeControllerConfigWriter().defaultProfileName(forQualifier: qualifier)
+  func defaultProfileName(forQualifier qualifier: String, system: EmulatedSystem) -> String? {
+    BridgeControllerConfigWriter().defaultProfileName(forQualifier: qualifier, system: system)
   }
 
   func expression(inProfile profile: String, for row: RemapControlRow, port: Int) -> String? {

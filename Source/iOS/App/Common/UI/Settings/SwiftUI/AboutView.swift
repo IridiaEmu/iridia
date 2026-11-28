@@ -36,7 +36,7 @@ struct AboutView: View {
       VStack(spacing: 20) {
         // Top spacer to mimic storyboard padding
         Color.clear.frame(height: 0)
-        // Animated iCube logo with sparkle effects
+        // Animated Iridia logo with sparkle effects
         ZStack {
           // Subtle sparkles around the logo
           ForEach(0..<6, id: \.self) { index in
@@ -83,7 +83,7 @@ struct AboutView: View {
         Text("© 2003-2015+ Dolphin Team.\n© 2025+ iCube Project.")
           .multilineTextAlignment(.center)
 
-        Text("SwiftUI version by Joe Mattiello")
+        Text(L("SwiftUI version by Joe Mattiello"))
           .multilineTextAlignment(.center)
 
         Button("github.com/JoeMatt") {
@@ -98,7 +98,7 @@ struct AboutView: View {
           }
         }
 
-        Text("Iridia is an unofficial port of Dolphin to iOS, based on iCube. Neither Iridia nor the iCube Project is affiliated with Dolphin Team or Nintendo.")
+        Text(L("Iridia is an unofficial port of Dolphin to iOS, based on iCube. Neither Iridia nor the iCube Project is affiliated with Dolphin Team or Nintendo."))
           .multilineTextAlignment(.center)
 
         // Fork lineage with tappable source links.
@@ -122,7 +122,7 @@ struct AboutView: View {
         Text("\"GameCube\" and \"Wii\" are trademarks of Nintendo. Iridia is not affiliated with Nintendo in any way.")
           .multilineTextAlignment(.center)
 
-        Text("This software should not be used to play games you do not legally own.")
+        Text(L("This software should not be used to play games you do not legally own."))
           .multilineTextAlignment(.center)
 
         // gc-emu: the source link lives only inside Acknowledgements (kept low-key on purpose).

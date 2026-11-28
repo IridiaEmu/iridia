@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// gc-emu: "Unlock Full Version" screen. Shown when a free play session ends, and from the shelf /
-// Settings. States exactly what the purchase gives and that it's one-time (Guideline 3.1.1/3.1.2(c)
+// gc-emu: "Unlock Full Version" screen. Shown when the free minutes run out or are used up, and from the
+// shelf / Settings. States exactly what the purchase gives and that it's one-time (Guideline 3.1.1/3.1.2(c)
 // style disclosure), has Restore Purchases, and always offers "Not now".
 
 #if os(iOS)
@@ -9,7 +9,13 @@ import IridiaStore
 import SwiftUI
 
 struct UnlockView: View {
-  enum Context { case sessionEnded, browsing }
+  enum Context: Equatable {
+    /// The free minutes ran out during a game.
+    case timeUp(FreePlayConsole, backIn: TimeInterval)
+    /// Opening a game on a console whose free minutes are used up.
+    case locked(FreePlayConsole, backIn: TimeInterval)
+    case browsing
+  }
 
   let context: Context
   /// Called after a successful purchase or restore.
@@ -25,6 +31,22 @@ struct UnlockView: View {
     return String(format: L("Unlock for %@"), price)
   }
 
+  private var title: String {
+    switch context {
+    case .timeUp: UnlockText.timeUpTitle
+    case .locked(_, let backIn): UnlockText.lockedTitle(backIn)
+    case .browsing: L("Unlock Full Version")
+    }
+  }
+
+  private var bodyText: String {
+    switch context {
+    case .timeUp(let console, let backIn): UnlockText.timeUpBody(backIn: backIn, on: console)
+    case .locked(let console, _): UnlockText.lockedBody(on: console)
+    case .browsing: UnlockText.summary + "\n\n" + UnlockText.freePlay
+    }
+  }
+
   var body: some View {
     ZStack {
       IridiaGlass.stage
@@ -36,13 +58,11 @@ struct UnlockView: View {
             .accessibilityHidden(true)
 
           VStack(spacing: 8) {
-            Text(context == .sessionEnded ? L("Free play session over") : L("Unlock Full Version"))
+            Text(title)
               .font(.system(size: 28, weight: .bold))
               .foregroundStyle(.white)
               .multilineTextAlignment(.center)
-            Text(context == .sessionEnded
-                 ? L("Your progress is saved. Unlock the full version to keep going, or start another free 10-minute session whenever you like.")
-                 : L("Free play sessions last 10 minutes, and you can start as many as you like. Unlock once to remove the limit."))
+            Text(bodyText)
               .font(.system(size: 15))
               .foregroundStyle(IridiaGlass.soft)
               .multilineTextAlignment(.center)
@@ -50,10 +70,7 @@ struct UnlockView: View {
           .padding(.horizontal, 24)
 
           VStack(alignment: .leading, spacing: 12) {
-            benefit("infinity", L("Unlimited play time in every game"))
-            benefit("gauge.with.dots.needle.67percent", L("Hide the FPS and speed readout"))
-            benefit("sparkles", L("Every feature, plus future updates"))
-            benefit("checkmark.seal", L("One-time purchase. No subscription, no ads."))
+            ForEach(UnlockText.benefits, id: \.1) { benefit($0.0, $0.1) }
           }
           .padding(18)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -94,7 +111,7 @@ struct UnlockView: View {
                 Text(L("Restore Purchases")).frame(maxWidth: .infinity, minHeight: 50).glassSurface(radius: 25)
               }
               Button(action: onDismiss) {
-                Text(L("Not now")).frame(maxWidth: .infinity, minHeight: 50).glassSurface(radius: 25)
+                Text(isTimeUp ? L("Quit Game") : L("Not now")).frame(maxWidth: .infinity, minHeight: 50).glassSurface(radius: 25)
               }
             }
             .font(.system(size: 15, weight: .semibold))
@@ -124,6 +141,11 @@ struct UnlockView: View {
     }
     .environment(\.colorScheme, .dark)
     .task { if store.product == nil { await store.loadProduct() } }
+  }
+
+  private var isTimeUp: Bool {
+    if case .timeUp = context { return true }
+    return false
   }
 
   private func benefit(_ symbol: String, _ text: String) -> some View {

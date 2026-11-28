@@ -6,7 +6,7 @@ import UIKit
 class DefaultsInitService: UIResponder, UIApplicationDelegate {
   func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
     // Create the Documents folder in case it doesn't exist. Do NOT force-try: a sandbox/permission
-    // hiccup (e.g. NSCocoaErrorDomain 513) would crash the app at launch (ICUBE-H). Log and continue —
+    // hiccup (e.g. NSCocoaErrorDomain 513) would crash the app at launch (IRIDIA-H). Log and continue —
     // createDirectory(withIntermediateDirectories:) is a no-op if the folder already exists.
     let userFolder: String = UserFolderUtil.getUserFolder()
     let softwareFolder: String = UserFolderUtil.getSoftwareFolder()

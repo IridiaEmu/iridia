@@ -6,7 +6,7 @@ primary_region = "iad"
 
 [env]
   STORE_PATH = "/data/store.json"
-  GITHUB_REPO = "Provenance-Emu/iCube"
+  GITHUB_REPO = "IridiaEmu/iridia"
   DRY_RUN = "false"
 
 # Secrets (set with `fly secrets set`, never here):

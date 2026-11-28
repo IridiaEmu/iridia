@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// The touchscreen Wii Remote's pointer against the live bridges: a profile load, a blank IR block
 /// or the overlay's show/hide must never leave the IR rows unbound or the core's motion pointer

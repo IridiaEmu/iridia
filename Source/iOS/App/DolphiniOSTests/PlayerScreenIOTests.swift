@@ -1,7 +1,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The live seam's pure parts: the owner mapping the bridge calls rely on, and that `check` runs
 /// the core's parser (the app-side bridge, no core change).

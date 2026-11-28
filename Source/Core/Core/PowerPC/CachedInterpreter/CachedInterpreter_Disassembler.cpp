@@ -169,7 +169,7 @@ std::size_t CachedInterpreter::Disassemble(const JitBlock& block, std::ostream& 
 
 #undef LOOKUP_KV
 
-  // iCube: chain-capable records (erased signature; one disassembler per record type whichever
+  // Iridia: chain-capable records (erased signature; one disassembler per record type whichever
   // variant is on the tape). Their callback slot carries CHAIN_TAG, stripped in the loop below.
   static std::vector<LookupKV> sorted_lookup(base_lookup.begin(), base_lookup.end());
 

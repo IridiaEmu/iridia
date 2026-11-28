@@ -220,7 +220,7 @@ static DOLLayerGetterBlock MakeAnisotropySamplesLayerGetter() {
       ^(id v){ [DOLConfigBridge setMainMMU:CoerceBool(v)]; },
       MakeLayerGetter(Config::MAIN_MMU), MakeResetBlock(Config::MAIN_MMU.GetLocation()));
 
-    // iCube: CachedInterpreter link flags (boot-time; A/B over the debug API without touching the UI).
+    // Iridia: CachedInterpreter link flags (boot-time; A/B over the debug API without touching the UI).
     t[@"cirBlockLinking"] = mk(DOLSettingTypeBool, NO,
       ^id{ return @([DOLConfigBridge cirBlockLinking]); },
       ^(id v){ [DOLConfigBridge setCirBlockLinking:CoerceBool(v)]; },
@@ -231,7 +231,7 @@ static DOLLayerGetterBlock MakeAnisotropySamplesLayerGetter() {
       ^(id v){ [DOLConfigBridge setCirBlockLinkingValidate:CoerceBool(v)]; },
       MakeLayerGetter(Config::MAIN_CIR_BLOCK_LINKING_VALIDATE), MakeResetBlock(Config::MAIN_CIR_BLOCK_LINKING_VALIDATE.GetLocation()));
 
-    // iCube: FP / paired-single dispatch specialization. All default-OFF and
+    // Iridia: FP / paired-single dispatch specialization. All default-OFF and
     // independently A/B-able by design, but they were unreachable from the bench,
     // so the one measurement that would justify turning them on could not be run.
     // Profiling NFS Underground put 18.7%% of dynamic dispatch in the GENERIC
@@ -352,7 +352,7 @@ t[@"cirGatherPipeCopyFusion"] = mk(DOLSettingTypeBool, NO,
       ^(id v){ [DOLConfigBridge setMainEmulationSpeedPercent:CoerceInt(v)]; },
       MakeLayerGetter(Config::MAIN_EMULATION_SPEED), MakeResetBlock(Config::MAIN_EMULATION_SPEED.GetLocation()));
 
-    // iCube: the emulated-CPU and VBI clock levers, plus the adaptive controller that
+    // Iridia: the emulated-CPU and VBI clock levers, plus the adaptive controller that
     // drives them. Exposed so the perf bench can A/B the single most impactful perf
     // setting there is -- without these, diagnosing "reads 100% speed but the game
     // renders 25fps" needed hand-toggling in Settings. CoreTimingManager::RefreshConfig
@@ -399,11 +399,11 @@ t[@"cirGatherPipeCopyFusion"] = mk(DOLSettingTypeBool, NO,
     // back from GET /api/debug/hot-blocks. Boot-time: flipping it mid-run does nothing until
     // the game is rebooted, which is also when the counters reset.
     t[@"cirProfile"] = mk(DOLSettingTypeBool, NO,
-      ^id{ return @([[NSUserDefaults standardUserDefaults] boolForKey:@"icube.cirProfile"]); },
-      ^(id v){ [[NSUserDefaults standardUserDefaults] setBool:CoerceBool(v) forKey:@"icube.cirProfile"]; },
+      ^id{ return @([[NSUserDefaults standardUserDefaults] boolForKey:@"iridia.cirProfile"]); },
+      ^(id v){ [[NSUserDefaults standardUserDefaults] setBool:CoerceBool(v) forKey:@"iridia.cirProfile"]; },
       nil,
       ^BOOL{
-        [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"icube.cirProfile"];
+        [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"iridia.cirProfile"];
         return YES;
       });
 
@@ -500,16 +500,16 @@ t[@"cirGatherPipeCopyFusion"] = mk(DOLSettingTypeBool, NO,
       MakeResetBlock(Config::GFX_HACK_NEON_TEXTURE_DECODE.GetLocation()));
 
     // NSUserDefaults-backed, read when the jitless vertex loaders are created at boot
-    // (EmulationCoordinator ICubeJitlessVertexLoaderType): 0 = Software, 1 = NEON, 2 = Compare.
+    // (EmulationCoordinator IridiaJitlessVertexLoaderType): 0 = Software, 1 = NEON, 2 = Compare.
     t[@"vertexLoaderMode"] = mk(DOLSettingTypeInt, NO,
       ^id{
         NSUserDefaults* d = [NSUserDefaults standardUserDefaults];
-        return @([d objectForKey:@"icube_vertex_loader_mode"] == nil ? 1 : [d integerForKey:@"icube_vertex_loader_mode"]);
+        return @([d objectForKey:@"iridia_vertex_loader_mode"] == nil ? 1 : [d integerForKey:@"iridia_vertex_loader_mode"]);
       },
-      ^(id v){ [[NSUserDefaults standardUserDefaults] setInteger:CoerceInt(v) forKey:@"icube_vertex_loader_mode"]; },
+      ^(id v){ [[NSUserDefaults standardUserDefaults] setInteger:CoerceInt(v) forKey:@"iridia_vertex_loader_mode"]; },
       nil,
       ^BOOL{
-        [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"icube_vertex_loader_mode"];
+        [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"iridia_vertex_loader_mode"];
         return YES;
       });
 

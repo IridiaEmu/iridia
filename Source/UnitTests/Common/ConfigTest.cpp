@@ -44,7 +44,7 @@ private:
 // that reads config (the base loader does, for SYSCONF) then takes the read lock again on the same
 // thread, and std::shared_mutex blocks that second read once a writer is queued (libc++ on
 // iOS/macOS/Android does). The saver waits for the writer, the writer for the saver, and every
-// other reader behind the writer: the fatal main-thread hang in Sentry ICUBE-2D, where the 0.8 s
+// other reader behind the writer: the fatal main-thread hang in Sentry IRIDIA-2D, where the 0.8 s
 // debounced Config::Save() on main met Config::RemoveLayer on the CPU-GPU thread at shutdown.
 TEST(Config, SaveDoesNotDeadlockWhenALayerIsRemovedDuringTheSave)
 {

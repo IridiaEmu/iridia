@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from icube_debug.scenario import Scenario, run_on_device, compare_with_upstream, bisect_settings
-from icube_debug.config import Config
-from icube_debug.device import DeviceError
-from icube_debug.oracle import OracleError
+from iridia_debug.scenario import Scenario, run_on_device, compare_with_upstream, bisect_settings
+from iridia_debug.config import Config
+from iridia_debug.device import DeviceError
+from iridia_debug.oracle import OracleError
 
 class FakeDevice:
     def __init__(self, png, settings=None):
@@ -118,7 +118,7 @@ def test_run_on_device_resumes_even_if_restore_fails():
 
 def test_compare_pass_and_fail(tmp_path, monkeypatch):
     cfg = Config(dolphin_app=Path("/x"), cpu_core=5, games={"SMNE01": Path("/x.rvz")}, home=tmp_path)
-    monkeypatch.setattr("icube_debug.scenario.dump_frames", lambda *a, **k: _write(tmp_path / "up.png", solid("red")))
+    monkeypatch.setattr("iridia_debug.scenario.dump_frames", lambda *a, **k: _write(tmp_path / "up.png", solid("red")))
     r = compare_with_upstream(FakeDevice(solid("red")), cfg, Scenario("SMNE01", 30), boot=lambda g: None)
     assert r["verdict"] == "pass" and r["score"] >= 0.97
     r = compare_with_upstream(FakeDevice(solid("blue")), cfg, Scenario("SMNE01", 30), boot=lambda g: None)
@@ -135,7 +135,7 @@ def test_compare_with_upstream_oracle_overrides_not_translated(tmp_path, monkeyp
     def fake_dump_frames(cfg_, game_id, frames, overrides=None, timeout=300):
         captured["overrides"] = overrides
         return _write(tmp_path / "up.png", solid("red"))
-    monkeypatch.setattr("icube_debug.scenario.dump_frames", fake_dump_frames)
+    monkeypatch.setattr("iridia_debug.scenario.dump_frames", fake_dump_frames)
 
     sc_no_oracle_overrides = Scenario("SMNE01", 30, settings_overrides={"gfxHackFastMath": True})
     compare_with_upstream(FakeDevice(solid("red")), cfg, sc_no_oracle_overrides, boot=lambda g: None)
@@ -159,7 +159,7 @@ def test_compare_with_upstream_records_oracle_error(tmp_path, monkeypatch):
     def raising_dump_frames(*a, **k):
         raise OracleError("boom")
 
-    monkeypatch.setattr("icube_debug.scenario.dump_frames", raising_dump_frames)
+    monkeypatch.setattr("iridia_debug.scenario.dump_frames", raising_dump_frames)
     with pytest.raises(OracleError):
         compare_with_upstream(FakeDevice(solid("red")), cfg, Scenario("SMNE01", 30), boot=lambda g: None)
     lines = (tmp_path / "runs.jsonl").read_text().strip().splitlines()

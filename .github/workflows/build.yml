@@ -60,8 +60,8 @@ jobs:
       # used to force "me.oatmealdome" on the command line, which outranks
       # Config/BundleIdentifier.xcconfig and shipped every CI build under the
       # UPSTREAM author's identifier instead of ours. The xcconfig already says
-      # com.joemattiello, so letting it win yields com.joemattiello.iCube
-      # (and com.joemattiello.iCube-ts for TrollStore), which is what the
+      # com.joemattiello, so letting it win yields com.joemattiello.Iridia
+      # (and com.joemattiello.Iridia-ts for TrollStore), which is what the
       # sideload feed lists.
       # Pinned deliberately: nothing in the repo pins Tuist, so an unpinned
       # install tracks latest and any Tuist release could break generation.
@@ -77,7 +77,7 @@ jobs:
       # installed. github.run_number is strictly increasing and costs nothing;
       # `git rev-list --count HEAD` would need fetch-depth: 0 on a repo cloned
       # with `submodules: recursive`, which is not a cheap ask for a build number.
-      XCODE_COMMON_BUILD_ARGS: -workspace Source/iOS/App/iCube.xcworkspace -derivedDataPath "${{ github.workspace }}/build-Xcode" -sdk iphoneos -destination generic/platform=iOS DOL_BUILD_SOURCE="development" CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED="NO" CODE_SIGNING_REQUIRED="NO"
+      XCODE_COMMON_BUILD_ARGS: -workspace Source/iOS/App/Iridia.xcworkspace -derivedDataPath "${{ github.workspace }}/build-Xcode" -sdk iphoneos -destination generic/platform=iOS DOL_BUILD_SOURCE="development" CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED="NO" CODE_SIGNING_REQUIRED="NO"
     steps:
       - uses: actions/checkout@v2
         with:
@@ -201,7 +201,7 @@ jobs:
           set -euo pipefail
           tuist install
           tuist generate --no-open
-          ls -d iCube.xcworkspace iCube.xcodeproj
+          ls -d Iridia.xcworkspace Iridia.xcodeproj
 
       # Tee the raw xcodebuild output. Run Script phase failures (this build has
       # 'Update Storyboard Strings', 'Build Dolphin Core', 'Setup Python') emit
@@ -213,46 +213,46 @@ jobs:
           set -o pipefail
           rm -rf "${{ github.workspace }}/archives" || true
           mkdir "${{ github.workspace }}/archives"
-          xcodebuild archive -archivePath "${{ github.workspace }}/archives/NonJailbroken.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_NJB }}" -scheme "iCube (NJB)" ${{ env.XCODE_COMMON_BUILD_ARGS }} 2>&1 | tee -a "${{ runner.temp }}/xcodebuild-icube.log"
-          xcodebuild archive -archivePath "${{ github.workspace }}/archives/Jailbroken.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_JB }}" -scheme "iCube (JB)" ${{ env.XCODE_COMMON_BUILD_ARGS }} 2>&1 | tee -a "${{ runner.temp }}/xcodebuild-icube.log"
-          xcodebuild archive -archivePath "${{ github.workspace }}/archives/TrollStore.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_TS }}" -scheme "iCube (JB)" ${{ env.XCODE_COMMON_BUILD_ARGS }} 2>&1 | tee -a "${{ runner.temp }}/xcodebuild-icube.log"
+          xcodebuild archive -archivePath "${{ github.workspace }}/archives/NonJailbroken.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_NJB }}" -scheme "Iridia (NJB)" ${{ env.XCODE_COMMON_BUILD_ARGS }} 2>&1 | tee -a "${{ runner.temp }}/xcodebuild-iridia.log"
+          xcodebuild archive -archivePath "${{ github.workspace }}/archives/Jailbroken.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_JB }}" -scheme "Iridia (JB)" ${{ env.XCODE_COMMON_BUILD_ARGS }} 2>&1 | tee -a "${{ runner.temp }}/xcodebuild-iridia.log"
+          xcodebuild archive -archivePath "${{ github.workspace }}/archives/TrollStore.xcarchive" -configuration "${{ env.XCODE_CONFIGURATION_TS }}" -scheme "Iridia (JB)" ${{ env.XCODE_COMMON_BUILD_ARGS }} 2>&1 | tee -a "${{ runner.temp }}/xcodebuild-iridia.log"
       
       - name: Upload raw xcodebuild log on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: xcodebuild-icube-log
-          path: ${{ runner.temp }}/xcodebuild-icube.log
+          name: xcodebuild-iridia-log
+          path: ${{ runner.temp }}/xcodebuild-iridia.log
           retention-days: 7
           if-no-files-found: warn
 
       - name: Build IPA Files
         run: |
           mkdir "${{ github.workspace }}/products"
-          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateIpa.sh" "${{ github.workspace }}/archives/NonJailbroken.xcarchive/Products/Applications/iCube.app" "-" "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Public.entitlements" "${{ github.workspace }}/products/Non-Jailbroken.ipa"
-          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateIpa.sh" "${{ github.workspace }}/archives/TrollStore.xcarchive/Products/Applications/iCube.app" "-" "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Private.entitlements" "${{ github.workspace }}/products/TrollStore.tipa"
+          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateIpa.sh" "${{ github.workspace }}/archives/NonJailbroken.xcarchive/Products/Applications/Iridia.app" "-" "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Public.entitlements" "${{ github.workspace }}/products/Non-Jailbroken.ipa"
+          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateIpa.sh" "${{ github.workspace }}/archives/TrollStore.xcarchive/Products/Applications/Iridia.app" "-" "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Private.entitlements" "${{ github.workspace }}/products/TrollStore.tipa"
       
       - name: Build DEB File
         run: |
-          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateDeb.sh" "${{ github.workspace }}/archives/Jailbroken.xcarchive/Products/Applications/iCube.app" "-" "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Private.entitlements" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/${{ env.DEB_CONTROL_NAME }}.in" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/postinst.sh" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/postrm.sh" "Applications" "${{ github.workspace }}/products/Jailbroken-Rootful.deb"
-          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateDeb.sh" "${{ github.workspace }}/archives/Jailbroken.xcarchive/Products/Applications/iCube.app" "-" "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Private.entitlements" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/${{ env.DEB_CONTROL_NAME }}-rootless.in" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/postinst.sh" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/postrm.sh" "var/jb/Applications" "${{ github.workspace }}/products/Jailbroken-Rootless.deb"
+          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateDeb.sh" "${{ github.workspace }}/archives/Jailbroken.xcarchive/Products/Applications/Iridia.app" "-" "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Private.entitlements" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/${{ env.DEB_CONTROL_NAME }}.in" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/postinst.sh" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/postrm.sh" "Applications" "${{ github.workspace }}/products/Jailbroken-Rootful.deb"
+          "${{ github.workspace }}/Source/iOS/App/Project/Scripts/CreateDeb.sh" "${{ github.workspace }}/archives/Jailbroken.xcarchive/Products/Applications/Iridia.app" "-" "${{ github.workspace }}/Source/iOS/App/Project/Entitlements/Private.entitlements" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/${{ env.DEB_CONTROL_NAME }}-rootless.in" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/postinst.sh" "${{ github.workspace }}/Source/iOS/App/Project/Package/Deb/postrm.sh" "var/jb/Applications" "${{ github.workspace }}/products/Jailbroken-Rootless.deb"
       
 
       # develop's build job produced IPAs in products/ but uploaded NOTHING, so
       # there was nothing for a publish job to consume. The alpha-release job
-      # below expects an artifact named icube-ipas.
+      # below expects an artifact named iridia-ipas.
       - name: Upload IPAs
         uses: actions/upload-artifact@v4
         with:
-          name: icube-ipas
+          name: iridia-ipas
           path: products
           if-no-files-found: error
           retention-days: 14
 
       # Sentry symbolication for the alpha/sideload builds. Only testflight.yml uploaded dSYMs,
       # so every crash and hang from a sideloaded build (bundle ids like
-      # com.joemattiello.iCube.<TEAMID>, build = this run's number) arrived as `?` frames, and
-      # Sentry grouped unrelated bugs together by their bare system frames (ICUBE-7D lumped an
+      # com.joemattiello.Iridia.<TEAMID>, build = this run's number) arrived as `?` frames, and
+      # Sentry grouped unrelated bugs together by their bare system frames (IRIDIA-7D lumped an
       # import-copy hang, a library-read hang and an idle sample into one issue). Mirrors
       # testflight.yml's step: uploads all three archives' app dSYMs plus the Dolphin core's
       # dSYM, which BuildiOSXCFramework.py writes beside the dylib in the CMake build tree.
@@ -264,7 +264,7 @@ jobs:
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: provenance-emu
-          SENTRY_PROJECT: icube
+          SENTRY_PROJECT: iridia
           SENTRY_CLI_VERSION: '2.46.0'
         run: |
           set -euo pipefail
@@ -338,7 +338,7 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
-          name: icube-ipas
+          name: iridia-ipas
           path: products
 
       - name: Prepare alpha body
@@ -405,7 +405,7 @@ jobs:
       - name: Publish alpha prerelease
         run: |
           set -euo pipefail
-          TITLE="iCube Alpha (${{ steps.prep_body.outputs.short_sha }})"
+          TITLE="Iridia Alpha (${{ steps.prep_body.outputs.short_sha }})"
           shopt -s nullglob
           FILES=(products/*)
           if [ ${#FILES[@]} -eq 0 ]; then
@@ -440,7 +440,7 @@ jobs:
       #
       # AltStore and SideStore verify a downloaded bundle against the version
       # strings the feed advertised, and that feed is a snapshot taken whenever
-      # icube-emu.com last rebuilt. So every time this job clobbers the alpha
+      # iridiaemu.github.io/iridia last rebuilt. So every time this job clobbers the alpha
       # assets, the live feed names a CFBundleVersion the rolling URL no longer
       # serves, and installs fail until the site redeploys. Scoping
       # FEED_DISPATCH_TOKEN shortens that window; it cannot remove it, because a
@@ -482,7 +482,7 @@ jobs:
             echo "Replaced asset on existing $PIN_TAG (workflow re-run)"
           else
             gh release create "$PIN_TAG" --repo "${REPO}" \
-              --title "iCube alpha build ${GITHUB_RUN_NUMBER}" \
+              --title "Iridia alpha build ${GITHUB_RUN_NUMBER}" \
               --notes "$NOTES" \
               --prerelease \
               --target "${GITHUB_SHA}" \
@@ -515,84 +515,6 @@ jobs:
               echo "::warning::could not prune $tag"
             fi
           done
-
-      # iCube is listed in the COMBINED sideload source at
-      # https://provenance-emu.com/apps.json, generated by
-      # Provenance-Emu/Provenance/.github/workflows/sideload-feed.yml. It reads
-      # this repo's public releases directly, picking Non-Jailbroken.ipa --
-      # TrollStore.tipa is deliberately excluded, since TrollStore installs by a
-      # different route and is wrong for AltStore/SideStore.
-      #
-      # Ping the generator so a new alpha appears in the feed immediately
-      # instead of waiting for the next Provenance develop build to regenerate
-      # it. GITHUB_TOKEN cannot dispatch across repos, so this needs a PAT with
-      # `repo` scope stored here as FEED_DISPATCH_TOKEN. It warns and skips when
-      # unset, and never fails the job -- a missed notification just means the
-      # feed refreshes on the next Provenance build.
-      - name: Refresh combined sideload feed
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.FEED_DISPATCH_TOKEN }}
-        run: |
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::warning::FEED_DISPATCH_TOKEN not set — skipping feed refresh. \
-          The combined feed will pick this release up on the next Provenance build."
-            exit 0
-          fi
-          gh api repos/Provenance-Emu/Provenance/dispatches \
-            -f event_type=companion-release \
-            -F client_payload[app]=icube \
-            && echo "Requested combined-feed refresh" \
-            || echo "::warning::Feed dispatch failed; next Provenance build will refresh it"
-
-      # icube-emu.com has its OWN AltStore/SideStore feed (/api/altstore,
-      # /api/sidestore) and also hosts the IPA the combined feed above links to.
-      # Its deploy.yml fetches the current alpha at build time, but only runs on
-      # a push to that repo or on this dispatch -- nothing else ever told it a
-      # release happened, which is why the site served a day-old IPA while
-      # GitHub had the new one. Same PAT, same event type deploy.yml listens for.
-      - name: Refresh icube-emu.com feed
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.FEED_DISPATCH_TOKEN }}
-        run: |
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::warning::FEED_DISPATCH_TOKEN not set — skipping icube-emu.com refresh."
-            exit 0
-          fi
-          # Report WHY, not just that it failed. This step has been failing
-          # silently since 2026-09-02: the site repo has never once received a
-          # repository_dispatch, while the identical call to Provenance-Emu/
-          # Provenance in the step above has succeeded 51 times with the same
-          # token. That is the signature of a fine-grained PAT whose repository
-          # access list includes Provenance but not icube-emu.github.io -- the
-          # permissions are already correct, the repo just is not on the list.
-          # A fine-grained PAT returns 404 (not 403) for a repo it cannot see,
-          # so both are treated as the same diagnosis.
-          #
-          # The consequence used to be cosmetic; it is not any more. The feed now
-          # publishes the alpha's real CFBundleVersion, so until the site
-          # redeploys it advertises a build number the rolling IPA no longer
-          # carries, and SideStore refuses to install it. deploy.yml's */15 cron
-          # is the only thing closing that window.
-          if out=$(gh api repos/Provenance-Emu/icube-emu.github.io/dispatches \
-            -f event_type=companion-release \
-            -F client_payload[app]=icube 2>&1); then
-            echo "Requested icube-emu.com redeploy"
-          else
-            case "$out" in
-              *404*|*403*|*"Not Found"*|*"Resource not accessible"*)
-                echo "::warning::FEED_DISPATCH_TOKEN cannot reach \
-          Provenance-Emu/icube-emu.github.io. Add that repo to the token's \
-          repository access list (github.com/settings/personal-access-tokens). \
-          Until then the site feed lags the alpha by up to its */15 cron, and \
-          installs fail during that window." ;;
-              *)
-                echo "::warning::icube-emu.com dispatch failed: ${out}" ;;
-            esac
-            echo "Close the window by hand with: \
-          gh workflow run deploy.yml -R Provenance-Emu/icube-emu.github.io"
-          fi
 
       - name: Update pinned tracking issue
         continue-on-error: true
@@ -633,7 +555,7 @@ jobs:
             echo "   - **SideStore / AltStore / Sideloadly:** \`Non-Jailbroken.ipa\`"
             echo "   - **TrollStore:** \`TrollStore.tipa\`"
             echo "   - **Jailbroken:** \`Jailbroken-Rootful.deb\` or \`Jailbroken-Rootless.deb\`"
-            echo "2. Sideload with your preferred installer. Website: [icube-emu.com/downloads](https://icube-emu.com/downloads/)."
+            echo "2. Sideload with your preferred installer. Website: [iridiaemu.github.io/iridia/downloads](https://iridiaemu.github.io/iridia/downloads/)."
             echo
             echo "### Reporting a bug in an alpha"
             echo

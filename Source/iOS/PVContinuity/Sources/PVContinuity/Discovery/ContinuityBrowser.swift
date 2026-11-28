@@ -4,7 +4,7 @@
 import Foundation
 import Network
 
-/// The Bonjour service type iCube advertises continuity on.
+/// The Bonjour service type Iridia advertises continuity on.
 ///
 /// Must be listed in the app's `NSBonjourServices` Info.plist array — on
 /// **both** `Info.plist` and `Info-TV.plist` — or `NWBrowser` finds nothing and
@@ -13,7 +13,7 @@ public enum ContinuityService {
     public static let type = "_iridia-continuity._tcp"
 }
 
-/// Browses the local network for iCube continuity advertisements.
+/// Browses the local network for Iridia continuity advertisements.
 ///
 /// This is the **only** discovery path on tvOS, which has no system Handoff,
 /// and the in-app fallback everywhere else.

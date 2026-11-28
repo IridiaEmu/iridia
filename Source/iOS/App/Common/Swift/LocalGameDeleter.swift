@@ -3,7 +3,7 @@
 
 import Foundation
 
-/// Deletes local game files for the Library's delete actions, off the main thread. ICUBE-2F: the
+/// Deletes local game files for the Library's delete actions, off the main thread. IRIDIA-2F: the
 /// delete alert's action called `removeItem` on main, and removing a multi-GB image or a Wii folder
 /// title hung the app for 3-4 s (once per game in a batch delete).
 enum LocalGameDeleter {

@@ -13,7 +13,7 @@
 #include "Common/CodeBlock.h"
 #include "Common/CommonTypes.h"
 
-// iCube Phase-0 gate-0 DECISIVE discriminator: pad the dominant operand structs by N bytes at COMPILE
+// Iridia Phase-0 gate-0 DECISIVE discriminator: pad the dominant operand structs by N bytes at COMPILE
 // TIME, then A/B 2-3 core builds (N=0/32/96). Advance-safe by construction: every ExecuteOneBlock advance
 // is sizeof(Operands)-driven and every LinkBlock distance is computed from m_code positions, so a larger
 // struct keeps both consistent — no runtime hazard. Set per build (edit this 0 -> 32 -> 96 and clean-rebuild
@@ -83,7 +83,7 @@ public:
     Write(AnyCallbackCast(callback), &operands, sizeof(Operands));
   }
   void Write(AnyCallback callback) { Write(callback, nullptr, 0); }
-  // iCube: write only the first `size` bytes of `operands` (a record whose tail is an unused fixed
+  // Iridia: write only the first `size` bytes of `operands` (a record whose tail is an unused fixed
   // array). `size` must keep the stream aligned; the callback must return the same distance.
   template <class Operands>
   void WriteTruncated(Callback<Operands> callback, const Operands& operands, std::size_t size)
@@ -95,7 +95,7 @@ public:
     Write(AnyCallbackCast(callback), &operands, size);
   }
 
-  // iCube: record chaining. A chain-capable record has CHAIN_TAG set in its callback slot and comes in
+  // Iridia: record chaining. A chain-capable record has CHAIN_TAG set in its callback slot and comes in
   // two variants: `unchained` returns to the executor, `chained` tail-calls the record that follows it.
   // A record is written unchained; when the NEXT record written is chain-capable too and nothing was
   // emitted in between, the previous one is patched to continue into it, so a whole run of records
@@ -157,7 +157,7 @@ private:
   // Must be cleared with SetCodePtr() afterwards.
   bool m_write_failed = false;
 
-  // iCube: the last chain-capable record written, and how to make it continue into a successor.
+  // Iridia: the last chain-capable record written, and how to make it continue into a successor.
   bool m_chaining_enabled = false;
   u8* m_chain_prev_end = nullptr;
   u8* m_chain_patch_addr = nullptr;

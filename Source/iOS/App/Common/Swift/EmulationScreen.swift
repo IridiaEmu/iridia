@@ -1,5 +1,8 @@
 import Combine
 import GameController
+#if os(iOS)
+import IridiaStore
+#endif
 import SwiftUI
 import UIKit
 
@@ -39,7 +42,7 @@ private final class EmuContainerViewController: UIViewController {
   }
 
   override func viewDidAppear(_ animated: Bool) {
-    // iCube: keep the device awake while a game is on screen. Without this the phone auto-locks
+    // Iridia: keep the device awake while a game is on screen. Without this the phone auto-locks
     // mid-game when playing on a controller (no touches), suspends the app, and tears down the
     // perf test-bench listener. Released in deinit (exit to library); refcounted so exiting a
     // game does not re-arm auto-lock while the debug server still needs the device awake.
@@ -100,7 +103,7 @@ private final class EmuContainerViewController: UIViewController {
     manager.recheckIfJitIsAcquired()
     let currentCore = DOLConfigBridge.mainCpuCore()
     let isJitCoreSelected = (currentCore == 4 || currentCore == 3) // JITARM64 (4) + legacy 3
-    // iCube: a remote boot (POST /api/debug/boot) pre-answers the prompt with "Use No JIT Mode".
+    // Iridia: a remote boot (POST /api/debug/boot) pre-answers the prompt with "Use No JIT Mode".
     let skipPrompt = DebugServerManager.skipJITPromptOnce
     DebugServerManager.skipJITPromptOnce = false
     // iOS 26 TXM: CS_DEBUGGED alone is not enough — the region must be authorized by a
@@ -110,7 +113,7 @@ private final class EmuContainerViewController: UIViewController {
     if manager.jitSupported, !manager.acquiredJit || txmNeedsBroker, isJitCoreSelected, !skipPrompt {
       let message = txmNeedsBroker
         ? "This device uses TXM, so JIT needs StikDebug attached when a game boots. You can continue with a slower, no-JIT mode."
-        : "iCube may need a remote debugger to enable JIT. You can continue with a slower, no-JIT mode."
+        : "Iridia may need a remote debugger to enable JIT. You can continue with a slower, no-JIT mode."
       SentryTelemetryService.recordJitStep(
         "waiting-for-JIT prompt",
         data: [
@@ -121,10 +124,10 @@ private final class EmuContainerViewController: UIViewController {
         ])
       let alert = UIAlertController(title: "Waiting for JIT", message: message, preferredStyle: .alert)
       #if os(iOS)
-      // iOS 26 TXM devices: offer a one-tap hand-off to StikDebug. iCube ships its own broker
-      // script (icube.js) and passes it inline via the stikdebug:// URL scheme, so the user need
+      // iOS 26 TXM devices: offer a one-tap hand-off to StikDebug. Iridia ships its own broker
+      // script (iridia.js) and passes it inline via the stikdebug:// URL scheme, so the user need
       // not pre-assign a script. StikDebug attaches, authorizes the JIT region, then relaunches
-      // iCube — so returning to the library lets the fresh launch boot with JIT.
+      // Iridia — so returning to the library lets the fresh launch boot with JIT.
       if manager.jitSupported, manager.deviceHasTxm, StikDebugLauncher.isStikDebugInstalled {
         alert.addAction(UIAlertAction(title: "Enable JIT via StikDebug", style: .default, handler: { _ in
           StikDebugLauncher.enableJIT()
@@ -476,7 +479,7 @@ struct EmulationScreen: View {
         Color.black.opacity(0.35).ignoresSafeArea().zIndex(4)
         VStack(alignment: .leading, spacing: 16) {
           HStack {
-            Text("Performance Controls").font(.title3).foregroundColor(.white)
+            Text(L("Performance Controls")).font(.title3).foregroundColor(.white)
             Spacer()
             Button { showPerfOverlay = false } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundColor(.white) }
               .buttonStyle(.plain)
@@ -485,7 +488,7 @@ struct EmulationScreen: View {
 
           // CPU Clock
           HStack {
-            Toggle("CPU Clock Override", isOn: Binding(get: { ocEnabled }, set: { v in
+            Toggle(L("CPU Clock Override"), isOn: Binding(get: { ocEnabled }, set: { v in
               ocEnabled = v
               DOLConfigBridge.setMainOverclockEnable(v)
               // Re-apply the current percent on enable: with MAIN_OVERCLOCK at 100% the factor is
@@ -508,7 +511,7 @@ struct EmulationScreen: View {
 
           // VBI
           HStack {
-            Toggle("Frame Rate (VBI) Override", isOn: Binding(get: { vbiEnabledQuick }, set: { v in
+            Toggle(L("Frame Rate (VBI) Override"), isOn: Binding(get: { vbiEnabledQuick }, set: { v in
               vbiEnabledQuick = v
               DOLConfigBridge.setMainViOverclockEnable(v)
               if v { DOLConfigBridge.setMainViOverclockPercent(vbiPercentQuick) }
@@ -539,7 +542,7 @@ struct EmulationScreen: View {
 
           // Graphics quick controls
           HStack {
-            Text("Internal Resolution: \(efbScaleQuick == 0 ? "Auto" : "\(efbScaleQuick)x")").foregroundColor(.white.opacity(0.8))
+            Text("\(L("Internal Resolution")): \(efbScaleQuick == 0 ? L("Auto") : "\(efbScaleQuick)x")").foregroundColor(.white.opacity(0.8))
             autoBadge(efbOverride)
             Spacer()
             TVIntStepperOverlay(value: efbScaleQuickBinding, range: 0 ... efbMaxScaleQuick, step: 1)
@@ -548,7 +551,7 @@ struct EmulationScreen: View {
               .disabled(efbOverride != .none)
           }
           HStack {
-            Text("Anisotropic: \(anisotropyQuick)x").foregroundColor(.white.opacity(0.8))
+            Text("\(L("Anisotropic Filtering")): \(anisotropyQuick)x").foregroundColor(.white.opacity(0.8))
             Spacer()
             TVIntStepperOverlay(value: $anisotropyQuick.onSet { DOLConfigBridge.setGfxEnhanceAnisotropySamples($0) }, range: 1 ... 16, step: 1)
           }
@@ -917,7 +920,7 @@ struct EmulationScreen: View {
               // Two-column layout for landscape
               VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                  Text("Performance Controls").font(.headline).foregroundColor(.white)
+                  Text(L("Performance Controls")).font(.headline).foregroundColor(.white)
                   Spacer()
                   Button { showPerfOverlay = false } label: { Image(systemName: "xmark.circle.fill").foregroundColor(.white).font(.title3) }
                     .buttonStyle(.plain)
@@ -951,7 +954,7 @@ struct EmulationScreen: View {
                       Text("\(anisotropyQuick)x").foregroundColor(.white.opacity(0.8)).frame(width: 50, alignment: .trailing)
                     }
                     HStack {
-                      Toggle("CPU Clock Override", isOn: Binding(get: { ocEnabled }, set: { v in
+                      Toggle(L("CPU Clock Override"), isOn: Binding(get: { ocEnabled }, set: { v in
                         ocEnabled = v
                         DOLConfigBridge.setMainOverclockEnable(v)
                         // Re-apply current percent on enable (100% leaves the factor unchanged otherwise).
@@ -969,7 +972,7 @@ struct EmulationScreen: View {
                     }
 
                     HStack {
-                      Toggle("Frame Rate (VBI) Override", isOn: Binding(get: { vbiEnabledQuick }, set: { v in
+                      Toggle(L("Frame Rate (VBI) Override"), isOn: Binding(get: { vbiEnabledQuick }, set: { v in
                         vbiEnabledQuick = v
                         DOLConfigBridge.setMainViOverclockEnable(v)
                         if v { DOLConfigBridge.setMainViOverclockPercent(vbiPercentQuick) }
@@ -1002,7 +1005,7 @@ struct EmulationScreen: View {
 
                   // Right column - Overlay toggles + diagnostics grid
                   VStack(alignment: .leading, spacing: 12) {
-                    Text("Display Overlays").font(.subheadline).foregroundColor(.white.opacity(0.8))
+                    Text(L("Display Overlays")).font(.subheadline).foregroundColor(.white.opacity(0.8))
                     overlayToggleGrid()
                   }
                   .frame(maxWidth: .infinity)
@@ -1012,7 +1015,7 @@ struct EmulationScreen: View {
               // Single column layout for portrait
               VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                  Text("Performance Controls").font(.headline).foregroundColor(.white)
+                  Text(L("Performance Controls")).font(.headline).foregroundColor(.white)
                   Spacer()
                   Button { showPerfOverlay = false } label: { Image(systemName: "xmark.circle.fill").foregroundColor(.white).font(.title3) }
                     .buttonStyle(.plain)
@@ -1041,7 +1044,7 @@ struct EmulationScreen: View {
                 }
                 Divider().background(.white.opacity(0.2))
                 HStack {
-                  Toggle("CPU Clock Override", isOn: Binding(get: { ocEnabled }, set: { v in
+                  Toggle(L("CPU Clock Override"), isOn: Binding(get: { ocEnabled }, set: { v in
                     ocEnabled = v
                     DOLConfigBridge.setMainOverclockEnable(v)
                     // Re-apply current percent on enable (100% leaves the factor unchanged otherwise).
@@ -1058,7 +1061,7 @@ struct EmulationScreen: View {
                   Text("\(ocPercent)%").foregroundColor(.white.opacity(0.8)).frame(width: 52, alignment: .trailing)
                 }
                 HStack {
-                  Toggle("Frame Rate (VBI) Override", isOn: Binding(get: { vbiEnabledQuick }, set: { v in
+                  Toggle(L("Frame Rate (VBI) Override"), isOn: Binding(get: { vbiEnabledQuick }, set: { v in
                     vbiEnabledQuick = v
                     DOLConfigBridge.setMainViOverclockEnable(v)
                     if v { DOLConfigBridge.setMainViOverclockPercent(vbiPercentQuick) }
@@ -1151,14 +1154,14 @@ struct EmulationScreen: View {
     }
     .modifier(SettingsNavigationFallback(showSettings: $showSettings))
     .onReceive(NotificationCenter.default.publisher(for: Notification.Name("DOLEmulationDidStartNotification"))) { _ in
-      freePlay.begin()
+      freePlay.begin(console: .of(game))
     }
     .onDisappear { freePlay.end() }
     .fullScreenCover(isPresented: $freePlay.showUnlock) {
-      UnlockView(context: .sessionEnded,
+      UnlockView(context: .timeUp(freePlay.console, backIn: freePlay.backIn),
                  onUnlocked: { freePlay.unlocked() },
                  onDismiss: {
-                   // "Not now": the session is over. Stopping writes the memory card and resume point.
+                   // Quit: stopping writes the memory card and resume point.
                    freePlay.showUnlock = false
                    freePlay.end()
                    TVEmulationBridge.stop()
@@ -1208,12 +1211,12 @@ struct EmulationScreen: View {
         }
       }
     }
-    .confirmationDialog("Clear Skylander Slot", isPresented: $showSkyClearPicker, titleVisibility: .visible) {
+    .confirmationDialog(L("Clear Skylander Slot"), isPresented: $showSkyClearPicker, titleVisibility: .visible) {
       ForEach(1 ... 16, id: \.self) { slot in
-        Button("Slot \(slot)") { _ = DOLConfigBridge.skylanderRemove(atSlot: slot) }
+        Button(String(format: L("Slot %d"), slot)) { _ = DOLConfigBridge.skylanderRemove(atSlot: slot) }
       }
       if skyLastLoadedSlot > 0 {
-        Button("Clear Last Loaded (Slot \(skyLastLoadedSlot))", role: .destructive) {
+        Button(String(format: L("Clear Last Loaded (Slot %d)"), skyLastLoadedSlot), role: .destructive) {
           _ = DOLConfigBridge.skylanderRemove(atSlot: skyLastLoadedSlot)
         }
       }
@@ -1734,7 +1737,7 @@ struct EmulationScreen: View {
 
   @ViewBuilder
   private func adaptiveControls() -> some View {
-    Toggle("Adaptive Clock (Auto)", isOn: Binding(get: { adaptiveClockQuick }, set: { v in
+    Toggle(L("Adaptive Clock (Auto)"), isOn: Binding(get: { adaptiveClockQuick }, set: { v in
       adaptiveClockQuick = v
       // Live: writes the adaptive_clock_enable default AND starts/stops the controller now.
       EmulationCoordinator.shared().setAdaptiveClockEnabled(v)
@@ -1752,15 +1755,15 @@ struct EmulationScreen: View {
     .tint(.blue)
     .foregroundColor(.white)
     HStack {
-      Text("VI-Skip Mode").foregroundColor(.white.opacity(0.8))
+      Text(L("VI-Skip Mode")).foregroundColor(.white.opacity(0.8))
       Spacer()
-      Picker("VI-Skip Mode", selection: Binding(get: { viSkipModeQuick }, set: { v in
+      Picker(L("VI-Skip Mode"), selection: Binding(get: { viSkipModeQuick }, set: { v in
         viSkipModeQuick = v
         DOLConfigBridge.setGfxHackViSkipMode(v) // TriState: 0=Off, 1=On, 2=Auto
       })) {
-        Text("Off").tag(0)
-        Text("On").tag(1)
-        Text("Auto").tag(2)
+        Text(L("Off")).tag(0)
+        Text(L("On")).tag(1)
+        Text(L("Auto")).tag(2)
       }
       .pickerStyle(.segmented)
       .frame(maxWidth: 220)

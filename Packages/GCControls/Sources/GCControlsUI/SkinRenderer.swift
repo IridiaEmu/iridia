@@ -403,25 +403,28 @@ final class SkinRenderer {
   /// The whole controller shell as one image: matte plastic with soft edge shading,
   /// fine grain, and a recessed well under every control. Rendered when the size
   /// or layout changes (never per frame).
-  func shellImage(size: CGSize, scale: CGFloat, cornerRadius: CGFloat, items: [(SkinItem, CGRect)]) -> UIImage {
+  func shellImage(size: CGSize, scale: CGFloat, cornerRadius: CGFloat, wells: [(SkinShape, CGRect)], style: ShellStyle) -> UIImage {
     render(size, scale) { ctx in
       let r = CGRect(origin: .zero, size: size)
       let shellPath = UIBezierPath(roundedRect: r, byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: cornerRadius, height: cornerRadius))
       ctx.addPath(shellPath.cgPath)
       ctx.clip()
 
-      let pal = skin.palette
-      let top = UIColor(hex: pal.backgroundTop), bottom = UIColor(hex: pal.backgroundBottom)
+      let top = UIColor(hex: style.top), bottom = UIColor(hex: style.bottom)
       linearGradient(ctx, [top, bottom], [0, 1], from: CGPoint(x: r.midX, y: r.minY), to: CGPoint(x: r.midX, y: r.maxY))
       // Directional light across the shell, then darkening toward the edges.
       linearGradient(ctx, [UIColor.white.withAlphaComponent(0.06), .clear, UIColor.black.withAlphaComponent(0.10)], [0, 0.5, 1],
                      from: CGPoint(x: r.minX, y: r.minY), to: CGPoint(x: r.maxX, y: r.maxY))
-      radialGradient(ctx, [.clear, UIColor.black.withAlphaComponent(0.30)], center: CGPoint(x: r.midX * 0.9, y: r.midY * 0.85),
+      radialGradient(ctx, [.clear, UIColor.black.withAlphaComponent(style.shade)], center: CGPoint(x: r.midX * 0.9, y: r.midY * 0.85),
                      radius: hypot(r.width, r.height) * 0.62, startRadius: min(r.width, r.height) * 0.35)
-      grain(ctx, in: r, alpha: 0.06)
+      if style.gloss > 0 {
+        linearGradient(ctx, [UIColor.white.withAlphaComponent(style.gloss * 0.55), UIColor.white.withAlphaComponent(style.gloss * 0.12), .clear],
+                       [0, 0.16, 0.42], from: CGPoint(x: r.midX, y: r.minY), to: CGPoint(x: r.midX, y: r.maxY))
+      }
+      grain(ctx, in: r, alpha: style.grain)
 
-      for (item, rect) in items where item.input != .logo {
-        well(for: item, rect: rect, shell: top, ctx: ctx)
+      for (shape, rect) in wells where shape != .logo {
+        well(shape: shape, rect: rect, ctx: ctx)
       }
 
       // Shell edge: a soft lit lip along the top and a thin parting line.
@@ -430,15 +433,15 @@ final class SkinRenderer {
       ctx.setLineWidth(3)
       ctx.replacePathWithStrokedPath()
       ctx.clip()
-      linearGradient(ctx, [UIColor(hex: pal.glassHighlight).withAlphaComponent(0.16), .clear], [0, 1],
+      linearGradient(ctx, [UIColor(hex: style.highlight).withAlphaComponent(0.16), .clear], [0, 1],
                      from: CGPoint(x: r.midX, y: r.minY), to: CGPoint(x: r.midX, y: r.minY + cornerRadius * 2))
       ctx.restoreGState()
     }
   }
 
-  private func well(for item: SkinItem, rect: CGRect, shell: UIColor, ctx: CGContext) {
+  private func well(shape: SkinShape, rect: CGRect, ctx: CGContext) {
     let e = max(3, min(rect.width, rect.height) * 0.085)
-    let path = shapePath(item.shape, in: rect.insetBy(dx: item.shape == .stick ? -e * 0.4 : -e, dy: item.shape == .stick ? -e * 0.4 : -e))
+    let path = shapePath(shape, in: rect.insetBy(dx: shape == .stick ? -e * 0.4 : -e, dy: shape == .stick ? -e * 0.4 : -e))
     ctx.saveGState()
     ctx.addPath(path.cgPath)
     ctx.clip()

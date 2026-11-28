@@ -4,7 +4,7 @@
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// The three screens the player screen pushes: Device, Load Profile and the raw-expression editor.
 /// Each is a `MenuScreen` over a pure builder, so Back works from a pad (B) and the Siri Remote

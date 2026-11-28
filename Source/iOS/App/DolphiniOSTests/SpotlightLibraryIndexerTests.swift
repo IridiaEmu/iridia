@@ -5,11 +5,11 @@ import CoreSpotlight
 import os
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `SpotlightIndexService` used to build a `TVGameItem` and PNG-encode a cover for every game on the
 /// main thread, at launch and on every `RemoteLibraryUpdated` — main-thread work proportional to
-/// library size (the next hang after ICUBE-F). The indexer must do that work off the caller's
+/// library size (the next hang after IRIDIA-F). The indexer must do that work off the caller's
 /// thread and fold bursts of requests into one pass.
 final class SpotlightLibraryIndexerTests: XCTestCase {
 

@@ -1,5 +1,5 @@
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class SettingsSnapshotsTests: XCTestCase {
   func makeStore() -> SettingsSnapshots {

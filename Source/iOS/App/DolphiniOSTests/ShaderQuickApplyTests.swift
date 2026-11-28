@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class ShaderQuickApplyTests: XCTestCase {
   func test_displayName_isFileNameWithoutExtension() {

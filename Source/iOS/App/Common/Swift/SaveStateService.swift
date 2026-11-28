@@ -53,7 +53,7 @@ public enum SaveStateService {
 
   /// Stable scratch path for the "last frame before the pause menu opened" preview.
   public static var pausePreviewURL: URL {
-    FileManager.default.temporaryDirectory.appendingPathComponent("icube_pause_preview.png")
+    FileManager.default.temporaryDirectory.appendingPathComponent("iridia_pause_preview.png")
   }
 
   /// Grab the current frame into the pause preview. Call this as the pause menu
@@ -111,7 +111,7 @@ public enum SaveStateService {
 
   /// NSUserDefault key for the "resume where I left off" toggle. Kept as a default
   /// (not a Dolphin Config key) because it is pure frontend behavior — the core
-  /// never reads it, so a Config key would be flagged dangling by icube_config_lint.
+  /// never reads it, so a Config key would be flagged dangling by iridia_config_lint.
   public static let resumeDefaultsKey = "resume_where_left_off"
 
   /// gc-emu: on by default (registered in AppDelegate), so a game opens where you left it instead

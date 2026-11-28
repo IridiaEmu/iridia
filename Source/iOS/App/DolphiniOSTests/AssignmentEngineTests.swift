@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 private let touchscreen = "iOS/0/Touchscreen"
 private let padA = "MFi/0/Gamepad A"

@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `PlaysAs` (unified menu UX spec §7.1): one value for slot kind + extension + sideways.
 final class PlaysAsTests: XCTestCase {

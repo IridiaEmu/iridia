@@ -116,7 +116,7 @@ u64 GetConfigVersion()
 // takes the read lock again), and std::shared_mutex blocks a second read on the same thread once a
 // writer is queued (libc++ does). Holding the lock across Save() therefore deadlocked the saver
 // against any concurrent AddLayer/RemoveLayer, with every other reader stuck behind the writer —
-// the iOS main thread in Sentry ICUBE-2D. It also kept the lock across the loaders' file I/O.
+// the iOS main thread in Sentry IRIDIA-2D. It also kept the lock across the loaders' file I/O.
 static std::vector<std::shared_ptr<Layer>> SnapshotLayers()
 {
   ReadLock lock(s_layers_rw_lock);

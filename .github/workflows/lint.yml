@@ -124,10 +124,10 @@ jobs:
             | python3 "$RUNNER_TEMP/lint_filter.py" "$LINT_BASE_SHA"
 
   clang-format:
-    name: clang-format (iCube ObjC/ObjC++/C++)
+    name: clang-format (Iridia ObjC/ObjC++/C++)
     runs-on: macos-latest
     # Blocking on a pull request (only its changed lines count). Advisory on a push
-    # to develop: the checked-in iCube ObjC/C++ tree is not yet clang-formatted
+    # to develop: the checked-in Iridia ObjC/C++ tree is not yet clang-formatted
     # (~12k violations vs Dolphin's Source/.clang-format).
     continue-on-error: ${{ github.event_name != 'pull_request' }}
     steps:
@@ -150,7 +150,7 @@ jobs:
           clang-format --version
 
       - name: clang-format --dry-run -Werror (Source/iOS)
-        # iCube ObjC/ObjC++/C/C++ only. The upstream C++ core under Source/Core is
+        # Iridia ObjC/ObjC++/C/C++ only. The upstream C++ core under Source/Core is
         # intentionally excluded. clang-format auto-discovers Source/.clang-format.
         run: |
           set -euo pipefail
@@ -175,7 +175,7 @@ jobs:
             'Source/iOS/*.mm' 'Source/iOS/*.m' 'Source/iOS/*.cpp' \
             'Source/iOS/*.cc' 'Source/iOS/*.h'  'Source/iOS/*.hpp')
           if [ -z "$files" ]; then
-            echo "No iCube ObjC/C++ files found; nothing to check."
+            echo "No Iridia ObjC/C++ files found; nothing to check."
             exit 0
           fi
           # git ls-files is newline-separated; xargs splits on newlines.

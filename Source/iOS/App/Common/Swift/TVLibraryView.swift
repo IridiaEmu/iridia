@@ -310,7 +310,7 @@ struct TVLibraryView: View {
     /// File creation date for local items (a.k.a. "Added" / import date).
     case added = "added"
     /// Disc apploader/build date (offset 0x2440, "YYYY/MM/DD"). The on-disc
-    /// dates GameCube/Wii volumes carry — the closest thing iCube has to a
+    /// dates GameCube/Wii volumes carry — the closest thing Iridia has to a
     /// release date. There is no GameTDB release-date field on TVGameItem.
     case discDate = "discDate"
 
@@ -507,7 +507,7 @@ struct TVLibraryView: View {
   @State private var navigateTo: TVGameItem?
   @State private var showUpdateRegions = false
   @State private var showDSUSession = false
-  /// Presents the About iCube sheet (tapped via the toolbar Dolphin logo on iOS).
+  /// Presents the About Iridia sheet (tapped via the toolbar Dolphin logo on iOS).
   @State private var showAbout = false
   /// Live Wi-Fi upload address shown on the empty-library screen. Empty while the server
   /// is still binding, so it is polled rather than read once.
@@ -560,8 +560,15 @@ struct TVLibraryView: View {
           if item.isDemoItem {
             ScreenshotDemoUnavailableView(title: item.title)
           } else {
+            #if os(iOS)
+            FreePlayGate(console: .of(item)) {
+              EmulationScreen(game: item)
+                .onAppear { NSLog("[INPUT] NavigationDestination -> EmulationScreen for game: %@", item.title) }
+            }
+            #else
             EmulationScreen(game: item)
               .onAppear { NSLog("[INPUT] NavigationDestination -> EmulationScreen for game: %@", item.title) }
+            #endif
           }
         }
       }
@@ -862,7 +869,7 @@ struct TVLibraryView: View {
   private var mainContent: some View {
     ZStack {
       // Beautiful GameCube/Wii inspired background
-      ICubeRoom(style: LibraryBackgroundStyle(rawValue: backgroundStyle.rawValue) ?? .gradient)
+      IridiaRoom(style: LibraryBackgroundStyle(rawValue: backgroundStyle.rawValue) ?? .gradient)
 
       if model.games.isEmpty {
         // gc-emu: the Iridia shelf has its own empty state (an empty slot and the ways to add a game)
@@ -918,49 +925,53 @@ struct TVLibraryView: View {
     let displayGames = filteredGames(from: model.games)
 #if os(iOS) || targetEnvironment(macCatalyst)
     if usesShelf {
-      IridiaHomeView {
-        IridiaShelfView(
-          games: displayGames.filter { !Self.isWiiShelfGame($0) },
-          onPlay: playFromShelf,
-          onImport: { showImportSoftwarePicker = true },
-          onFilesGuide: { showFilesAppGuide = true },
-          onSettings: { showGameCubeSettings = true },
-          onSaves: openSaves,
-          onControllers: { showLibraryControllers = true },
-          onProperties: { showPropertiesFor = $0 },
-          onDelete: { itemPendingDelete = $0 }
-        )
-        .sheet(isPresented: $showGameCubeSettings) {
-          NavigationStack {
-            GameCubeSettingsView(onUnlock: { showGameCubeSettings = false; showGridUnlock = true },
-                                 onControllers: { showGameCubeSettings = false; showLibraryControllers = true })
+      GeometryReader { geo in
+        IridiaHomeView {
+          IridiaShelfView(
+            games: displayGames.filter { !Self.isWiiShelfGame($0) },
+            onPlay: playFromShelf,
+            onImport: { showImportSoftwarePicker = true },
+            onFilesGuide: { showFilesAppGuide = true },
+            onSettings: { showGameCubeSettings = true },
+            onSaves: openSaves,
+            onControllers: { showLibraryControllers = true },
+            onProperties: { showPropertiesFor = $0 },
+            onDelete: { itemPendingDelete = $0 }
+          )
+          .sheet(isPresented: $showGameCubeSettings) {
+            NavigationStack {
+              GameCubeSettingsView(onUnlock: { showGameCubeSettings = false; showGridUnlock = true },
+                                   onControllers: { showGameCubeSettings = false; showLibraryControllers = true })
+            }
+            .preferredColorScheme(.dark)
+            .claimsController()
           }
-          .preferredColorScheme(.dark)
-          .claimsController()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .iridiaOpenAllSettings)) { _ in openLibrarySettings() }
-        .sheet(isPresented: $showLibraryControllers) {
-          NavigationStack {
-            ControllerHubView(system: .gamecube, onBack: { showLibraryControllers = false })
-              .menuClose { showLibraryControllers = false }
+          .onReceive(NotificationCenter.default.publisher(for: .iridiaOpenAllSettings)) { _ in openLibrarySettings() }
+          .sheet(isPresented: $showLibraryControllers) {
+            NavigationStack {
+              ControllerHubView(system: .gamecube, onBack: { showLibraryControllers = false })
+                .menuClose { showLibraryControllers = false }
+            }
+            .preferredColorScheme(.dark)   // Iridia sheets are always dark
+            .claimsController()
           }
-          .preferredColorScheme(.dark)   // Iridia sheets are always dark
-          .claimsController()
+        } wii: {
+          WiiHomeView(
+            games: displayGames.filter(Self.isWiiShelfGame),
+            onPlay: playFromShelf,
+            onImport: { showImportSoftwarePicker = true },
+            onFilesGuide: { showFilesAppGuide = true },
+            onSaves: openSaves,
+            onProperties: { showPropertiesFor = $0 },
+            onDelete: { itemPendingDelete = $0 }
+          )
+        } wiiU: {
+          #if canImport(IridiaCafeCore)
+          WiiUHomeView()
+          #endif
         }
-      } wii: {
-        WiiHomeView(
-          games: displayGames.filter(Self.isWiiShelfGame),
-          onPlay: playFromShelf,
-          onImport: { showImportSoftwarePicker = true },
-          onFilesGuide: { showFilesAppGuide = true },
-          onSaves: openSaves,
-          onProperties: { showPropertiesFor = $0 },
-          onDelete: { itemPendingDelete = $0 }
-        )
-      } wiiU: {
-        #if canImport(IridiaCafeCore)
-        WiiUHomeView()
-        #endif
+        .frame(width: geo.size.width, height: geo.size.height)
+        .environment(\.homeScreenSize, geo.size)
       }
     } else {
       libraryView_iOS(displayGames)
@@ -1022,7 +1033,7 @@ struct TVLibraryView: View {
   }
 
   private func libraryView_tvOS(_ displayGames: [TVGameItem]) -> some View {
-    HStack(alignment: .top, spacing: ICubeDesign.Spacing.l.rawValue) {
+    HStack(alignment: .top, spacing: IridiaDesign.Spacing.l.rawValue) {
       TVLibraryRail(
         destination: $tvLibraryDestination,
         searchText: $searchText,
@@ -1040,7 +1051,7 @@ struct TVLibraryView: View {
         viewMenu: { libraryViewMenuSection },
         sortMenu: { sortMenuItems }
       )
-      VStack(spacing: ICubeDesign.Spacing.s.rawValue) {
+      VStack(spacing: IridiaDesign.Spacing.s.rawValue) {
         ScrollView {
           if isSearching || tvLibraryDestination != .home {
             libraryToolbar_tvOS_main(displayGames)
@@ -1052,7 +1063,7 @@ struct TVLibraryView: View {
         libraryBottomChrome
       }
     }
-    .padding(ICubeDesign.Spacing.l.rawValue)
+    .padding(IridiaDesign.Spacing.l.rawValue)
     .onAppear {
       if platformFilter != .all {
         tvLibraryDestination = .platform(platformFilter)
@@ -1080,9 +1091,9 @@ struct TVLibraryView: View {
       lastPlayed: LastPlayedStore.all()
     )
     let byID = Dictionary(model.games.map { ($0.gameID, $0) }, uniquingKeysWith: { first, _ in first })
-    return VStack(alignment: .leading, spacing: ICubeDesign.Spacing.l.rawValue) {
+    return VStack(alignment: .leading, spacing: IridiaDesign.Spacing.l.rawValue) {
       ForEach(shelves) { shelf in
-        VStack(alignment: .leading, spacing: ICubeDesign.Spacing.s.rawValue) {
+        VStack(alignment: .leading, spacing: IridiaDesign.Spacing.s.rawValue) {
           TVLibrarySectionHeader(title: L(shelf.titleKey))
           ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Constants.gridHorizontalSpacing) {
@@ -1104,13 +1115,13 @@ struct TVLibraryView: View {
     let title: String
 
     var body: some View {
-      HStack(spacing: ICubeDesign.Spacing.s.rawValue) {
+      HStack(spacing: IridiaDesign.Spacing.s.rawValue) {
         Capsule()
-          .fill(ICubeDesign.color(.accent))
-          .frame(width: ICubeDesign.Line.focus.rawValue, height: ICubeDesign.Spacing.l.rawValue)
+          .fill(IridiaDesign.color(.accent))
+          .frame(width: IridiaDesign.Line.focus.rawValue, height: IridiaDesign.Spacing.l.rawValue)
         Text(title)
-          .icubeText(.section)
-          .foregroundStyle(ICubeDesign.color(.textPrimary))
+          .iridiaText(.section)
+          .foregroundStyle(IridiaDesign.color(.textPrimary))
         Spacer(minLength: 0)
       }
       .padding(.horizontal, Constants.gridHorizontalPadding)
@@ -1262,7 +1273,7 @@ struct TVLibraryView: View {
             if let fp = focusedFilePath, let item = displayGames.first(where: { $0.filePath == fp }) { selectGame(item) }
           },
           onSpace: {
-            showSources = true
+            if IridiaFeatures.networkSharing { showSources = true }
           }
         )) : AnyView(EmptyView()))
         .controllerScope(controllerScopeID)
@@ -1542,8 +1553,10 @@ struct TVLibraryView: View {
       libraryImportMenu
         .tipAttachCompat(.importGame)
     }
-    ToolbarItem(placement: .navigationBarTrailing) {
-      librarySystemMenu
+    if IridiaFeatures.networkSharing {
+      ToolbarItem(placement: .navigationBarTrailing) {
+        librarySystemMenu
+      }
     }
     ToolbarItem(placement: .navigationBarTrailing) {
       librarySettingsButton
@@ -1730,6 +1743,7 @@ struct TVLibraryView: View {
       // gc-emu: no "Load Main Menu" (needs a dumped GameCube IPL) and no "Wii: Online System Update"
       // (downloads Nintendo firmware). Iridia boots games with Dolphin's HLE BIOS, nothing to supply.
 #if os(iOS)
+      if IridiaFeatures.networkSharing {
       Button(action: {
         if DSUSettings.role() == .receiver {
           NotificationCenter.default.post(
@@ -1742,6 +1756,7 @@ struct TVLibraryView: View {
         }
       }) {
         Label(L("Start DSU Controller"), systemImage: "dot.radiowaves.left.and.right")
+      }
       }
 #endif
     }
@@ -1886,12 +1901,12 @@ struct TVLibraryView: View {
   private var libraryNavigationSubtitle: String {
     let count = filteredGames(from: model.games).count
     if showPlatformFilterBar, platformFilter != .all {
-      return "\(platformFilter.displayName) · \(count) \(L("games"))"
+      return "\(platformFilter.displayName) · " + String.localizedStringWithFormat(L("%ld games"), count)
     }
     if count != model.games.count {
-      return "\(count) \(L("games"))"
+      return String.localizedStringWithFormat(L("%ld games"), count)
     }
-    return "\(model.games.count) \(L("games"))"
+    return String.localizedStringWithFormat(L("%ld games"), model.games.count)
   }
 
   /// Extra scroll padding so the last grid row clears bottom filter/selection chrome.
@@ -1923,7 +1938,7 @@ struct TVLibraryView: View {
       NavigationStack { SaveStatesBrowserView() }
         .claimsController()
     }
-    // About iCube sheet (presented from the tappable toolbar Dolphin logo on iOS)
+    // About Iridia sheet (presented from the tappable toolbar Dolphin logo on iOS)
 #if os(iOS) || targetEnvironment(macCatalyst)
     .sheet(isPresented: $showAbout) {
       NavigationStack {
@@ -2193,11 +2208,11 @@ struct TVLibraryView: View {
 #endif
     /// Delete confirmation and action
       .iridiaAlert(item: $itemPendingDelete, title: { _ in L("Delete Game?") },
-                   message: { L("Delete \($0.title)? You can't undo this.") }) { item in
+                   message: { String(format: L("Delete %@? You can't undo this."), $0.title) }) { item in
         [IridiaAlertButton(L("Delete"), .destructive) { deleteLocalGame(item) }, .cancel()]
       }
       .iridiaAlert(L("Delete Selected Games?"), isPresented: $showBatchDeleteConfirm, message: {
-        "\(pendingBatchDeletePaths.count) \(L("selected games will be deleted. You can't undo this."))"
+        String.localizedStringWithFormat(L("%ld selected games will be deleted. You can't undo this."), pendingBatchDeletePaths.count)
       }) {
         [
           IridiaAlertButton(L("Delete"), .destructive) {
@@ -2567,7 +2582,7 @@ struct TVLibraryView: View {
           .buttonStyle(.bordered)
           .tint(.white)
 
-          // Lineage / credits — iCube is a downstream fork; credit the projects it builds on.
+          // Lineage / credits — Iridia is a downstream fork; credit the projects it builds on.
           VStack(spacing: 4) {
             Text(L("Iridia is based on iCube, a fork of DolphiniOS, built on the Dolphin emulator."))
               .font(.caption2)
@@ -2982,7 +2997,7 @@ struct TVLibraryView: View {
     NotificationCenter.default.post(
       name: NSNotification.Name("DOLShowSnackbar"),
       object: nil,
-      userInfo: ["text": "\(platformFilter.displayName) · \(count) \(L("games"))"]
+      userInfo: ["text": "\(platformFilter.displayName) · " + String.localizedStringWithFormat(L("%ld games"), count)]
     )
     if IridiaHaptics.enabled { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
   }
@@ -3031,7 +3046,7 @@ struct TVLibraryView: View {
     showSnackbar(L("Platform assignment updated"))
   }
 
-  /// The file removal runs in `LocalGameDeleter`, off the main thread (ICUBE-2F: a multi-GB image
+  /// The file removal runs in `LocalGameDeleter`, off the main thread (IRIDIA-2F: a multi-GB image
   /// or a Wii folder title blocked the delete alert's action for 3-4 s); the rescan and snackbar
   /// follow on main.
   private func deleteLocalGame(_ item: TVGameItem) {
@@ -3058,9 +3073,9 @@ struct TVLibraryView: View {
       let notDeleted = skippedRemote + outcome.failures.count
       if !outcome.deleted.isEmpty { model.rescan() }
       if notDeleted > 0 {
-        showSnackbar("\(notDeleted) \(L("remote items could not be deleted."))")
+        showSnackbar(String.localizedStringWithFormat(L("%ld remote items couldn't be deleted."), notDeleted))
       } else if !outcome.deleted.isEmpty {
-        showSnackbar("\(L("Deleted")) \(outcome.deleted.count) \(L("games."))")
+        showSnackbar(String.localizedStringWithFormat(L("Deleted %ld games."), outcome.deleted.count))
       }
     }
   }

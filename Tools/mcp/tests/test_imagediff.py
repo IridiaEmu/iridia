@@ -1,7 +1,7 @@
 from io import BytesIO
 import math
 from PIL import Image, ImageDraw
-from icube_debug.imagediff import compare
+from iridia_debug.imagediff import compare
 
 
 def png(draw_fn, size=(256, 192)):

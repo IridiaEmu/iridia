@@ -6,7 +6,7 @@ final class SerialFileWriterTests: XCTestCase {
 
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("icube-writer-\(ProcessInfo.processInfo.globallyUniqueString)")
+            .appendingPathComponent("iridia-writer-\(ProcessInfo.processInfo.globallyUniqueString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 

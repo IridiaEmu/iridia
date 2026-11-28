@@ -344,6 +344,21 @@ namespace NCrypto
 		AES128_CBC_decrypt(key.b, m_encryptedTitleKey, 16, commonKey, iv);
 	}
 
+	bool ETicketParser::IsCommonKey(const uint8* key)
+	{
+		// encrypt a known block with the candidate, then decrypt it the way title keys are decrypted
+		uint8 plain[16];
+		for (int i = 0; i < 16; i++)
+			plain[i] = (uint8)(0xA5 ^ (i * 17));
+		uint8 iv[16]{};
+		ETicketParser parser;
+		parser.m_titleId = 0;
+		AES128_CBC_encrypt(parser.m_encryptedTitleKey, plain, 16, key, iv);
+		AesKey out;
+		parser.GetTitleKey(out);
+		return memcmp(out.b, plain, 16) == 0;
+	}
+
 	// personalized tickets have an extra layer of encryption for the title key
 	bool ETicketParser::Depersonalize(uint8* ticketData, size_t ticketSize, uint32 deviceId, const ECCPrivKey& devicePrivKey)
 	{

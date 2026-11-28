@@ -1,6 +1,6 @@
-# Building iCube (iOS / tvOS)
+# Building upstream (iOS / tvOS)
 
-iCube is the Dolphin GameCube/Wii emulator app for iOS, iPadOS, and tvOS. The app target is generated with [Tuist](https://tuist.io); the Dolphin core ships as a prebuilt `PVlibDolphin.xcframework`.
+upstream is the Dolphin GameCube/Wii emulator app for iOS, iPadOS, and tvOS. The app target is generated with [Tuist](https://tuist.io); the Dolphin core ships as a prebuilt `PVlibDolphin.xcframework`.
 
 ## Prerequisites
 
@@ -21,14 +21,14 @@ git submodule update --init --recursive
 
 ## Generate the Xcode project
 
-The Tuist workspace (`iCube.xcworkspace`) is gitignored and must be generated locally:
+The Tuist workspace (`Iridia.xcworkspace`) is gitignored and must be generated locally:
 
 ```sh
 cd Source/iOS/App
 tuist generate
 ```
 
-Open `Source/iOS/App/iCube.xcworkspace` in Xcode.
+Open `Source/iOS/App/Iridia.xcworkspace` in Xcode.
 
 There is no committed Xcode project: **Tuist is the source of truth** for project structure, and CI (`build.yml`, `tests.yml`, `testflight.yml`, `release.yml`) generates it the same way.
 
@@ -64,8 +64,8 @@ From the repo root, after `tuist generate`:
 
 ```sh
 xcodebuild \
-  -workspace Source/iOS/App/iCube.xcworkspace \
-  -scheme "iCube (NJB)" \
+  -workspace Source/iOS/App/Iridia.xcworkspace \
+  -scheme "Iridia (NJB)" \
   -configuration "Release (Non-Jailbroken)" \
   -destination "generic/platform=iOS" \
   CODE_SIGNING_ALLOWED=NO \
@@ -76,8 +76,8 @@ xcodebuild \
 
 ```sh
 xcodebuild \
-  -workspace Source/iOS/App/iCube.xcworkspace \
-  -scheme "iCube (NJB)" \
+  -workspace Source/iOS/App/Iridia.xcworkspace \
+  -scheme "Iridia (NJB)" \
   -configuration "Debug (Non-Jailbroken)" \
   -destination "generic/platform=iOS Simulator" \
   CODE_SIGNING_ALLOWED=NO \
@@ -88,9 +88,9 @@ xcodebuild \
 
 | Scheme | Use |
 |--------|-----|
-| `iCube (NJB)` | Non-jailbroken sideload / development |
-| `iCube (JB)` | Jailbroken / TrollStore builds |
-| `iCube (AppStore)` | App Store configuration |
+| `Iridia (NJB)` | Non-jailbroken sideload / development |
+| `Iridia (JB)` | Jailbroken / TrollStore builds |
+| `Iridia (AppStore)` | App Store configuration |
 
 ## Code signing
 

@@ -2,9 +2,9 @@ import ProjectDescription
 
 // The Live Activity appex is described as a faithful target (GameActivity.swift EXCLUDED,
 // mirroring the original pbxproj membershipException) and gets its own scheme, BUT it is
-// NOT embedded into / depended on by the app — the original pbxproj had no iCube->appex
+// NOT embedded into / depended on by the app — the original pbxproj had no Iridia->appex
 // PBXTargetDependency or embed phase either (plan risk #9). Keeping the embed OFF means the
-// `iCube (AppStore)` app scheme builds without touching the appex, so the app gate stays green.
+// `Iridia (AppStore)` app scheme builds without touching the appex, so the app gate stays green.
 //
 // Known latent issue (pre-existing, surfaced not fixed): the appex's Live_ActivityLiveActivity.swift
 // references GameActivityAttributes, defined ONLY in GameActivity.swift — which the original
@@ -19,7 +19,7 @@ let APP_EMBEDS_APPEX = false
 // or the C++/ObjC++ bridge files (which #include Dolphin core headers) won't
 // compile. Verified against `xcodebuild -showBuildSettings` of the original
 // "Release (AppStore)" config: c++20 + libc++.
-// gc-emu: the JIT acquisition layer (JitManager, StikDebug launcher, AltServer/JitStreamer,
+// gc-emu: the JIT acquisition layer (JitManager, StikDebug launcher, JitStreamer,
 // ptrace/debugger tricks) is not compiled into App Store builds at all.
 let gcemuNoJitExcluded: [Path] = ["Common/Jit/**", "Common/Services/JitAcquisitionService.swift"]
 
@@ -47,7 +47,7 @@ let projectBase: SettingsDictionary = [
 // because Tuist's single-valued target params emit a target-level setting that
 // outranks the [config=...] conditionals in BundleIdentifier.xcconfig.
 let dfEnt = "DolphiniOS/DolphiniOS.entitlements"
-let appStoreEnt = "DolphiniOS/iCube AppStore.entitlements"
+let appStoreEnt = "DolphiniOS/Iridia AppStore.entitlements"
 
 func appCfg(_ name: String, debug: Bool, bundleId: String, entitlements: String) -> Configuration {
     let xc: Path = "Project/Config/Presets/\(name).xcconfig"
@@ -68,16 +68,16 @@ struct AppConfig {
 }
 
 let configTable: [AppConfig] = [
-    AppConfig(name: "Debug (Non-Jailbroken)",         debug: true,  bundleId: "com.joemattiello.iCube-debug",            entitlements: dfEnt),
-    AppConfig(name: "Debug (Jailbroken)",             debug: true,  bundleId: "com.joemattiello.iCube-debug-jb",         entitlements: dfEnt),
+    AppConfig(name: "Debug (Non-Jailbroken)",         debug: true,  bundleId: "com.joemattiello.Iridia-debug",            entitlements: dfEnt),
+    AppConfig(name: "Debug (Jailbroken)",             debug: true,  bundleId: "com.joemattiello.Iridia-debug-jb",         entitlements: dfEnt),
     AppConfig(name: "Debug (AppStore)",               debug: true,  bundleId: "app.iridia",                  entitlements: appStoreEnt),
-    AppConfig(name: "Release (Non-Jailbroken)",       debug: false, bundleId: "com.joemattiello.iCube",                  entitlements: dfEnt),
-    AppConfig(name: "Release (Beta, Non-Jailbroken)", debug: false, bundleId: "com.joemattiello.iCube-njb-patreon-beta", entitlements: dfEnt),
-    AppConfig(name: "Release (Jailbroken)",           debug: false, bundleId: "com.joemattiello.iCube-jb",               entitlements: dfEnt),
-    AppConfig(name: "Release (TrollStore)",           debug: false, bundleId: "com.joemattiello.iCube-ts",               entitlements: dfEnt),
+    AppConfig(name: "Release (Non-Jailbroken)",       debug: false, bundleId: "com.joemattiello.Iridia",                  entitlements: dfEnt),
+    AppConfig(name: "Release (Beta, Non-Jailbroken)", debug: false, bundleId: "com.joemattiello.Iridia-njb-patreon-beta", entitlements: dfEnt),
+    AppConfig(name: "Release (Jailbroken)",           debug: false, bundleId: "com.joemattiello.Iridia-jb",               entitlements: dfEnt),
+    AppConfig(name: "Release (TrollStore)",           debug: false, bundleId: "com.joemattiello.Iridia-ts",               entitlements: dfEnt),
     AppConfig(name: "Release (AppStore)",             debug: false, bundleId: "app.iridia",                  entitlements: appStoreEnt),
-    AppConfig(name: "Release (Beta, Jailbroken)",     debug: false, bundleId: "com.joemattiello.iCube-patreon-beta-jb",  entitlements: dfEnt),
-    AppConfig(name: "Release (Beta, TrollStore)",     debug: false, bundleId: "com.joemattiello.iCube-ts-patreon-beta", entitlements: dfEnt),
+    AppConfig(name: "Release (Beta, Jailbroken)",     debug: false, bundleId: "com.joemattiello.Iridia-patreon-beta-jb",  entitlements: dfEnt),
+    AppConfig(name: "Release (Beta, TrollStore)",     debug: false, bundleId: "com.joemattiello.Iridia-ts-patreon-beta", entitlements: dfEnt),
 ]
 
 // gc-emu: free Apple ID ("Personal Team") signing mode for on-device testing.
@@ -244,7 +244,7 @@ let preScripts: [TargetScript] = [
 // MARK: - Sentry dSYM upload (post-compile)
 //
 // Replicates the "Upload Debug Symbols to Sentry" run-script phase the Sentry installer added to
-// the gitignored iCube.xcodeproj. sentry-cli auto-discovers the gitignored Source/iOS/App/.sentryclirc
+// the gitignored Iridia.xcodeproj. sentry-cli auto-discovers the gitignored Source/iOS/App/.sentryclirc
 // (which holds the auth token) from the working dir at build time — the token never lives here.
 // SENTRY_ORG/SENTRY_PROJECT are inline as the installer wrote them. The `if which sentry-cli` guard
 // makes it a no-op (warning only) when sentry-cli isn't installed or upload fails, so it never
@@ -258,7 +258,7 @@ let uploadDsymScript: TargetScript = .post(
 
     if which sentry-cli >/dev/null; then
       export SENTRY_ORG=provenance-emu
-      export SENTRY_PROJECT=icube
+      export SENTRY_PROJECT=iridia
       ERROR=$(sentry-cli debug-files upload --include-sources "$DWARF_DSYM_FOLDER_PATH" 2>&1 >/dev/null)
       if [ ! $? -eq 0 ]; then
         echo "warning: sentry-cli - $ERROR"
@@ -274,13 +274,13 @@ let uploadDsymScript: TargetScript = .post(
     basedOnDependencyAnalysis: false
 )
 
-// MARK: - iCube app target
+// MARK: - Iridia app target
 
-let iCube = Target.target(
-    name: "iCube",
+let Iridia = Target.target(
+    name: "Iridia",
     destinations: [.iPhone, .iPad, .appleTv, .macWithiPadDesign, .macCatalyst, .appleVisionWithiPadDesign],
     product: .app,
-    bundleId: "com.joemattiello.iCube", // placeholder; real per-config ids set in appConfigs
+    bundleId: "com.joemattiello.Iridia", // placeholder; real per-config ids set in appConfigs
     deploymentTargets: .multiplatform(iOS: "26.0", tvOS: "17.0"),  // gc-emu: our minimum is iOS 26
     infoPlist: .file(path: "DolphiniOS/Info.plist"),
     sources: [
@@ -299,7 +299,7 @@ let iCube = Target.target(
         // In the original pbxproj it is a membershipEXCEPTION on the appex's "Activity" synchronized
         // folder — i.e. EXCLUDED from the appex, kept in the app. So it stays in the app glob.
         .glob("Common/**/*.{swift,h}", excluding: gcemuNoJitExcluded),
-        // PGOFlush.c (the iCube PGO profile-flush shim) is the only plain C source in the app.
+        // PGOFlush.c (the Iridia PGO profile-flush shim) is the only plain C source in the app.
         // The {m,mm} globs below don't match *.c, so include it explicitly. Unconditional: the
         // shim must build on both iOS and tvOS (its weak __llvm_profile_* refs no-op on a
         // non-instrumented shipping core, so this never changes normal-build behavior).
@@ -334,13 +334,10 @@ let iCube = Target.target(
         .glob(pattern: "DolphiniOS/**/*.storyboard", inclusionCondition: .when([.ios, .catalyst])),
         .glob(pattern: "DolphiniOS/**/*.xib", inclusionCondition: .when([.ios, .catalyst])),
         "DolphiniOS/**/*.strings",
-        "DolphiniOS/Base.lproj/**",
-        "DolphiniOS/en.lproj/**",
-        "DolphiniOS/ja.lproj/**",
+        "DolphiniOS/*.lproj/**",
         // The "Core" strings table (DOLCoreLocalizedString + the L(...) helper). Without it no
-        // translation resolves at runtime and ja.lproj is inert.
-        "Common/UI/Localization/en.lproj/**",
-        "Common/UI/Localization/ja.lproj/**",
+        // translation resolves at runtime.
+        "Common/UI/Localization/*.lproj/**",
         "Project/Assets/DefaultPreferences.plist",
         "Project/Assets/Logger.ini",
         "Project/Assets/cacert.pem",
@@ -382,7 +379,6 @@ let iCube = Target.target(
         .package(product: "PLzmaSDK", condition: .when([.ios])),  // gc-emu: .7z/.xz import (vendored)
         .package(product: "SWCompression"),
         .package(product: "UICollectionViewLeftAlignedLayout"),
-        .package(product: "AltKit"),
         .sdk(name: "ReplayKit", type: .framework),
         .sdk(name: "AVFoundation", type: .framework),
         .sdk(name: "UniformTypeIdentifiers", type: .framework),
@@ -403,9 +399,9 @@ let iCube = Target.target(
         .sdk(name: "WidgetKit", type: .framework, condition: .when([.ios, .catalyst])),
         // appex embed intentionally OFF (faithful to original; see APP_EMBEDS_APPEX note above).
     ] + (APP_EMBEDS_APPEX ? [.target(name: "LiveActivityExtension")] : [])
-      + [.target(name: "iCubeTopShelf", condition: .when([.tvos]))]
-      + (freeTeam ? [] : [.target(name: "iCubeThumbnail", condition: .when([.ios, .catalyst]))])
-      + (freeTeam ? [] : [.target(name: "iCubeQuickLookPreview", condition: .when([.ios, .catalyst]))]),
+      + [.target(name: "IridiaTopShelf", condition: .when([.tvos]))]
+      + (freeTeam ? [] : [.target(name: "IridiaThumbnail", condition: .when([.ios, .catalyst]))])
+      + (freeTeam ? [] : [.target(name: "IridiaQuickLookPreview", condition: .when([.ios, .catalyst]))]),
     settings: .settings(
         base: projectBase.merging([
             "ARCHS": "arm64",
@@ -422,7 +418,6 @@ let iCube = Target.target(
             "INFOPLIST_KEY_GCSupportsGameMode": "YES",
             "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.entertainment",
             "INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace": "YES",
-            "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "Iridia uses your local network to discover DSU controllers, to share your library with nearby devices, and to hand a game off to another device. Transfers between devices are not encrypted.",
             "INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription": "Used to save gameplay clips you record with Instant Replay.",
             "INFOPLIST_KEY_NSSupportsLiveActivities": "YES",
             "INFOPLIST_KEY_NSSupportsLiveActivitiesFrequentUpdates": "YES",
@@ -441,11 +436,11 @@ let iCube = Target.target(
             // the quote-include search path. $(inherited) is load-bearing: it keeps
             // Common.xcconfig's Core/** + Library paths (target base outranks the xcconfig).
             "USER_HEADER_SEARCH_PATHS": ["$(inherited)", "$(SRCROOT)/Common/**", "$(SRCROOT)/DolphiniOS/**"],
-            "MARKETING_VERSION": "1.2.0",
-            "CURRENT_PROJECT_VERSION": "20",
+            "MARKETING_VERSION": "1.2.5",
+            "CURRENT_PROJECT_VERSION": "31",
             // Literal name (not $(TARGET_NAME)): Tuist resolves PRODUCT_NAME at generate time;
             // scheme-specific home-screen labels stay on DOL_APP_DISPLAY_NAME in preset xcconfigs.
-            "PRODUCT_NAME": "iCube",
+            "PRODUCT_NAME": "Iridia",
             "SUPPORTS_MACCATALYST": "YES",
             "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "YES",
             "SWIFT_VERSION": "5.0",
@@ -483,7 +478,7 @@ let liveActivity = Target.target(
     name: "LiveActivityExtension",
     destinations: [.iPhone, .iPad, .macCatalyst],
     product: .appExtension,
-    bundleId: "com.joemattiello.iCube.Live-Activity",
+    bundleId: "com.joemattiello.Iridia.Live-Activity",
     deploymentTargets: .multiplatform(iOS: "18.2"),
     infoPlist: .file(path: "Live Activity/Info.plist"),
     sources: [
@@ -534,20 +529,20 @@ let liveActivity = Target.target(
 
 // MARK: - Unit tests
 
-let iCubeTests = Target.target(
-    name: "iCubeTests",
+let IridiaTests = Target.target(
+    name: "IridiaTests",
     destinations: [.iPhone, .iPad],
     product: .unitTests,
-    bundleId: "com.joemattiello.iCubeTests",
-    // gc-emu: match the app's iOS 26 minimum, or `@testable import iCube` won't compile.
+    bundleId: "com.joemattiello.IridiaTests",
+    // gc-emu: match the app's iOS 26 minimum, or `@testable import Iridia` won't compile.
     deploymentTargets: .multiplatform(iOS: "26.0"),
     infoPlist: .default,
     sources: ["DolphiniOSTests/**/*.swift"],
     // A folder reference (not a glob) keeps `Skins/<name>.deltaskin/` intact inside the test bundle.
     resources: [.folderReference(path: "DolphiniOSTests/Fixtures/Skins"), .folderReference(path: "DolphiniOSTests/Fixtures/Games")],
     dependencies: [
-        .target(name: "iCube"),
-        // `.target(name: "iCube")` alone doesn't make a package the app links importable here —
+        .target(name: "Iridia"),
+        // `.target(name: "Iridia")` alone doesn't make a package the app links importable here —
         // AppIntentsTests needs `LibrarySnapshot`/`LibrarySnapshotGame` fixtures directly.
         .package(product: "PVLibrarySnapshot"),
         // SkinLibraryTests zips the skin fixture with `Zip.zipFiles`.
@@ -557,16 +552,16 @@ let iCubeTests = Target.target(
         base: [
             "CLANG_CXX_LANGUAGE_STANDARD": "gnu++17",
             "SWIFT_VERSION": "5.0",
-            // The test target uses `@testable import iCube` and doesn't need its own
+            // The test target uses `@testable import Iridia` and doesn't need its own
             // ObjC bridging header, so clear it (see the identical fix on the
             // LiveActivityExtension target above). That alone isn't sufficient though:
-            // with SWIFT_ENABLE_EXPLICIT_MODULES, `@testable import iCube` makes the
-            // Swift explicit-module dependency scanner re-resolve iCube's OWN bridging
-            // header (Common/Swift/BridgingHeader.h) using iCubeTests' Clang search
-            // paths, not iCube's — so iCubeTests also needs iCube's
+            // with SWIFT_ENABLE_EXPLICIT_MODULES, `@testable import Iridia` makes the
+            // Swift explicit-module dependency scanner re-resolve Iridia's OWN bridging
+            // header (Common/Swift/BridgingHeader.h) using IridiaTests' Clang search
+            // paths, not Iridia's — so IridiaTests also needs Iridia's
             // USER_HEADER_SEARCH_PATHS (quote-includes like "AudioSessionManager.h"
             // resolve via Common/** and DolphiniOS/**) or the scan fails with
-            // "'AudioSessionManager.h' file not found" even though iCubeTests itself
+            // "'AudioSessionManager.h' file not found" even though IridiaTests itself
             // never imports that header directly.
             "SWIFT_OBJC_BRIDGING_HEADER": "",
             "USER_HEADER_SEARCH_PATHS": ["$(inherited)", "$(SRCROOT)/Common/**", "$(SRCROOT)/DolphiniOS/**"],
@@ -598,7 +593,7 @@ func extensionTarget(
         name: name,
         destinations: destinations,
         product: .appExtension,
-        bundleId: "com.joemattiello.iCube.\(suffix)", // placeholder; real per-config ids in extensionConfigs
+        bundleId: "com.joemattiello.Iridia.\(suffix)", // placeholder; real per-config ids in extensionConfigs
         deploymentTargets: deploymentTargets,
         infoPlist: infoPlist,
         sources: sources,
@@ -616,8 +611,8 @@ func extensionTarget(
                 "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
                 "TARGETED_DEVICE_FAMILY": .string(deviceFamily),
                 "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"],
-                "MARKETING_VERSION": "1.2.0",
-                "CURRENT_PROJECT_VERSION": "20",
+                "MARKETING_VERSION": "1.2.5",
+                "CURRENT_PROJECT_VERSION": "31",
                 // DEVIATION from brief: without this, Tuist does NOT merge the partial
                 // Info.plist with generated CFBundleIdentifier/CFBundleExecutable/etc:
                 // it copies the .file() plist as-is (INFOPLIST_FILE alone, no
@@ -635,13 +630,13 @@ func extensionTarget(
 }
 
 let topShelf = extensionTarget(
-    name: "iCubeTopShelf",
+    name: "IridiaTopShelf",
     suffix: "topshelf",
     destinations: [.iPhone, .iPad, .appleTv],
     deploymentTargets: .multiplatform(iOS: "17.0", tvOS: "17.0"),
-    infoPlist: .file(path: "../Extensions/iCubeTopShelf/Info.plist"),
-    sources: ["../Extensions/iCubeTopShelf/**/*.swift"],
-    resources: ["../Extensions/iCubeTopShelf/PrivacyInfo.xcprivacy"],
+    infoPlist: .file(path: "../Extensions/IridiaTopShelf/Info.plist"),
+    sources: ["../Extensions/IridiaTopShelf/**/*.swift"],
+    resources: ["../Extensions/IridiaTopShelf/PrivacyInfo.xcprivacy"],
     deviceFamily: "1,2,3",
     // TVServices does not exist on the iOS slice; the source imports it under
     // `#if os(tvOS)` and Xcode auto-links Swift-imported frameworks, so link nothing here.
@@ -649,28 +644,28 @@ let topShelf = extensionTarget(
 )
 
 let thumbnail = extensionTarget(
-    name: "iCubeThumbnail",
+    name: "IridiaThumbnail",
     suffix: "thumbnail",
     destinations: [.iPhone, .iPad, .macCatalyst],
     deploymentTargets: .multiplatform(iOS: "17.0"),
-    infoPlist: .file(path: "../Extensions/iCubeThumbnail/Info.plist"),
-    sources: ["../Extensions/iCubeThumbnail/**/*.swift"],
-    resources: ["../Extensions/iCubeThumbnail/PrivacyInfo.xcprivacy"],
+    infoPlist: .file(path: "../Extensions/IridiaThumbnail/Info.plist"),
+    sources: ["../Extensions/IridiaThumbnail/**/*.swift"],
+    resources: ["../Extensions/IridiaThumbnail/PrivacyInfo.xcprivacy"],
     deviceFamily: "1,2",
     frameworks: ["QuickLookThumbnailing"]
 )
 
 let preview = extensionTarget(
-    name: "iCubeQuickLookPreview",
+    name: "IridiaQuickLookPreview",
     suffix: "preview",
     destinations: [.iPhone, .iPad, .macCatalyst],
     deploymentTargets: .multiplatform(iOS: "17.0"),
-    infoPlist: .file(path: "../Extensions/iCubeQuickLookPreview/Info.plist"),
+    infoPlist: .file(path: "../Extensions/IridiaQuickLookPreview/Info.plist"),
     sources: [
-        "../Extensions/iCubeQuickLookPreview/**/*.swift",
-        "../Extensions/iCubeThumbnail/PlaceholderRenderer.swift",
+        "../Extensions/IridiaQuickLookPreview/**/*.swift",
+        "../Extensions/IridiaThumbnail/PlaceholderRenderer.swift",
     ],
-    resources: ["../Extensions/iCubeQuickLookPreview/PrivacyInfo.xcprivacy"],
+    resources: ["../Extensions/IridiaQuickLookPreview/PrivacyInfo.xcprivacy"],
     deviceFamily: "1,2",
     frameworks: ["QuickLook"]
 )
@@ -681,10 +676,10 @@ let appStoreEnvVars: [String: EnvironmentVariable] = [ : ]
 
 let schemes: [Scheme] = [
     .scheme(
-        name: "iCube (AppStore)",
+        name: "Iridia (AppStore)",
         shared: true,
-        buildAction: .buildAction(targets: ["iCube"]),
-        testAction: .targets(["iCubeTests"], configuration: .configuration("Debug (AppStore)")),
+        buildAction: .buildAction(targets: ["Iridia"]),
+        testAction: .targets(["IridiaTests"], configuration: .configuration("Debug (AppStore)")),
         runAction: .runAction(
             configuration: .configuration("Release (AppStore)"),
             arguments: .arguments(environmentVariables: appStoreEnvVars),
@@ -696,10 +691,10 @@ let schemes: [Scheme] = [
         analyzeAction: .analyzeAction(configuration: .configuration("Debug (AppStore)"))
     ),
     .scheme(
-        name: "iCube (NJB)",
+        name: "Iridia (NJB)",
         shared: true,
-        buildAction: .buildAction(targets: ["iCube"]),
-        testAction: .targets(["iCubeTests"], configuration: .configuration("Debug (Non-Jailbroken)")),
+        buildAction: .buildAction(targets: ["Iridia"]),
+        testAction: .targets(["IridiaTests"], configuration: .configuration("Debug (Non-Jailbroken)")),
         // gc-emu: no LLDB JIT bless hook; App Store builds never use JIT.
         runAction: .runAction(configuration: .configuration("Release (Non-Jailbroken)"),
                               options: .options(storeKitConfigurationPath: "Common/Store/Iridia.storekit")),
@@ -708,10 +703,10 @@ let schemes: [Scheme] = [
         analyzeAction: .analyzeAction(configuration: .configuration("Debug (Non-Jailbroken)"))
     ),
     .scheme(
-        name: "iCube (JB)",
+        name: "Iridia (JB)",
         shared: true,
-        buildAction: .buildAction(targets: ["iCube"]),
-        testAction: .targets(["iCubeTests"], configuration: .configuration("Debug (Jailbroken)")),
+        buildAction: .buildAction(targets: ["Iridia"]),
+        testAction: .targets(["IridiaTests"], configuration: .configuration("Debug (Jailbroken)")),
         // gc-emu: no LLDB JIT bless hook; App Store builds never use JIT.
         runAction: .runAction(configuration: .configuration("Release (Jailbroken)")),
         archiveAction: .archiveAction(configuration: .configuration("Release (Jailbroken)")),
@@ -730,12 +725,12 @@ let schemes: [Scheme] = [
 // MARK: - Project
 
 let project = Project(
-    name: "iCube",
+    name: "Iridia",
     options: .options(
         defaultKnownRegions: ["en", "Base", "ja"],
         developmentRegion: "en",
         // The original project does not use Tuist's synthesized resource/string accessors;
-        // its .strings files produced invalid Swift (TuistStrings+ICube.swift syntax error).
+        // its .strings files produced invalid Swift (TuistStrings+Iridia.swift syntax error).
         disableBundleAccessors: true,
         disableSynthesizedResourceAccessors: true
     ),
@@ -755,11 +750,10 @@ let project = Project(
         .remote(url: "https://github.com/marmelroy/Zip.git", requirement: .upToNextMajor(from: "2.1.2")),
         .remote(url: "https://github.com/tsolomko/SWCompression.git", requirement: .upToNextMajor(from: "4.9.0")),
         .remote(url: "https://github.com/OatmealDome/UICollectionViewLeftAlignedLayout", requirement: .upToNextMajor(from: "1.0.0")),
-        .remote(url: "https://github.com/rileytestut/AltKit.git", requirement: .upToNextMajor(from: "0.0.2")),
         // Sentry crash/error reporting (added via the Sentry installer; replicated here so it
-        // survives `tuist generate`, which regenerates the gitignored iCube.xcodeproj). Pinned to
+        // survives `tuist generate`, which regenerates the gitignored Iridia.xcodeproj). Pinned to
         // the resolved major; Package.resolved had 8.58.3 (installer floor was 8.0.0).
-        // Floor 9.29.2 (ICUBE-A6): 9.29.1's static binary drops the `isMetricKitEvent` category
+        // Floor 9.29.2 (IRIDIA-A6): 9.29.1's static binary drops the `isMetricKitEvent` category
         // unless the app links with -ObjC, and SentryClient.prepareEvent calls it, so every
         // MetricKit diagnostic crashed the app. CI resolves fresh (Package.resolved is
         // gitignored), so the floor is what keeps 9.29.1 out.
@@ -769,6 +763,6 @@ let project = Project(
         configurations: projectConfigs,
         defaultSettings: .recommended
     ),
-    targets: [iCube, liveActivity, iCubeTests, topShelf, thumbnail, preview],
+    targets: [Iridia, liveActivity, IridiaTests, topShelf, thumbnail, preview],
     schemes: schemes
 )

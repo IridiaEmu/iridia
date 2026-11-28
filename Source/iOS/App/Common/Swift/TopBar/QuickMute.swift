@@ -10,7 +10,7 @@ import Foundation
 /// The volume goes through `DOLConfigBridge.setAudioVolume` (`SetBaseOrCurrent`), so a mute made here
 /// persists into the next game until it is toggled back.
 enum QuickMute {
-  static let volumeBeforeMuteKey = "icube_pause_menu_volume_before_mute"
+  static let volumeBeforeMuteKey = "iridia_pause_menu_volume_before_mute"
   /// Volume restored when nothing usable was remembered (never muted by us, or remembered 0).
   static let fallbackRestoreVolume = 100
 

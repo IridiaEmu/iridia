@@ -43,7 +43,7 @@ public enum SyncRetryDecision: Sendable, Equatable {
 
 /// How long to wait before trying a failed CloudKit operation again.
 ///
-/// This is where iCube deliberately improves on iFly, which has generic
+/// This is where Iridia deliberately improves on iFly, which has generic
 /// exponential backoff over three attempts and **never reads
 /// `CKErrorRetryAfterKey`** and **never special-cases
 /// `CKError.requestRateLimited`**. Both matter: when CloudKit throttles a client

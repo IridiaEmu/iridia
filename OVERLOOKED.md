@@ -5,7 +5,7 @@ The ones marked **Your call** need an answer before release.
 
 ## 1. The real 1.1.5 to 1.2 update hasn't been tested. **Your call**
 
-The phone's 1.2 is the development app (com.yl4f87nwp8.gcemu.iCube). It has its own data, apart from the App Store
+The phone's 1.2 is the development app (com.yl4f87nwp8.gcemu.Iridia). It has its own data, apart from the App Store
 Iridia (app.iridia). The three update bugs found today (hidden folder, lost added dates, Downloads folder) came from
 the development app's own older data, so they were close, but not the real path. Only a build with the App Store
 bundle ID, installed over 1.1.5, tests what players will get. That means a TestFlight build: TestFlight installs

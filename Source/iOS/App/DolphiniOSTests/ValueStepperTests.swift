@@ -5,7 +5,7 @@
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class ValueStepperTests: XCTestCase {
   private func stepper(range: ClosedRange<Double>, step: Double) -> MenuStepper {

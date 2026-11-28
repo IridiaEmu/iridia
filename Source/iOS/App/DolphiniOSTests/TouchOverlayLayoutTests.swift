@@ -6,7 +6,7 @@ import CoreGraphics
 import UIKit
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Phase 1 of the programmatic touch overlay: pure geometry, xib-derived defaults, the JSON layout
 /// store, and the stick/d-pad write conventions. No UIKit, no core.

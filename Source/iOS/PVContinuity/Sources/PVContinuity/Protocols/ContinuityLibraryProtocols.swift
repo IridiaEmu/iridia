@@ -20,7 +20,7 @@ import Foundation
 /// `kind:` parameter at all. There is no argument you can pass it that returns
 /// a memory card, so no future call site can accidentally ask for one.
 ///
-/// See `ICubeContinuityFileProvider`'s type doc for the concrete reason this
+/// See `IridiaContinuityFileProvider`'s type doc for the concrete reason this
 /// distinction is not theoretical: GameCube saves are region-wide images and
 /// Wii saves live in a shared NAND, so "this game's saves" is never only this
 /// game's saves.
@@ -44,7 +44,7 @@ public protocol ContinuityLibraryProviding: Sendable {
 
     /// Cover art as PNG bytes, or nil when this device has none.
     ///
-    /// Bytes rather than a `FileDescriptor` because iCube's cover art is
+    /// Bytes rather than a `FileDescriptor` because Iridia's cover art is
     /// produced in memory by the game-list cache, not stored as a file at a
     /// stable User-directory-relative path — and because artwork is
     /// deliberately *not* a `ContinuityFileKind`. Adding one would mean a
@@ -54,7 +54,7 @@ public protocol ContinuityLibraryProviding: Sendable {
 
     /// The disc image for one entry, described for transfer, or nil when the
     /// entry is unknown or its file cannot be offered (it lives outside the
-    /// User directory, say — see `ICubeContinuityFileProvider`).
+    /// User directory, say — see `IridiaContinuityFileProvider`).
     func gameFileDescriptor(forKey key: String) async -> FileDescriptor?
 
     /// Absolute URL of a descriptor this device serves.

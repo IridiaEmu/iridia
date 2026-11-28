@@ -110,7 +110,7 @@ Wii and for GameCube. Mac M4, no JIT, two rounds, frames per second. Raw numbers
 | Our test disc, ISO/WBFS | Note on the shelf, plain message on Play (checked on the Mac with a test-only key too: the core path works) |
 | `iridiawii-net` | 1.1 online; 1.2 offline, keeps running |
 | `iridiawii-menu` | 1.2 stops with a message at 3 s; 1.1 hung |
-| Unit tests (iCubeTests, iPhone Simulator) | 1475 run, 7 skipped, 0 failures. Two Settings tests left stale by 1.1 were updated |
+| Unit tests (IridiaTests, iPhone Simulator) | 1475 run, 7 skipped, 0 failures. Two Settings tests left stale by 1.1 were updated |
 | No-JIT check (`scripts/verify_no_jit.sh`) | PASS on the Release device build |
 | No Wii keys (`scripts/verify_no_wii_keys.py`) | PASS on the app and the source tree |
 | Clean builds | iPhone and iPad Simulator Debug; Release device build (universal: iPhone and iPad), 1.2.0 (16) |
@@ -176,9 +176,9 @@ Made (Nov 11):
    base64, or inside zip/tar/gzip/bzip2/xz). Tested: it fails on the 1.1 tree, on a two-commit repo and
    on a key hidden in base64 or a zip; it passes on the 1.2 tree.
 3. **No keys.bin anywhere** in the app, help or notes. The keys.bin import is removed. Also removed:
-   bundled iCube help pages on disc/NAND dumping, JIT and the GameCube BIOS (they shipped in 1.1 but
+   bundled upstream help pages on disc/NAND dumping, JIT and the GameCube BIOS (they shipped in 1.1 but
    weren't shown); help pages are never downloaded; the BIOS alerts' Learn More buttons (one opened
-   icube-emu.com); the About link to icube-emu.com.
+   iridiaemu.github.io/iridia); the About link to iridiaemu.github.io/iridia.
 4. **`release/wii-support`** is tagged `archive/wii-support` (43f7263d50) and deleted.
 
 Still open (recommendations in the chat):

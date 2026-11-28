@@ -26,7 +26,7 @@ TEST(RemoteCacheSourceID, NotAUrl)
   EXPECT_EQ(RemoteCacheSourceID("nas/a.iso"), "");
 }
 
-// Sentry ICUBE-87: std::stoi on the text after the first ':' threw "stoi: no conversion" for these,
+// Sentry IRIDIA-87: std::stoi on the text after the first ':' threw "stoi: no conversion" for these,
 // uncaught on the library scan's queue, so every launch crashed while such a source existed.
 
 TEST(RemoteCacheSourceID, CredentialsAreNotPartOfTheHost)

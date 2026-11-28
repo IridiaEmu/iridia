@@ -105,7 +105,7 @@ enum class VertexLoaderType : int
   Native,
   Software,
   Compare,
-  NEON  // jitless ARM64 NEON-SIMD CPU loader (iCube); validated against Software via Compare
+  NEON  // jitless ARM64 NEON-SIMD CPU loader (Iridia); validated against Software via Compare
 };
 
 // Bitmask containing information about which configuration has changed for the backend.
@@ -290,8 +290,8 @@ struct VideoConfig final
   bool bPerfQueriesEnable = false;
   bool bBBoxEnable = false;
   bool bCPUCull = false;
-  bool bNEONTextureDecode = true;  // iCube: ARM64 NEON texture decoder (default on; A/B toggle)
-  // iCube (jitless): offload bulk vertex decode to a Metal compute kernel. Default off; CPU loader
+  bool bNEONTextureDecode = true;  // Iridia: ARM64 NEON texture decoder (default on; A/B toggle)
+  // Iridia (jitless): offload bulk vertex decode to a Metal compute kernel. Default off; CPU loader
   // path is used unchanged when off, and as a fallback for unsupported formats / live caches.
   bool bComputeVertexDecode = false;
 
@@ -332,10 +332,10 @@ struct VideoConfig final
   // Metal only config
   TriState iManuallyUploadBuffers = TriState::Auto;
   TriState iUsePresentDrawable = TriState::Auto;
-  // iCube: non-blocking present path (default true on Apple ARM via GFX_ASYNC_PRESENT key).
+  // Iridia: non-blocking present path (default true on Apple ARM via GFX_ASYNC_PRESENT key).
   // Populated in Refresh(); arch default lives on the config key, not the field.
   bool bAsyncPresent = true;
-  // iCube: bbox readback mode. 0 = Latched (no CPU stall, complete 1-frame-stale snapshot),
+  // Iridia: bbox readback mode. 0 = Latched (no CPU stall, complete 1-frame-stale snapshot),
   // 1 = ForceSync (block for exact same-frame values). Populated in Refresh().
   int iBBoxSyncMode = 0;
 

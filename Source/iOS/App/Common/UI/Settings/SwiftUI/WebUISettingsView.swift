@@ -21,7 +21,7 @@ struct WebUISettingsView: View {
     static let intervalNanoseconds: UInt64 = 100_000_000
   }
 
-  private static let helpURLString = "https://icube-emu.com/help/web-import"
+  private static let helpURLString = "https://iridiaemu.github.io/iridia/"
 
   var body: some View {
     List {

@@ -2,7 +2,7 @@ import asyncio
 import json
 import pytest
 import websockets
-from icube_debug.events import collect_events
+from iridia_debug.events import collect_events
 
 
 async def fake(ws):

@@ -2,8 +2,8 @@
 #
 # webserver_transfer_bench.sh — compare WebDAV PUT vs browser PUT vs multipart POST throughput.
 #
-# Discovers iCube via Bonjour (_http._tcp "iCube") or use --url.
-# Requires: curl, dns-sd (macOS), dd. Open iCube Settings so the upload server starts.
+# Discovers Iridia via Bonjour (_http._tcp "Iridia") or use --url.
+# Requires: curl, dns-sd (macOS), dd. Open Iridia Settings so the upload server starts.
 #
 # Example output (device on LAN, 3 runs each):
 #   size,method,run,http_code,seconds,bytes,mbps
@@ -15,7 +15,7 @@
 #
 set -euo pipefail
 
-SERVICE_NAME="iCube"
+SERVICE_NAME="Iridia"
 BENCH_SUBDIR="bench"
 RESULTS_FILE=""
 
@@ -96,8 +96,8 @@ normalize_url() {
 
 discover_bonjour_url() {
   local browse_tmp resolve_tmp
-  browse_tmp=$(mktemp "${TMPDIR:-/tmp}/icube-bench-browse.XXXXXX")
-  resolve_tmp=$(mktemp "${TMPDIR:-/tmp}/icube-bench-resolve.XXXXXX")
+  browse_tmp=$(mktemp "${TMPDIR:-/tmp}/iridia-bench-browse.XXXXXX")
+  resolve_tmp=$(mktemp "${TMPDIR:-/tmp}/iridia-bench-resolve.XXXXXX")
 
   local stype found=0
   for stype in _http._tcp _webdav._tcp; do
@@ -216,7 +216,7 @@ run_upload() {
         curl -sS -o /dev/null \
           -w '%{http_code} %{time_total} %{size_upload}' \
           -X PUT -T "$file" \
-          -H 'User-Agent: iCube-bench/rclone/' \
+          -H 'User-Agent: Iridia-bench/rclone/' \
           -H 'Overwrite: T' \
           --connect-timeout 10 --max-time 600 \
           "${base}${BENCH_SUBDIR}/${bench_name}"
@@ -228,7 +228,7 @@ run_upload() {
         curl -sS -o /dev/null \
           -w '%{http_code} %{time_total} %{size_upload}' \
           -X PUT -T "$file" \
-          -H 'User-Agent: Mozilla/5.0 (iCube-bench)' \
+          -H 'User-Agent: Mozilla/5.0 (Iridia-bench)' \
           -H 'Overwrite: T' \
           --connect-timeout 10 --max-time 600 \
           "${base}files/${BENCH_SUBDIR}/${bench_name}"
@@ -296,7 +296,7 @@ cleanup_file() {
     "${base}files/${BENCH_SUBDIR}/${label}${suffix}.bin" 2>/dev/null \
     || curl -sS -o /dev/null -X DELETE \
       --connect-timeout 5 --max-time 30 \
-      -H 'User-Agent: iCube-bench/rclone/' \
+      -H 'User-Agent: Iridia-bench/rclone/' \
       "${base}${BENCH_SUBDIR}/${label}${suffix}.bin" 2>/dev/null \
     || true
 }
@@ -415,14 +415,14 @@ require_cmd dd
 require_cmd awk
 
 if [[ -z "$URL" ]]; then
-  URL=$(discover_bonjour_url) || die "Bonjour discovery failed — start the iCube web server (open Settings on the device), stay on the same Wi‑Fi, or pass --url http://host:port/"
+  URL=$(discover_bonjour_url) || die "Bonjour discovery failed — start the Iridia web server (open Settings on the device), stay on the same Wi‑Fi, or pass --url http://host:port/"
 fi
 URL=$(normalize_url "$URL")
 
 preflight "$URL"
 
-WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/icube-bench.XXXXXX")
-RESULTS_FILE=$(mktemp "${TMPDIR:-/tmp}/icube-bench-results.XXXXXX")
+WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/iridia-bench.XXXXXX")
+RESULTS_FILE=$(mktemp "${TMPDIR:-/tmp}/iridia-bench-results.XXXXXX")
 trap 'rm -rf "$WORK_DIR" "$RESULTS_FILE"' EXIT
 
 IFS=',' read -ra SIZE_SPECS <<<"$SIZES_SPEC"

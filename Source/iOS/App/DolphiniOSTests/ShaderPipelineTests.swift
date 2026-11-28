@@ -3,7 +3,7 @@
 
 import Metal
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The screen-filter pipeline must be able to start from the shipped app bundle. When release builds
 /// moved to the Tuist project, nothing compiled Common/Swift/Shaders/*.metal, the app shipped without

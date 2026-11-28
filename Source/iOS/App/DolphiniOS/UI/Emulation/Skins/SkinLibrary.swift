@@ -20,7 +20,7 @@ enum SkinImportError: Error, Equatable {
   case unreadableArchive
   /// No `info.json` at the archive root or one folder deep.
   case missingInfo
-  /// The skin targets a system iCube does not run. Carries the raw `gameTypeIdentifier`.
+  /// The skin targets a system Iridia does not run. Carries the raw `gameTypeIdentifier`.
   case unsupportedGameType(String)
   /// `info.json` is valid but declares no layout this app can use.
   case noUsableLayout

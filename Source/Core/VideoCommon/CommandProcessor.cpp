@@ -369,7 +369,7 @@ void CommandProcessorManager::GatherPipeBursted()
   }
   else
   {
-    // iCube: every CPWritePointer writer (gather pipe, MMIO, savestates) runs on the CPU thread,
+    // Iridia: every CPWritePointer writer (gather pipe, MMIO, savestates) runs on the CPU thread,
     // so a load + store replaces the read-modify-write loop the apple-a10 target emits here.
     m_fifo.CPWritePointer.store(m_fifo.CPWritePointer.load(std::memory_order_relaxed) +
                                     GPFifo::GATHER_PIPE_SIZE,

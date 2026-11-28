@@ -446,10 +446,22 @@ final class ControllerManager: NSObject, ObservableObject {
     isReconciling = true
     defer { isReconciling = false }
 
+    fillTriggerDefaultsOnce()
+
     assignmentService.reconcile(ControllerStateStore.shared.snapshot(), pinned: pinnedSlots, autoAssign: autoAssign)
 
     syncPlayerIndices()
     NotificationCenter.default.post(name: Self.assignmentsChanged, object: nil)
+  }
+
+  /// Mappings saved before 1.2.5 have no L or R click on physical pads, so a full trigger pull never clicked
+  /// (Super Mario Sunshine's ground pound needs the L click), and a click threshold some triggers can't reach.
+  private func fillTriggerDefaultsOnce() {
+    let key = "gc_trigger_defaults_v1"
+    guard !UserDefaults.standard.bool(forKey: key) else { return }
+    if TVControllerMappingBridge.fillTriggerDefaults() {
+      UserDefaults.standard.set(true, forKey: key)
+    }
   }
 
   /// The pre-boot pass (`AssignmentEngine.decideBoot`). Called by EmulationCoordinator on the main

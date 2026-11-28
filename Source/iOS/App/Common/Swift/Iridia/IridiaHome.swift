@@ -163,7 +163,7 @@ struct IridiaHomeView<GameCube: View, Wii: View, WiiU: View>: View {
 
   @ObservedObject private var router = HomeRouter.shared
   @State private var shown: Set<HomeSystem> = []
-  @State private var screen = CGSize.zero
+  @Environment(\.homeScreenSize) private var screen
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -189,7 +189,6 @@ struct IridiaHomeView<GameCube: View, Wii: View, WiiU: View>: View {
         .allowsHitTesting(router.curtain)
     }
     .toolbar(.hidden, for: .navigationBar)
-    .onGeometryChange(for: CGSize.self) { $0.size } action: { screen = $0 }
     .onAppear {
       shown.insert(router.system)
       router.homeCovered = false
@@ -236,6 +235,7 @@ private struct HomeChrome: View {
   /// The button a drag began on also gets a tap when the finger lifts near it; a drag's release isn't a tap.
   @State private var ignoreTapsUntil = Date.distantPast
   @State private var tabFrames: [Int: CGRect] = [:]
+  @State private var headerWidth: CGFloat = 0
 
   private var system: HomeSystem { router.system }
   private var theme: HomeTheme { .of(system) }
@@ -268,7 +268,11 @@ private struct HomeChrome: View {
   }
 
   private var header: some View {
-    HStack(spacing: 8 * u) {
+    // Slide Over and narrow split views: a smaller mark. Whenever the title wouldn't fit beside a worded
+    // Unlock button, the button shows only its icon.
+    let narrow = headerWidth > 0 && headerWidth < 360
+    let compactUnlock = narrow || (headerWidth > 0 && !fullHeaderFits)
+    return HStack(spacing: 8 * u) {
       ZStack {
         IridiaCube.mark.resizable().scaledToFit().opacity(system == .gameCube ? 1 : 0)
         WiiMark(size: 38 * u).opacity(system == .wii ? 1 : 0)
@@ -276,26 +280,39 @@ private struct HomeChrome: View {
         WiiUMark(size: 38 * u).opacity(system == .wiiU ? 1 : 0)
         #endif
       }
-      .frame(width: 40 * u, height: 40 * u)
+      .frame(width: (narrow ? 30 : 40) * u, height: (narrow ? 30 : 40) * u)
       .accessibilityHidden(true)
-      Text(title)
-        .font(.system(size: (system == .wiiU ? 22 : 24) * u, weight: .semibold))
-        .foregroundStyle(theme.ink)
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .contentTransition(.opacity)
-        .layoutPriority(1)
+      ViewThatFits(in: .horizontal) {
+        titleLine(title, size: system == .wiiU ? 22 : 24)
+          .fixedSize()
+        // "Wii U" over "(Experimental)", each line shrinking on its own, rather than one cut off line.
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(Array(titleLines.enumerated()), id: \.offset) { index, line in
+            titleLine(line, size: index == 0 ? 22 : 15)
+              .minimumScaleFactor(0.5)
+          }
+        }
+      }
+      .foregroundStyle(theme.ink)
+      .contentTransition(.opacity)
+      .layoutPriority(1)
       Spacer(minLength: 4)
       GlassEffectContainer(spacing: 8 * u) {
         HStack(spacing: 8 * u) {
           if !IridiaUnlock.isUnlocked {
             Button { router.send(.unlock) } label: {
-              Text(L("Unlock"))
+              Group {
+                if compactUnlock {
+                  Image(systemName: "lock.open.fill")
+                } else {
+                  Text(L("Unlock"))
+                }
+              }
                 .font(.system(size: 14 * u, weight: .bold))
                 .foregroundStyle(theme.onProminent)
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, 14 * u)
+                .padding(.horizontal, (compactUnlock ? 11 : 14) * u)
                 .frame(height: 36 * u)
                 .homeGlass(theme.prominent.opacity(0.9), solid: theme.prominent, in: Capsule(), reduce: reduceTransparency)
                 .glassEffectID("unlock", in: glass)
@@ -313,9 +330,37 @@ private struct HomeChrome: View {
         }
       }
     }
-    .padding(.horizontal, 20 * u)
+    .padding(.horizontal, (narrow ? 14 : 20) * u)
     .padding(.top, 8 * u)
     .frame(height: HomeMetrics.headerHeight(u), alignment: .bottom)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { headerWidth = $0 }
+  }
+
+  /// The header at full size, title on at most two unshrunk lines, fits the width.
+  private var fullHeaderFits: Bool {
+    func width(_ text: String, _ size: CGFloat, _ weight: UIFont.Weight) -> CGFloat {
+      (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size * u, weight: weight)]).width
+    }
+    let lines = titleLines
+    let titleWidth = lines.count > 1
+      ? max(width(lines[0], 22, .semibold), width(lines[1], 15, .semibold))
+      : width(title, system == .wiiU ? 22 : 24, .semibold)
+    var buttons = 44 * u + (canAddGames ? 52 * u : 0)
+    if !IridiaUnlock.isUnlocked { buttons += width(L("Unlock"), 14, .bold) + 28 * u + 8 * u }
+    let fixed = 40 * u + 2 * 20 * u + 8 * u + 4 + 8 * u
+    return fixed + titleWidth + buttons <= headerWidth
+  }
+
+  private func titleLine(_ text: String, size: CGFloat) -> some View {
+    Text(text)
+      .font(.system(size: size * u, weight: .semibold))
+      .lineLimit(1)
+  }
+
+  /// The title split before its bracket ("Wii U" and "(Experimental)"); a title without one stays whole.
+  private var titleLines: [String] {
+    guard let cut = title.firstIndex(where: { $0 == "(" || $0 == "（" }), cut != title.startIndex else { return [title] }
+    return [String(title[..<cut]).trimmingCharacters(in: .whitespaces), String(title[cut...])]
   }
 
   private func circleIcon(_ symbol: String, id: String) -> some View {
@@ -487,7 +532,7 @@ private struct HomeChrome: View {
         Text(title)
           .font(.system(size: min(11 * u * textScale, 15 * u), weight: .semibold))
           .lineLimit(1)
-          .minimumScaleFactor(0.7)
+          .minimumScaleFactor(0.55)
           .contentTransition(.opacity)
       }
       .foregroundStyle(selected ? theme.onSelection : theme.soft)

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // gc-emu: Iridia's glass cube as a real 3D model (SceneKit), not artwork. The same scene backs
-// the live, slowly turning cube (IridiaCubeView) and a crisp image of it for small places
-// (IridiaCube.mark), rendered once on first use. Tuned offline with Tools/branding/render_cube.swift.
+// the live, slowly turning cube (IridiaCubeView) and the still image for small places
+// (IridiaCube.mark, pre-rendered by Tools/branding/render_mark.swift). Tuned offline with Tools/branding/render_cube.swift.
 //
 // The glass is a custom shader: the view ray is refracted into the cube, traced to the face it
 // leaves through, refracted out and used to sample a small studio panorama, per colour channel
@@ -42,36 +42,10 @@ enum IridiaCube {
     m.lightingModel = .constant
     m.diffuse.contents = UIColor.black
     m.isDoubleSided = false
-    m.setValue(SCNMaterialProperty(contents: studioPanorama), forKey: "envMap")
+    // A dark violet room with three soft light strips (equirectangular), drawn by Tools/branding/render_mark.swift.
+    m.setValue(SCNMaterialProperty(contents: UIImage(named: "IridiaCubeRoom")!), forKey: "envMap")
     m.shaderModifiers = [.fragment: glassShader]
     return m
-  }()
-
-  /// A dark violet room with three soft light strips (equirectangular), for reflections and refraction.
-  private static let studioPanorama: UIImage = {
-    let size = CGSize(width: 1024, height: 512)
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    return UIGraphicsImageRenderer(size: size, format: format).image { r in
-      let ctx = r.cgContext
-      let room = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-                            colors: [UIColor(red: 0.03, green: 0.02, blue: 0.08, alpha: 1).cgColor,
-                                     UIColor(red: 0.16, green: 0.10, blue: 0.34, alpha: 1).cgColor,
-                                     UIColor(red: 0.04, green: 0.03, blue: 0.10, alpha: 1).cgColor] as CFArray,
-                            locations: [0, 0.5, 1])!
-      ctx.drawLinearGradient(room, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
-      func strip(_ rect: CGRect, _ color: UIColor) {
-        ctx.saveGState()
-        ctx.setShadow(offset: .zero, blur: 20, color: color.cgColor)
-        ctx.setFillColor(color.cgColor)
-        ctx.fill(rect)
-        ctx.restoreGState()
-      }
-      // Same layout as the offline tool (which draws bottom-up), mirrored to UIKit's top-down y.
-      strip(CGRect(x: 130, y: 512 - 395, width: 260, height: 75), .white)
-      strip(CGRect(x: 690, y: 512 - 425, width: 60, height: 165), UIColor(red: 0.6, green: 0.85, blue: 1, alpha: 1))
-      strip(CGRect(x: 450, y: 512 - 245, width: 180, height: 30), UIColor(red: 1, green: 0.75, blue: 0.95, alpha: 1))
-    }
   }()
 
   private static let glassShader = """
@@ -123,16 +97,11 @@ enum IridiaCube {
 
   // MARK: Still image
 
-  /// The cube as an Image for small places (toolbar, covers, loading). Rendered once, 512 px.
+  /// The cube as an Image for small places (toolbar, covers, loading). Pre-rendered from this scene by
+  /// Tools/branding/render_mark.swift; rendering it here cost a shader compile on the main thread at launch.
   static var mark: Image { Image(uiImage: markImage) }
 
-  static let markImage: UIImage = {
-    let (scene, _, cam) = makeScene()
-    let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
-    renderer.scene = scene
-    renderer.pointOfView = cam
-    return renderer.snapshot(atTime: 0, with: CGSize(width: 512, height: 512), antialiasingMode: .multisampling4X)
-  }()
+  static let markImage = UIImage(named: "IridiaMark")!
 }
 
 /// The live cube: turns slowly; 30 fps is plenty for a slow spin and saves battery.

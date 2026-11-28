@@ -13,7 +13,7 @@ uncapped speed + adaptive clock off via the `benchmarkBase` preset, results as J
 | `mainCachedInterpreterPrefetch` | `MAIN_CACHED_INTERPRETER_PREFETCH` | **false** | `CachedInterpreter::Init` (boot) | said "ON by default and generally a small win" — WRONG. The core comment says the hints measured slower (+33 % by removal). Caption fixed 2026-09-26 |
 | `cirPsNeon` | `MAIN_CIR_PS_NEON` | false | `Interpreter::RefreshNeonPairedConfig` (boot) | dev A/B flag (PerformanceABView) |
 | `gfxHackNeonTextureDecode` | `GFX_HACK_NEON_TEXTURE_DECODE` | true | `VideoConfig::Refresh` (hot) | "ON by default" — correct; off = byte-identical scalar reference decoder |
-| `vertexLoaderMode` | UserDefault `icube_vertex_loader_mode` | 1 NEON | loader creation (boot) | "NEON SIMD (default)" |
+| `vertexLoaderMode` | UserDefault `iridia_vertex_loader_mode` | 1 NEON | loader creation (boot) | "NEON SIMD (default)" |
 
 Both platforms share these defaults (no `TARGET_OS_TV` branch touches any of them).
 
@@ -30,7 +30,7 @@ Both platforms share these defaults (no `TARGET_OS_TV` branch touches any of the
 5. Titles: one GC (Melee or Wind Waker) and one Wii (Galaxy) minimum; tvOS the same on the Apple TV.
 
 Traps (all hit before): alternate-not-ABBA credits drift to the flag; 100 % throttle saturates
-speed at 1.00; long cooldowns auto-lock the phone; `icube.cirProfile` re-enables the profiler.
+speed at 1.00; long cooldowns auto-lock the phone; `iridia.cirProfile` re-enables the profiler.
 
 ## Results
 

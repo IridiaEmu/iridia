@@ -13,7 +13,7 @@ fix (async host-queue hops), CI fixes (vendored TestFlight action, PEP 668 venv)
 Tooling: `GET /api/debug/hot-blocks?top=N` (guest hot blocks; needs
 Main.Core.CIRProfile=true at boot; the profiler costs ~85 % of the CPU thread —
 capture then turn it off), `/api/debug/fifo-record`, `/api/debug/fpu-selftest`,
-on-device Time Profiler workflow (see memory: icube-perf-phase).
+on-device Time Profiler workflow (see memory: iridia-perf-phase).
 
 ## The finding that changes the plan (Wind Waker, engine 5) — CORRECTED 2026-09-17
 ~20 % of ALL emulated cycles are one nine-block loop:
@@ -31,11 +31,11 @@ would be wrong. (totaldb.dsy has no entry for either function: it only carries S
 symbols, verified by hashing the bytes with the SignatureDB checksum.) Real hardware
 runs it in ~4 % of a Gekko; the interpreter pays 9 block transitions per node, 6 of them
 through the dispatcher (2 bctrl, 2 blr, beqlr fallthrough, beq fallthrough). Report at
-~/.icube-debug/captures/2026-09-17-ww/hot-blocks.txt. Expect the same class in other
+~/.iridia-debug/captures/2026-09-17-ww/hot-blocks.txt. Expect the same class in other
 call-heavy titles (Chibi-Robo is branch-heavy the same way).
 
 ## Ranked opportunities (each one build + one boot to verify)
-1. **Dynamic block links (LANDED 2026-09-17, `CIRDynLinking`, iCube 378d06cc33).** Every
+1. **Dynamic block links (LANDED 2026-09-17, `CIRDynLinking`, Iridia 378d06cc33).** Every
    LinkBlock trampoline carries a single-entry inline cache of the last dynamic successor
    (blr/bctr target, bcx fallthrough); a repeat hops without the dispatcher, validated by
    pc + feature_flags + a generation bumped on every DestroyBlock. bcctr got an inline
@@ -54,9 +54,9 @@ call-heavy titles (Chibi-Robo is branch-heavy the same way).
    not the 9 blocks per node. Idle detection for this loop is OFF the table (it terminates
    on its own); a genuine multi-block idle detector must prove the loop is side-effect-free
    AND non-terminating, which this one is not.
-   **Measurement method that finally worked (everything else lied):** `~/.icube-debug/ab.py`
+   **Measurement method that finally worked (everything else lied):** `~/.iridia-debug/ab.py`
    over the debug API (`/api/debug/boot|stop`, `/api/bench/preset`), see memory
-   `icube-remote-ab`. Adaptive-clock fps numbers are meaningless (the clock persists across
+   `iridia-remote-ab`. Adaptive-clock fps numbers are meaningless (the clock persists across
    boots); 3 consecutive legs drift with heat even at "nominal" (WW .653/.576/.517); the
    phone auto-locks mid-game unless the app disables the idle timer (fixed 40fc5e427b).
 2. **Block transitions (call-heavy games).** `bclr` returns can't be linked →
@@ -79,7 +79,7 @@ call-heavy titles (Chibi-Robo is branch-heavy the same way).
    X-form FP loads/stores (only D-form is on the direct path).
 5. **JIT for iOS/tvOS 26+ (TXM) — NEXT after the jit-less work stops paying.** Engine 4
    (JITARM64) exists and the StikDebug hand-off is wired (`Jit/StikDebugLauncher.swift`,
-   `JitManager`, inline `icube.js` via the stikdebug:// scheme; the "Waiting for JIT" prompt
+   `JitManager`, inline `iridia.js` via the stikdebug:// scheme; the "Waiting for JIT" prompt
    in EmulationScreen). Two reference implementations to (re)base on:
    - **DolphiniOS method**: debugserver attach (StikDebug/SideStore) + `prepare_memory_region`
      on the JIT buffer; verify the TXM writable-region plumbing still works on iOS 26 and
@@ -90,7 +90,7 @@ call-heavy titles (Chibi-Robo is branch-heavy the same way).
      StikDebug/StikDebug cf10cca409 adds `StikJIT/Scripts/retroarch.js`: stays attached,
      `QSetIgnoredExceptions:EXC_BAD_ACCESS|EXC_SOFTWARE` so faults cost nothing, and on a
      `brk #0x69` reads x0/x1 (addr/size) -> `prepare_memory_region`, 16 KB page rounding,
-     16 MB granules to avoid debugger deadlock, then advances pc. iCube's `icube.js` should
+     16 MB granules to avoid debugger deadlock, then advances pc. Iridia's `iridia.js` should
      adopt the same brk-request protocol so one attached session serves every JIT region
      (Dolphin allocates its code space once, so this may be a single request at boot).
    Applies to tvOS 26 too (same TXM). Keep engine 5 as the default for non-JIT users.
@@ -107,8 +107,8 @@ call-heavy titles (Chibi-Robo is branch-heavy the same way).
    foreground and at boot; the "Waiting for JIT" prompt also fires on TXM devices that have
    CS_DEBUGGED but no broker; Settings > Debug shows Debugger / TXM JIT Region rows;
    `GET /api/debug/jit` and `POST /api/debug/jit/stikdebug` drive it remotely
-   (`~/.icube-debug/jit_test.sh`). Why P_TRACED is the right signal: StikDebug's
-   `debugApp` launches the app suspended, runs the script (icube.js waits in `c` for the
+   (`~/.iridia-debug/jit_test.sh`). Why P_TRACED is the right signal: StikDebug's
+   `debugApp` launches the app suspended, runs the script (iridia.js waits in `c` for the
    brk, calls prepare_memory_region, advances pc) and only detaches afterwards, so the broker
    is attached exactly while a boot can brk; an unanswered brk is caught by the SIGTRAP net
    in `MemoryUtil_iOS_LuckTXM.cpp`. The phone's StikJIT 1.1 had no script support; StikDebug

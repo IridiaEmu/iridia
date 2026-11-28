@@ -49,7 +49,7 @@ void SetSIMDMode(RoundMode rounding_mode, bool non_ieee_mode)
   // "non-IEEE mode". Unfortunately, FEAT_AFP didn't exist until 2020, so we can't count on setting
   // AH actually doing anything. But flushing both inputs and outputs seems to cause less problems
   // than flushing nothing, so let's just set FZ and AH and roll with whatever behavior we get.
-  // iCube: do NOT set AH. On hosts with FEAT_AFP (Apple A17/A18/M4, Armv9.2 Android SoCs) the bit
+  // Iridia: do NOT set AH. On hosts with FEAT_AFP (Apple A17/A18/M4, Armv9.2 Android SoCs) the bit
   // takes effect; on everything else it is RES0 and FZ alone flushes inputs and outputs. Measured
   // 2026-09-16 with Core/PowerPC/Interpreter/FPUSelfTest.cpp: an A18 (FPCR reads back FZ|AH) and
   // an M2 (reads back FZ) agree bit-for-bit on every normal-number primitive and differ only on

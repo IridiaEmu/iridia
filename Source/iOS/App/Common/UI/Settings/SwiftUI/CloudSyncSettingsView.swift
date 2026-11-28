@@ -8,7 +8,7 @@ import SwiftUI
 /// Settings surface for iCloud sync: the toggle, why it is or is not running,
 /// per-category counts, conflicts, and the recent log.
 ///
-/// The "why" is the point. iCube's CloudKit container is not provisioned yet, so
+/// The "why" is the point. Iridia's CloudKit container is not provisioned yet, so
 /// the shipping state of this screen is "off, and here is the reason" — a toggle
 /// that silently does nothing would be worse than no toggle.
 struct CloudSyncSettingsView: View {

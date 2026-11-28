@@ -80,11 +80,11 @@ final class ROMUploadServer: @unchecked Sendable {
     let romsDirectory: URL
 
     /// Title shown in the upload page header (set by the facade).
-    var pageTitle: String = "iCube"
+    var pageTitle: String = "Iridia"
     /// Bonjour instance name for both `_http._tcp` and `_webdav._tcp`. Must be unique on the LAN:
-    /// two devices advertising plain "iCube" collide (NSNetServicesCollisionError, -72001) and the
+    /// two devices advertising plain "Iridia" collide (NSNetServicesCollisionError, -72001) and the
     /// second one never publishes. PVWebServer sets this to "<title> (<host name>)".
-    var bonjourName: String = "iCube"
+    var bonjourName: String = "Iridia"
 
     // MARK: - State
 
@@ -99,7 +99,7 @@ final class ROMUploadServer: @unchecked Sendable {
     /// File GET/PUT/DELETE. PROPFIND does not use this queue — a mount must not
     /// wait behind an in-flight upload or a startup directory scan.
     private static let diskIOQueue = DispatchQueue(
-        label: "org.dolphin.iCube.uploadserver.disk",
+        label: "org.dolphin.Iridia.uploadserver.disk",
         qos: .utility
     )
 
@@ -107,7 +107,7 @@ final class ROMUploadServer: @unchecked Sendable {
     /// directory scans instead of queueing them one behind another.
     private static let propfindQueue: OperationQueue = {
         let queue = OperationQueue()
-        queue.name = "org.dolphin.iCube.uploadserver.propfind"
+        queue.name = "org.dolphin.Iridia.uploadserver.propfind"
         queue.maxConcurrentOperationCount = 4
         queue.qualityOfService = .userInitiated
         return queue
@@ -115,7 +115,7 @@ final class ROMUploadServer: @unchecked Sendable {
 
     /// Startup directory warm-up. Kept off the PROPFIND workers.
     private static let warmupQueue = DispatchQueue(
-        label: "org.dolphin.iCube.uploadserver.warmup",
+        label: "org.dolphin.Iridia.uploadserver.warmup",
         qos: .background
     )
 
@@ -146,7 +146,7 @@ final class ROMUploadServer: @unchecked Sendable {
     private var activeConnections = [ObjectIdentifier: NWConnection]()
     private var connectionContexts = [ObjectIdentifier: ConnectionContext]()
     /// Serial queue for listener accept/state only — each connection gets its own `ioQueue`.
-    private let listenerQueue = DispatchQueue(label: "org.dolphin.iCube.uploadserver.listener", qos: .userInitiated)
+    private let listenerQueue = DispatchQueue(label: "org.dolphin.Iridia.uploadserver.listener", qos: .userInitiated)
     private let lock = NSLock()
     private var customRoutes: [CustomRoute] = []
     /// Async routes registered through `addAsyncHandler` (see WebRoute.swift).
@@ -436,7 +436,7 @@ final class ROMUploadServer: @unchecked Sendable {
 
     private func handleNewConnection(_ connection: NWConnection) {
         let connID = ObjectIdentifier(connection)
-        let ioQueue = DispatchQueue(label: "org.dolphin.iCube.uploadserver.conn.\(connID)")
+        let ioQueue = DispatchQueue(label: "org.dolphin.Iridia.uploadserver.conn.\(connID)")
 
         let watchdog = DispatchSource.makeTimerSource(queue: ioQueue)
         watchdog.schedule(deadline: .now() + Self.firstRequestGraceSeconds)
@@ -1954,7 +1954,8 @@ final class ROMUploadServer: @unchecked Sendable {
     }
 
     private func handleWebDAVLock(on connection: NWConnection, request: HTTPRequest, path: String) {
-        let token = "opaquelocktoken:icube-\(UUID().uuidString)"
+        // A fresh random lock ID per request (RFC 4918 opaquelocktoken URI), not a secret.
+        let token = ["opaquelocktoken", "iridia-" + UUID().uuidString].joined(separator: ":")
         let xml = """
         <?xml version="1.0" encoding="utf-8"?>
         <D:prop xmlns:D="DAV:">
@@ -2913,7 +2914,7 @@ final class StreamingMultipartParser: @unchecked Sendable {
     /// `SerialFileWriter.finalize`'s completion, which lands on a global queue, hops back onto
     /// it before touching `completedFiles` / `hadWriteError` / `pendingCloses`.
     private let queue = DispatchQueue(
-        label: "org.dolphin.iCube.uploadserver.multipart.\(UUID().uuidString)",
+        label: "org.dolphin.Iridia.uploadserver.multipart.\(UUID().uuidString)",
         qos: .utility
     )
     private let boundary: Data

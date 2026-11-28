@@ -5,7 +5,7 @@ import CryptoKit
 import Foundation
 import PVSyncRules
 
-/// Walks iCube's `User/` directory and produces metadata for every file the
+/// Walks Iridia's `User/` directory and produces metadata for every file the
 /// classifier allows off the device, plus the local read/write half of the sync.
 ///
 /// The include/exclude decision is **not** made here — it is made by
@@ -24,7 +24,7 @@ import PVSyncRules
 ///   match, so an edit always re-hashes.
 public actor UserDataScanner {
 
-    /// Absolute URL of iCube's `User/` directory. Every relative path in the
+    /// Absolute URL of Iridia's `User/` directory. Every relative path in the
     /// sync engine is relative to this.
     public let rootDirectory: URL
 

@@ -66,6 +66,8 @@ LatteTextureViewMtl::~LatteTextureViewMtl()
 {
     if (m_rgbaView)
         m_rgbaView->release();
+    if (m_rtView)
+        m_rtView->release();
 	for (sint32 i = 0; i < std::size(m_viewCache); i++)
     {
         if (m_viewCache[i].key != INVALID_SWIZZLE)
@@ -122,16 +124,19 @@ MTL::Texture* LatteTextureViewMtl::GetSwizzledView(uint32 gpuSamplerSwizzle)
     return texture;
 }
 
-MTL::Texture* LatteTextureViewMtl::CreateSwizzledView(uint32 gpuSamplerSwizzle)
+MTL::Texture* LatteTextureViewMtl::CreateSwizzledView(uint32 gpuSamplerSwizzle, bool unadjusted)
 {
     uint32 compSelR = (gpuSamplerSwizzle >> 16) & 0x7;
 	uint32 compSelG = (gpuSamplerSwizzle >> 19) & 0x7;
 	uint32 compSelB = (gpuSamplerSwizzle >> 22) & 0x7;
 	uint32 compSelA = (gpuSamplerSwizzle >> 25) & 0x7;
-	compSelR = LatteTextureMtl_AdjustTextureCompSel(format, compSelR);
-	compSelG = LatteTextureMtl_AdjustTextureCompSel(format, compSelG);
-	compSelB = LatteTextureMtl_AdjustTextureCompSel(format, compSelB);
-	compSelA = LatteTextureMtl_AdjustTextureCompSel(format, compSelA);
+	if (!unadjusted)
+	{
+		compSelR = LatteTextureMtl_AdjustTextureCompSel(format, compSelR);
+		compSelG = LatteTextureMtl_AdjustTextureCompSel(format, compSelG);
+		compSelB = LatteTextureMtl_AdjustTextureCompSel(format, compSelB);
+		compSelA = LatteTextureMtl_AdjustTextureCompSel(format, compSelA);
+	}
 
 	MTL::TextureType textureType;
     switch (dim)
@@ -216,8 +221,23 @@ MTL::Texture* LatteTextureViewMtl::CreateSwizzledView(uint32 gpuSamplerSwizzle)
     return texture;
 }
 
+MTL::Texture* LatteTextureViewMtl::GetRenderTargetView()
+{
+    MTL::Texture* rgba = GetRGBAView();
+    if ((rgba->usage() & MTL::TextureUsageRenderTarget) || !(m_baseTexture->GetTexture()->usage() & MTL::TextureUsageRenderTarget))
+        return rgba;
+    if (!m_rtView)
+        m_rtView = CreateSwizzledView(RGBA_SWIZZLE, true);
+    return m_rtView;
+}
+
 void LatteTextureViewMtl::IridiaRecreateViews()
 {
+    if (m_rtView)
+    {
+        m_rtView->release();
+        m_rtView = nullptr;
+    }
     if (m_rgbaView)
     {
         m_rgbaView->release();

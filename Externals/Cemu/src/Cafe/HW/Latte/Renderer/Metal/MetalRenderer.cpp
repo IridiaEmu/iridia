@@ -827,7 +827,7 @@ void MetalRenderer::DrawBackbufferQuad(LatteTextureView* texView, RendererOutput
 								sint32 imageX, sint32 imageY, sint32 imageWidth, sint32 imageHeight,
 								bool padView, bool clearBackground)
 {
-    if (!AcquireDrawable(!padView))
+    if (!texView || !AcquireDrawable(!padView))
         return;
 
     MTL::Texture* presentTexture = static_cast<LatteTextureViewMtl*>(texView)->GetRGBAView();
@@ -853,6 +853,11 @@ void MetalRenderer::DrawBackbufferQuad(LatteTextureView* texView, RendererOutput
     else if (shader == RendererOutputShader::s_copy_shader_ud) shaderIndex = 3;
     else if (shader == RendererOutputShader::s_bicubic_shader_ud) shaderIndex = 4;
     else if (shader == RendererOutputShader::s_hermit_shader_ud) shaderIndex = 5;
+    if (shaderIndex == 255) // the output pipeline cache has a slot only for the built-in shaders
+    {
+        shader = RendererOutputShader::s_copy_shader;
+        shaderIndex = 0;
+    }
 
     uint8 shaderType = shaderIndex % 3;
 
@@ -1354,6 +1359,16 @@ void MetalRenderer::texture_copyImageSubData(LatteTexture* src, sint32 srcMip, s
     }
     else
     {
+        // keep the region inside both textures: a copy past the edge reads or writes unmapped memory on some GPUs
+        auto fit = [](sint32 size, sint32 srcPos, uint32 srcExtent, sint32 dstPos, uint32 dstExtent, uint32 srcBlock, uint32 dstBlock) {
+            const sint32 srcRoom = (sint32)srcExtent - srcPos;
+            const sint32 dstRoom = (sint32)((((dstExtent + dstBlock - 1) / dstBlock) * dstBlock - dstPos) * srcBlock / dstBlock);
+            return std::min(size, std::min(srcRoom, dstRoom));
+        };
+        effectiveCopyWidth = fit(effectiveCopyWidth, effectiveSrcX, std::max<uint32>(1, mtlSrc->width() >> srcMip), effectiveDstX, std::max<uint32>(1, mtlDst->width() >> dstMip), srcBlockTexelSize.x, dstBlockTexelSize.x);
+        effectiveCopyHeight = fit(effectiveCopyHeight, effectiveSrcY, std::max<uint32>(1, mtlSrc->height() >> srcMip), effectiveDstY, std::max<uint32>(1, mtlDst->height() >> dstMip), srcBlockTexelSize.y, dstBlockTexelSize.y);
+        if (effectiveCopyWidth <= 0 || effectiveCopyHeight <= 0)
+            return;
         if (srcLayerCount == dstLayerCount)
         {
             for (uint32 i = 0; i < srcLayerCount; i++)
@@ -1464,7 +1479,7 @@ bool MetalRenderer::IridiaCopyInPass(MTL::Buffer* src, size_t srcOffset, size_t 
 
     MTL::Resource* barrierBuffers[] = {src};
     if (srcAfter)
-        renderCommandEncoder->memoryBarrier(barrierBuffers, 1, srcAfter, MTL::RenderStageVertex);
+        renderCommandEncoder->memoryBarrier(barrierBuffers, 1, IridiaDeviceStages(srcAfter), MTL::RenderStageVertex);
 
     renderCommandEncoder->setRenderPipelineState(m_copyBufferToBufferPipeline->GetRenderPipelineState());
     m_state.m_encoderState.m_renderPipelineState = m_copyBufferToBufferPipeline->GetRenderPipelineState();
@@ -1475,7 +1490,7 @@ bool MetalRenderer::IridiaCopyInPass(MTL::Buffer* src, size_t srcOffset, size_t 
     renderCommandEncoder->drawPrimitives(MTL::PrimitiveTypePoint, NS::UInteger(0), NS::UInteger(size / 4));
 
     barrierBuffers[0] = dst;
-    renderCommandEncoder->memoryBarrier(barrierBuffers, 1, MTL::RenderStageVertex, ALL_MTL_RENDER_STAGES);
+    renderCommandEncoder->memoryBarrier(barrierBuffers, 1, MTL::RenderStageVertex, IridiaDeviceStages(ALL_MTL_RENDER_STAGES));
     if (src == dst)
         m_iridiaPassReads.emplace_back(srcOffset, size);
     return true;
@@ -1770,10 +1785,9 @@ void MetalRenderer::draw_execute(uint32 baseVertex, uint32 baseInstance, uint32 
     	// synchronize vertex and uniform cache and update buffer bindings
     	// We need to call this before getting the render command encoder, since it can cause buffer copies
 		uint8 stageUniformModifiedMask = 0;
-		if (fast) // Iridia: only the buffers the command processor marked dirty in this sequence (Vulkan's incremental sync)
-			LatteBufferCache_Sync(indexMax + baseVertex, baseInstance, instanceCount, drawcallContext.vertexBufferDirtyMask, drawcallContext.vsUniformBufferDirtyMask, drawcallContext.psUniformBufferDirtyMask, drawcallContext.gsUniformBufferDirtyMask, stageUniformModifiedMask, true);
-		else
-    		LatteBufferCache_Sync(indexMax + baseVertex, baseInstance, instanceCount, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, stageUniformModifiedMask);
+		// Fast draws sync every bound buffer too: games can rewrite a uniform buffer in place without it being marked
+		// dirty (3D World's block shadows dropped out on iOS)
+		LatteBufferCache_Sync(indexMax + baseVertex, baseInstance, instanceCount, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, stageUniformModifiedMask);
 	}
 
 	// Render pass
@@ -2021,10 +2035,16 @@ void MetalRenderer::draw_execute(uint32 baseVertex, uint32 baseInstance, uint32 
     {
         encoderState.m_scissor = m_state.m_scissor;
 
-        // TODO: clamp scissor to render target dimensions?
-        //scissor.width = ;
-        //scissor.height = ;
-        renderCommandEncoder->setScissorRect(encoderState.m_scissor);
+        // Metal requires the scissor to lie inside the pass; the part outside it can't be drawn anyway
+        MTL::ScissorRect scissor = m_state.m_scissor;
+        if (scissor.x < m_iridiaPassW && scissor.y < m_iridiaPassH)
+        {
+            scissor.width = std::min<NS::UInteger>(scissor.width, m_iridiaPassW - scissor.x);
+            scissor.height = std::min<NS::UInteger>(scissor.height, m_iridiaPassH - scissor.y);
+        }
+        if (scissor.width != m_state.m_scissor.width || scissor.height != m_state.m_scissor.height)
+            m_iridiaScissorClamps++;
+        renderCommandEncoder->setScissorRect(scissor);
     }
 
 	// Resources
@@ -2623,6 +2643,20 @@ MTL::RenderCommandEncoder* MetalRenderer::GetRenderCommandEncoder(bool forceRecr
     m_encoderType = MetalEncoderType::Render;
     m_iridiaPassReads.clear();
 
+    // the pass draws only where every attachment exists: the smallest one bounds the scissor
+    m_iridiaPassW = m_iridiaPassH = ~0u;
+    auto bound = [this](MTL::RenderPassAttachmentDescriptor* at) {
+        if (MTL::Texture* t = at->texture())
+        {
+            m_iridiaPassW = std::min<uint32>(m_iridiaPassW, std::max<uint32>(1, (uint32)t->width() >> at->level()));
+            m_iridiaPassH = std::min<uint32>(m_iridiaPassH, std::max<uint32>(1, (uint32)t->height() >> at->level()));
+        }
+    };
+    for (int i = 0; i < 8; i++)
+        bound(iridiaRp->colorAttachments()->object(i));
+    bound(iridiaRp->depthAttachment());
+    bound(iridiaRp->stencilAttachment());
+
     // Update state
     m_state.m_lastUsedFBO = passFBO;
     m_state.m_isFirstDrawInRenderPass = true;
@@ -3023,13 +3057,15 @@ void MetalRenderer::BindStageResources(MTL::RenderCommandEncoder* renderCommandE
 		if (textureDim == Latte::E_DIM::DIM_1D && (textureView->dim != Latte::E_DIM::DIM_1D))
 		{
 		    SetTexture(renderCommandEncoder, mtlShaderType, m_nullTexture1D, binding);
-		    recordTex(binding, m_nullTexture1D, nullptr);
+		    SetSamplerState(renderCommandEncoder, mtlShaderType, m_nearestSampler, binding);
+		    recordTex(binding, m_nullTexture1D, m_nearestSampler);
 			continue;
 		}
 		else if (textureDim == Latte::E_DIM::DIM_2D && (textureView->dim != Latte::E_DIM::DIM_2D && textureView->dim != Latte::E_DIM::DIM_2D_MSAA))
 		{
 		    SetTexture(renderCommandEncoder, mtlShaderType, m_nullTexture2D, binding);
-		    recordTex(binding, m_nullTexture2D, nullptr);
+		    SetSamplerState(renderCommandEncoder, mtlShaderType, m_nearestSampler, binding);
+		    recordTex(binding, m_nullTexture2D, m_nearestSampler);
 			continue;
 		}
 
@@ -3232,7 +3268,7 @@ void MetalRenderer::BindStageResources(MTL::RenderCommandEncoder* renderCommandE
 	// Storage buffer
 	if (shader->resourceMapping.tfStorageBindingPoint >= 0)
 	{
-        SetBuffer(renderCommandEncoder, mtlShaderType, m_xfbRingBuffer, 0, shader->resourceMapping.tfStorageBindingPoint);
+        SetBuffer(renderCommandEncoder, mtlShaderType, GetXfbRingBuffer(), 0, shader->resourceMapping.tfStorageBindingPoint);
 	}
 }
 

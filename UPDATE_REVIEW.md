@@ -65,7 +65,7 @@ Low-risk behaviour changes (no data loss):
   that starts like a ZIP, 7Z, gzip, bzip2, xz or tar is unpacked once into a scratch folder to look for
   games. It is deleted only if every game inside was added. A player may see an unpack card once.
 - **G4. Platform overrides** (`LibraryPlatformOverrideStore`) are keyed by file path and aren't rewritten by
-  the move. I didn't check whether Iridia's screens still expose this old iCube setting.
+  the move. I didn't check whether Iridia's screens still expose this old upstream setting.
 
 ## 2. Saves: safe
 

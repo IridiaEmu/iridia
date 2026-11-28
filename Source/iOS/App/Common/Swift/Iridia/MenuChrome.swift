@@ -34,5 +34,14 @@ extension View {
           .sharedBackgroundVisibility(.hidden)
       }
   }
+
+  /// The same, with a title that takes the small style when the large one would be cut off.
+  func menuClose(title: String, large: Bool = true, _ action: @escaping () -> Void) -> some View {
+    fittedNavigationTitle(title, large: large)
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) { MenuCloseButton(action: action) }
+          .sharedBackgroundVisibility(.hidden)
+      }
+  }
 }
 #endif

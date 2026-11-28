@@ -286,7 +286,7 @@ enum GCEmuBenchmark {
     // Bench runs are scripted: quit so the next run starts clean. Flush PGO counters first
     // (no-op unless the core is a DOL_PGO=generate build), so training runs always land on disk.
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-      _ = ICubePGOFlush()
+      _ = IridiaPGOFlush()
       exit(0)
     }
   }

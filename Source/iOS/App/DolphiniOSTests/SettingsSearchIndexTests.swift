@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsSearchIndexTests: XCTestCase {
   private let sections = SettingsRootModelBuilder.sections(isIOS: true, achievements: true)

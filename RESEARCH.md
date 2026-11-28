@@ -9,7 +9,6 @@ Research and license check for a JIT-less GameCube emulator on the iOS App Store
 | App | Seller | GameCube claim | Model | Assessment |
 |---|---|---|---|---|
 | **Provenance** (id1596862805) | Joseph Mattiello | Yes, via a "Dolphin (JIT-less)" core. The wiki says only Wii is excluded from the App Store build, so GameCube is included | Free, with "Provenance Plus" IAP at $3.99 / $39.99 / $99.99 | **Legitimate**, open source. This is the closest precedent for us: JIT-less Dolphin, GameCube, App Store, and paid IAP. Its wiki flags GameCube as "⚠️ Demanding." |
-| **Fin – Game Emulator** (id6758910777) | Dylan Mathurin | Claims GameCube, Wii, Wii U, 3DS, Triforce | Free plus 10 IAPs (premium, ad removal, donations) | **Unverified.** It looks like it runs, with 4.1★ from 482 ratings and reviewers reporting GameCube/Wii working. I found no published source or GPL notice. If it uses Dolphin or Cemu code without releasing source, that's a GPL problem for them, not us. |
 | **Gamuroid: All Game Emulator** (id6749228186) | UNIVERSAL TECHLAB | Claims GameCube, Wii, PS2, 3DS | Weekly $3.99–$4.99, monthly $9.99, "lifetime" $29.99–$39.99 | **Red flags.** Weekly subscriptions, heavy ads, no review confirming GameCube works, and boilerplate developer replies that reviewers suspect are bots. Treat it as low-quality or predatory. |
 | **"Dolphin Emulator – Basic"** (id6742373017) | Irene Klein | No, it's NES only despite the name | $2.99/month subscription | **Copycat or misleading.** It uses the Dolphin name without being Dolphin. 2.0★, with "rip-off" and "doesn't work" reviews. |
 | DolphiniOS | OatmealDome | — | Sideload only | Not on the App Store. Its developers say an App Store release is "simply not a good idea at the moment" because of JIT-less performance. |
@@ -21,7 +20,6 @@ Sources:
 - https://apps.apple.com/us/app/provenance-app/id1596862805
 - https://wiki.provenance-emu.com/platforms-and-performance/supported-systems
 - https://provenance-emu.com/systems/gamecube/
-- https://apps.apple.com/us/app/fin-game-emulator/id6758910777
 - https://apps.apple.com/us/app/gamuroid-all-game-emulator/id6749228186
 - https://apps.apple.com/us/app/dolphin-emulator-basic/id6742373017
 - https://icube-emu.com/

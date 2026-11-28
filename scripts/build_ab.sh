@@ -7,7 +7,7 @@
 
 set -uo pipefail
 A_APP="$1"; A_LABEL="$2"; B_APP="$3"; B_LABEL="$4"; PROG="$5"; ROUNDS="$6"; COOL="$7"
-BUNDLE="${GCEMU_BUNDLE:-com.yl4f87nwp8.gcemu.iCube}"
+BUNDLE="${GCEMU_BUNDLE:-com.yl4f87nwp8.gcemu.Iridia}"
 # App user folder inside the container (hidden from Files; see UserFolderUtil.swift).
 UDIR="${GCEMU_USERDIR:-Library/Application Support/Iridia}"
 # Optional: PLAY_ID=GZ2E01 (a disc's game ID instead of ID-<program>), BENCH_EXTRA="-gcemuBenchState GZ2E01.s01",

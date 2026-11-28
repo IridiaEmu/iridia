@@ -1,7 +1,7 @@
-# iCube — task entrypoints for the iOS/tvOS app.
+# Iridia — task entrypoints for the iOS/tvOS app.
 #
 # Lives here rather than at the repo root because this is the app: Project.swift,
-# Tuist.swift and the generated iCube.xcworkspace are all in this directory, and
+# Tuist.swift and the generated Iridia.xcworkspace are all in this directory, and
 # `tuist generate` must run from it. The repo root is the Dolphin CMake tree.
 #
 #   cd Source/iOS/App && make testflight
@@ -27,10 +27,10 @@ RELEASE_RUNNER :=
 endif
 
 help:
-	@echo "iCube tasks (run from Source/iOS/App):"
+	@echo "Iridia tasks (run from Source/iOS/App):"
 	@echo "  make xcframework  — build PVlibDolphin.xcframework (iOS + tvOS, device + sim)"
 	@echo "  make generate     — tuist generate (needs the xcframework first)"
-	@echo "  make test         — run iCubeTests on an iOS simulator (SIM=\"iPhone 17 Pro\")"
+	@echo "  make test         — run IridiaTests on an iOS simulator (SIM=\"iPhone 17 Pro\")"
 	@echo "  make gate-release — compile Release (Non-Jailbroken) for iOS and tvOS (what CI archives)"
 	@echo "  make dev          — generate + open the workspace"
 	@echo "  make lint         — SwiftLint"
@@ -64,7 +64,7 @@ generate:
 	tuist generate --no-open
 
 dev: generate
-	open iCube.xcworkspace
+	open Iridia.xcworkspace
 
 open: dev
 
@@ -78,12 +78,12 @@ format:
 # Wrap Scripts/release.sh, a local mirror of .github/workflows/testflight.yml.
 # The build number auto-bumps to an epoch timestamp inside the script and is
 # passed on the xcodebuild command line — no file to edit, no commit, no manual
-# bump (iCube's version lives in Project.swift, not an xcconfig).
+# bump (Iridia's version lives in Project.swift, not an xcconfig).
 
 # Unit tests on the iOS simulator. CODE_SIGNING_ALLOWED=NO does NOT work here: the vendored
 # Externals/MoltenVK-iOS xcframework is unsigned and current simulator runtimes refuse to dyld-load
 # an unsigned image ("Trying to load an unsigned library"), so let the embed phase ad-hoc sign it.
-# iCubeTests is iOS-only (no tvOS platform on the test target). 213 tests green on 2026-09-26.
+# IridiaTests is iOS-only (no tvOS platform on the test target). 213 tests green on 2026-09-26.
 #
 # TEST_ARGS is an escape hatch for extra xcodebuild flags without duplicating this recipe
 # elsewhere — CI (.github/workflows/tests.yml) passes `-resultBundlePath` through it so the
@@ -96,7 +96,7 @@ SIM ?= iPhone 17 Pro
 DEST ?= platform=iOS Simulator,name=$(SIM)
 TEST_ARGS ?=
 test:
-	xcodebuild test -workspace iCube.xcworkspace -scheme "iCube (NJB)" \
+	xcodebuild test -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" \
 	  -configuration "Debug (Non-Jailbroken)" -destination "$(DEST)" \
 	  -derivedDataPath build-Xcode-ios \
 	  CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
@@ -105,9 +105,9 @@ test:
 # CI and TestFlight archive the Release configuration; the Debug gates and `make test` never
 # compile it, so #if DEBUG mistakes only surface here. Run before pushing UI/Swift changes.
 gate-release:
-	xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -configuration "Release (Non-Jailbroken)" \
+	xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -configuration "Release (Non-Jailbroken)" \
 	  -destination generic/platform=iOS  -derivedDataPath build-Xcode-ios  CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E ": error:|BUILD (SUCCEEDED|FAILED)"
-	xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -configuration "Release (Non-Jailbroken)" \
+	xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -configuration "Release (Non-Jailbroken)" \
 	  -destination generic/platform=tvOS -derivedDataPath build-Xcode-tvos CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E ": error:|BUILD (SUCCEEDED|FAILED)"
 
 testflight:
@@ -123,7 +123,7 @@ release-dry:
 	$(RELEASE_RUNNER) ./Scripts/release.sh --channel testflight --platform all --dry-run
 
 clean:
-	rm -rf iCube.xcodeproj iCube.xcworkspace Derived "$(ROOT)/build/archives" "$(ROOT)/build/export"
+	rm -rf Iridia.xcodeproj Iridia.xcworkspace Derived "$(ROOT)/build/archives" "$(ROOT)/build/export"
 
 # --- Debug MCP (Tools/mcp) ---------------------------------------------------
 mcp-install:
@@ -132,7 +132,7 @@ mcp-test:
 	cd "$(ROOT)/Tools/mcp" && uv run pytest -q
 # Needs a device on `iproxy 8723 8723` with a game booted.
 mcp-smoke:
-	cd "$(ROOT)/Tools/mcp" && uv run python -m icube_debug.smoke
+	cd "$(ROOT)/Tools/mcp" && uv run python -m iridia_debug.smoke
 
 # --- Upload server benchmark ----------------------------------------------
 # Open Settings on the device first so the server is up. URL=http://ip/ skips Bonjour.

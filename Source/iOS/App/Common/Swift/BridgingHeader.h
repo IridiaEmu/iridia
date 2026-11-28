@@ -11,7 +11,6 @@
 #import "GameFileCacheManager.h"
 #ifndef GCEMU_NO_JIT
 #import "JitManager.h"
-#import "JitManager+AltServer.h"
 #import "JitManager+JitStreamer.h"
 #import "JitManager+PTrace.h"
 #endif

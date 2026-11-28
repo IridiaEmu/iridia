@@ -154,7 +154,7 @@ void FifoManager::SyncGPU(SyncGPUReason reason, bool may_move_read_ptr)
   {
     {
       // CPU thread blocked waiting for the deterministic GPU thread to catch up.
-      ICUBE_SCOPED_STALL(StallMetrics::Site::GpuDetWait, "gpu.det.wait");
+      IRIDIA_SCOPED_STALL(StallMetrics::Site::GpuDetWait, "gpu.det.wait");
       m_gpu_mainloop.Wait();
     }
     if (!m_gpu_mainloop.IsRunning())
@@ -222,7 +222,7 @@ void* FifoManager::PopFifoAuxBuffer(size_t size)
 // Description: RunGpuLoop() sends data through this function.
 void FifoManager::ReadDataFromFifo(u32 read_ptr)
 {
-  // iCube: outside deterministic mode only the thread running the GPU writes the write_ptr, so a
+  // Iridia: outside deterministic mode only the thread running the GPU writes the write_ptr, so a
   // relaxed load and a release store replace the seq_cst `+=`, a full-barrier read-modify-write
   // that ran for every 32-byte chunk (a top video-thread hot spot on device, 2026-10-07).
   u8* write_ptr = m_video_buffer_write_ptr.load(std::memory_order_relaxed);
@@ -324,7 +324,7 @@ void FifoManager::RunGpuLoop()
           auto& fifo = command_processor.GetFifo();
           command_processor.SetCPStatusFromGPU();
 
-          // iCube: track whether this payload iteration drained any FIFO data. BlockingLoop
+          // Iridia: track whether this payload iteration drained any FIFO data. BlockingLoop
           // re-runs the payload back-to-back until the CPU thread's 1 kHz GPUSleepCallback
           // arms m_may_sleep, so after every burst of work the video thread hot-spins the whole
           // payload (PullEvents, SetCPStatusFromGPU, Flush, RefreshPeekCache) for up to ~1 ms.
@@ -404,7 +404,7 @@ void FifoManager::RunGpuLoop()
 
           // The fifo is empty and it's unlikely we will get any more work in the near future.
           // Make sure VertexManager finishes drawing any primitives it has stored in it's buffer.
-          // iCube: only once per drain — the first idle iteration after work — not every spin.
+          // Iridia: only once per drain — the first idle iteration after work — not every spin.
           if (did_work || m_gpu_idle_polls == 0)
           {
             g_vertex_manager->Flush();
@@ -431,8 +431,8 @@ void FifoManager::FlushGpu()
 
   {
     // CPU thread blocked waiting for the GPU thread to drain the FIFO (dual-core flush).
-    ICUBE_SCOPED_STALL(StallMetrics::Site::GpuFlushWait, "gpu.flush.wait");
-    // iCube A1: bounded wait instead of m_gpu_mainloop.Wait(). The unbounded Wait()
+    IRIDIA_SCOPED_STALL(StallMetrics::Site::GpuFlushWait, "gpu.flush.wait");
+    // Iridia A1: bounded wait instead of m_gpu_mainloop.Wait(). The unbounded Wait()
     // only returns once the GPU loop reaches STATE_DONE, which needs m_may_sleep — and
     // m_may_sleep is armed by GPUSleepCallback, a CoreTiming event that runs ON the CPU
     // thread. If the CPU thread parks here in Wait(), that callback never fires, so the
@@ -602,7 +602,7 @@ int FifoManager::WaitForGpuThread(int ticks)
   if (now >= m_config_sync_gpu_max_distance)
   {
     // CPU thread blocked on the sync-GPU wakeup event (dual-core sync-GPU pacing).
-    ICUBE_SCOPED_STALL(StallMetrics::Site::GpuSyncWait, "gpu.sync.wait");
+    IRIDIA_SCOPED_STALL(StallMetrics::Site::GpuSyncWait, "gpu.sync.wait");
     m_sync_wakeup_event.Wait();
   }
 

@@ -4,8 +4,8 @@ Written against this worktree's branch point on `develop`, which already contain
 `b566893b38` (engine core), `7c83861c01` (app wiring), `e362c5dbdd` (app-prefs decision) and
 `8af5c86218` (review follow-ups: "iOS and tvOS both BUILD SUCCEEDED; 46 PVCloudSync tests pass").
 
-**Correction to the roadmap doc.** `docs/superpowers/plans/2026-09-21-icube-post-jit-roadmap.md`
-says iCube's WS-5 starting point is "Zero. No CloudKit, no peer transfer, no iCloud entitlement."
+**Correction to the roadmap doc.** `docs/superpowers/plans/2026-09-21-iridia-post-jit-roadmap.md`
+says Iridia's WS-5 starting point is "Zero. No CloudKit, no peer transfer, no iCloud entitlement."
 That was true when the roadmap was written (2026-09-21) and is no longer true — WS-5 landed in the
 two days since. Treat this file, not that section, as the current state of WS-5.
 
@@ -103,18 +103,18 @@ Two corrections to that premise, both load-bearing:
    verified applicable (`git apply --check docs/cloudkit-entitlements.patch` exits 0 in this
    worktree), at `docs/cloudkit-entitlements.patch`. It is deliberately **not applied**, and should
    stay that way until the container is provisioned. Applying it now would request
-   `iCloud.com.joemattiello.iCube` in every entitlements file while
+   `iCloud.com.joemattiello.Iridia` in every entitlements file while
    `CloudKitAvailability.containerIsProvisioned = false` and the container does not exist in the
    Apple Developer account — that breaks code signing for every real (non-`CODE_SIGNING_ALLOWED=NO`)
    build anyone makes, for zero functional gain (the code-level switch would still be off).
 
 The container id the code already names, and that the patch and the settings copy consistently use,
-is `iCloud.com.joemattiello.iCube`, matching the task brief's suggested identifier. No change needed.
+is `iCloud.com.joemattiello.Iridia`, matching the task brief's suggested identifier. No change needed.
 
 **What the maintainer must do**, restating the checklist at the top of
 `docs/cloudkit-entitlements.patch`:
 
-1. Create iCloud container `iCloud.com.joemattiello.iCube` in the Apple Developer account, and
+1. Create iCloud container `iCloud.com.joemattiello.Iridia` in the Apple Developer account, and
    enable it on all eight bundle IDs listed in that file's header comment.
 2. Apply `docs/cloudkit-entitlements.patch` and flip
    `CloudKitAvailability.containerIsProvisioned = true` — both are required together.
@@ -145,7 +145,7 @@ is `iCloud.com.joemattiello.iCube`, matching the task brief's suggested identifi
 
 ## Design note: iCloud Drive (ubiquity container) as an alternative or complement
 
-The task asks for a design note — not code — on whether iCube should also offer an iCloud Drive
+The task asks for a design note — not code — on whether Iridia should also offer an iCloud Drive
 (ubiquity container / Files-app-visible folder) path for save data, for iOS today and a future native
 macOS build.
 
@@ -153,7 +153,7 @@ macOS build.
 
 ### Why it can't replace CloudKit here
 
-iCube ships on **tvOS** (`Project.swift:217` includes `.appleTv`), and tvOS has no Files app and no
+Iridia ships on **tvOS** (`Project.swift:217` includes `.appleTv`), and tvOS has no Files app and no
 user-visible ubiquity container — there is nowhere for "drag your save into iCloud Drive" to appear.
 Any iCloud Drive path is iOS/iPadOS/macOS-only by construction, so it can only ever be one option
 among several, with CloudKit (or nothing) covering tvOS. That alone rules out "replace."
@@ -173,7 +173,7 @@ among several, with CloudKit (or nothing) covering tvOS. That alone rules out "r
   would need `NSFileCoordinator` reads and eviction-awareness added throughout the scan path.
 - **Cost of entry**, concretely: `com.apple.developer.ubiquity-container-identifiers` (the patch at
   `docs/cloudkit-entitlements.patch:98` deliberately excludes this key today, on the grounds that
-  iCube uses CloudKit records, not a document container), `NSUbiquitousContainers` in `Info.plist`,
+  Iridia uses CloudKit records, not a document container), `NSUbiquitousContainers` in `Info.plist`,
   and replacing or supplementing `DirectoryWatcher`'s `DISPATCH_SOURCE_TYPE_VNODE` watching with
   `NSMetadataQuery` for the ubiquity side.
 

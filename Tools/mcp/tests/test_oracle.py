@@ -1,7 +1,7 @@
 from pathlib import Path
 import pytest
-from icube_debug.config import Config, load_config
-from icube_debug.oracle import build_command, pick_frame, dump_frames, OracleError
+from iridia_debug.config import Config, load_config
+from iridia_debug.oracle import build_command, pick_frame, dump_frames, OracleError
 
 def test_config_defaults_created(tmp_path):
     cfg = load_config(tmp_path / "config.toml")
@@ -103,7 +103,7 @@ def test_dump_frames_orchestration_success(tmp_path, monkeypatch):
         def kill(self):
             self.killed = True
 
-    monkeypatch.setattr("icube_debug.oracle.subprocess.Popen", FakePopen)
+    monkeypatch.setattr("iridia_debug.oracle.subprocess.Popen", FakePopen)
 
     cfg = Config(
         dolphin_app=_fake_dolphin_app(tmp_path),
@@ -142,7 +142,7 @@ def test_dump_frames_raises_when_dolphin_exits_without_frames(tmp_path, monkeypa
         def kill(self):
             pass
 
-    monkeypatch.setattr("icube_debug.oracle.subprocess.Popen", FakePopen)
+    monkeypatch.setattr("iridia_debug.oracle.subprocess.Popen", FakePopen)
 
     cfg = Config(
         dolphin_app=_fake_dolphin_app(tmp_path),
@@ -183,7 +183,7 @@ def test_dump_frames_does_not_leak_fds(tmp_path, monkeypatch):
         def kill(self):
             self.killed = True
 
-    monkeypatch.setattr("icube_debug.oracle.subprocess.Popen", FakePopen)
+    monkeypatch.setattr("iridia_debug.oracle.subprocess.Popen", FakePopen)
 
     cfg = Config(
         dolphin_app=_fake_dolphin_app(tmp_path),

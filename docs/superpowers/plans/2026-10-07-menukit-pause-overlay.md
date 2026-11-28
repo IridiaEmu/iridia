@@ -6,7 +6,7 @@
 
 **Architecture:** A small `MenuKit` folder (theme, focus button style, tile face, info shelf, back coalescer) with no bridge dependencies. `MenuModel` gains `description`, `longPress` and a `.cycle` role; `MenuScreen` gains a `.tiles(columns:)` style rendered natively on both platforms. `PauseMenuModelBuilder` produces three sections; `PauseMenuView` renders them through `MenuScreen` and loses its hand-built tvOS column.
 
-**Tech Stack:** Swift 5, SwiftUI, XCTest (`iCubeTests`, iOS simulator), Tuist.
+**Tech Stack:** Swift 5, SwiftUI, XCTest (`IridiaTests`, iOS simulator), Tuist.
 
 **Spec:** `docs/superpowers/specs/2026-10-07-unified-menu-ux-design.md` §4.1, §4.2, §5, §8, §9, §10 item 2. Depends on PR 1 (`PauseArbiter`, plan `2026-10-07-pause-arbiter.md`) being merged: this plan uses `PauseArbiter.shared.userResume()` and `.pauseClaim`.
 
@@ -20,7 +20,7 @@
 - Strings go through `L("...")` (`Common/Swift/Localized.swift`).
 - Pause/resume only through `PauseArbiter` (`UILayerPauseCallsTests` enforces it).
 - Commits: conventional, subject < 72 chars, no LLM attribution trailers.
-- New test files need `cd Source/iOS/App && tuist generate --no-open` or they silently do not run. Tests: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/<Class>"`. tvOS compile: `xcodebuild build -workspace iCube.xcworkspace -scheme "iCube-tvOS (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos` (confirm the scheme with `xcodebuild -list`).
+- New test files need `cd Source/iOS/App && tuist generate --no-open` or they silently do not run. Tests: `make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/<Class>"`. tvOS compile: `xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia-tvOS (NJB)" -destination "generic/platform=tvOS Simulator" CODE_SIGNING_ALLOWED=NO -derivedDataPath build-Xcode-tvos` (confirm the scheme with `xcodebuild -list`).
 - Worktree on branch `feat/menukit-pause-overlay` from `develop` (after PR 1 lands). After `git worktree add`, run `git config --worktree core.worktree <absolute worktree path>` and confirm `git rev-parse --show-toplevel`. DO NOT git reset / rebase / push / touch develop.
 - Paths are relative to `Source/iOS/App/` unless they start with `docs/`.
 
@@ -31,7 +31,7 @@
 | Modify `Common/Swift/Menu/MenuModel.swift` | `description`, `longPress`, `.cycle`. |
 | Modify `Common/Swift/Menu/MenuControllerNav.swift` | `activateOnRelease`, `.longActivate`. |
 | Modify `Common/Swift/Menu/MenuFocusRouter.swift` | `longActivatedID` in `MenuFocusUpdate`. |
-| Create `Common/Swift/MenuKit/MenuTheme.swift` | Theme protocol, `ICubeTheme`, environment key. |
+| Create `Common/Swift/MenuKit/MenuTheme.swift` | Theme protocol, `IridiaTheme`, environment key. |
 | Create `Common/Swift/MenuKit/FocusButtonStyle.swift` | Ring + scale focus style, both platforms. |
 | Create `Common/Swift/MenuKit/TileFace.swift` | A tile's face. |
 | Create `Common/Swift/MenuKit/InfoShelf.swift` | Description shelf. |
@@ -119,7 +119,7 @@
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd Source/iOS/App && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/MenuModelTests" 2>&1 | grep -E "error:|Executed" | head`
+Run: `cd Source/iOS/App && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/MenuModelTests" 2>&1 | grep -E "error:|Executed" | head`
 Expected: compile errors for `MenuLongPress`, `description:`, `.cycle`.
 
 - [ ] **Step 3: Implement**
@@ -254,7 +254,7 @@ git commit -m "feat(menu): MenuItem description, longPress and .cycle role"
   }
 ```
 
-- [ ] **Step 2: Run to verify failure** (`-only-testing:iCubeTests/MenuFocusRouterTests`). Expected: compile errors on `activateOnRelease`, `longActivatedID`.
+- [ ] **Step 2: Run to verify failure** (`-only-testing:IridiaTests/MenuFocusRouterTests`). Expected: compile errors on `activateOnRelease`, `longActivatedID`.
 
 - [ ] **Step 3: Implement**
 
@@ -311,7 +311,7 @@ git commit -m "feat(menu): long-press A event for tile menus"
 - Produces:
   ```swift
   protocol MenuTheme { var accent: Color; var tileFill: Material; var cornerRadius: CGFloat; var focusRingWidth: CGFloat; var focusScale: CGFloat; var tileMinHeight: CGFloat; var shelfHeight: CGFloat }
-  struct ICubeTheme: MenuTheme
+  struct IridiaTheme: MenuTheme
   extension EnvironmentValues { var menuTheme: any MenuTheme }
   struct FocusButtonStyle: ButtonStyle { var isFocusedOverride: Bool? }
   struct TileFace: View { init(icon: String?, title: String, badge: String?, tint: Color, isDestructive: Bool, isEnabled: Bool) }
@@ -328,7 +328,7 @@ git commit -m "feat(menu): long-press A event for tile menus"
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Spec §4.1: the release of the press that opened a menu arrives as an exit/back command on tvOS and
 /// must not close it. Everything after the window is honoured.
@@ -345,7 +345,7 @@ final class BackCoalescerTests: XCTestCase {
 }
 ```
 
-- [ ] **Step 2: Regenerate, run, verify failure** (`-only-testing:iCubeTests/BackCoalescerTests`). Expected: `BackCoalescer` not found.
+- [ ] **Step 2: Regenerate, run, verify failure** (`-only-testing:IridiaTests/BackCoalescerTests`). Expected: `BackCoalescer` not found.
 
 - [ ] **Step 3: Write the kit**
 
@@ -357,7 +357,7 @@ final class BackCoalescerTests: XCTestCase {
 import SwiftUI
 
 /// The few tokens the menu kit draws with (unified menu UX spec §4.1). One palette; ported from iFly's
-/// Theme protocol with the Dreamcast branding removed. iCube keeps its blurred cover-art backdrop and
+/// Theme protocol with the Dreamcast branding removed. Iridia keeps its blurred cover-art backdrop and
 /// material tiles, so the theme never owns a background colour.
 protocol MenuTheme {
   var accent: Color { get }
@@ -369,7 +369,7 @@ protocol MenuTheme {
   var shelfHeight: CGFloat { get }
 }
 
-struct ICubeTheme: MenuTheme {
+struct IridiaTheme: MenuTheme {
   var accent: Color = .accentColor
   var tileFill: Material = .ultraThinMaterial
   var cornerRadius: CGFloat = 16
@@ -385,7 +385,7 @@ struct ICubeTheme: MenuTheme {
 }
 
 private struct MenuThemeKey: EnvironmentKey {
-  static let defaultValue: any MenuTheme = ICubeTheme()
+  static let defaultValue: any MenuTheme = IridiaTheme()
 }
 
 extension EnvironmentValues {
@@ -819,7 +819,7 @@ git commit -m "feat(menu): MenuScreen .tiles style with info shelf and long-pres
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class ShaderQuickApplyTests: XCTestCase {
   func test_displayName_isFileNameWithoutExtension() {
@@ -1028,7 +1028,7 @@ git commit -m "feat(pause): shader quick-apply helper and paused screenshot from
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Spec §5.1: 6 columns on tvOS, 3 on an iPhone in portrait, 4 in landscape, 4–6 on iPad by width.
 final class PauseTileLayoutTests: XCTestCase {
@@ -1058,7 +1058,7 @@ Replace `PauseMenuModelBuilderTests` wholesale:
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `PauseMenuModelBuilder` (unified menu UX spec §5): pure builder, three sections, every tile described.
 final class PauseMenuModelBuilderTests: XCTestCase {
@@ -1557,11 +1557,11 @@ import SwiftUI
 import UIKit
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Renders the pause overlay at iPhone portrait/landscape and iPad widths to PNGs for eyeballing.
 ///   export TEST_RUNNER_PAUSE_MENU_SNAPSHOT_DIR=/tmp/shots
-///   make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-only-testing:iCubeTests/PauseMenuSnapshotTests"
+///   make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-only-testing:IridiaTests/PauseMenuSnapshotTests"
 @MainActor
 final class PauseMenuSnapshotTests: XCTestCase {
   private static let outputDirKey = "PAUSE_MENU_SNAPSHOT_DIR"
@@ -1609,7 +1609,7 @@ final class PauseMenuSnapshotTests: XCTestCase {
 Run:
 ```bash
 export TEST_RUNNER_PAUSE_MENU_SNAPSHOT_DIR=/tmp/pause-shots
-cd Source/iOS/App && tuist generate --no-open && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:iCubeTests/PauseMenuSnapshotTests"
+cd Source/iOS/App && tuist generate --no-open && make test DEST="platform=iOS Simulator,name=iPhone 17 Pro" TEST_ARGS="-only-testing:IridiaTests/PauseMenuSnapshotTests"
 ```
 Expected: three PNGs in `/tmp/pause-shots`. Open them: three sections, 3 columns on portrait, 4 on landscape, 5 on iPad, shelf at the bottom, no row cut off on portrait beyond one scrollable row.
 

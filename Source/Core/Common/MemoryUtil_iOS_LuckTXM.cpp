@@ -98,7 +98,7 @@ static void TxmSigtrapHandler(int)
 // from the region. "[LuckTXM] prepared 160 MiB via legacy in 10 granules" under
 // universal.js was that failure, not a success.
 //
-// A broker that does service 0x69 leaves x0 alone (legacy.js and icube.js never
+// A broker that does service 0x69 leaves x0 alone (legacy.js and iridia.js never
 // write it; dolphin_jit_lldb.py writes the address back).
 static bool TxmLegacyRejected(u64 legacy_result, const void* addr)
 {

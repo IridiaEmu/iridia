@@ -95,6 +95,8 @@ enum AdvancedSettingGroups {
   static let imuPointGroup = 12
   /// `WiimoteEmu::WiimoteGroup::IR`, the Wii Remote's pointer (`ControllerEmu::Cursor`).
   static let pointerGroup = 3
+  /// `PadGroup::Triggers` (GCPadEmu.h).
+  static let gcTriggersGroup = 4
   /// `Cursor`'s height setting. `Dynamics.cpp` applies it negatively when SYSCONF's sensor bar is
   /// at the bottom, so it is not a plain shift.
   static let verticalOffsetName = "Vertical Offset"
@@ -105,7 +107,7 @@ enum AdvancedSettingGroups {
       return [
         Entry(owner: .gcPad, groupId: 1, title: L("Control Stick")),
         Entry(owner: .gcPad, groupId: 2, title: L("C-Stick")),
-        Entry(owner: .gcPad, groupId: 4, title: L("Triggers")),
+        Entry(owner: .gcPad, groupId: gcTriggersGroup, title: L("Triggers")),
       ]
     case .wii:
       var entries = [

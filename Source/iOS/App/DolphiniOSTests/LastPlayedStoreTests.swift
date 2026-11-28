@@ -1,7 +1,7 @@
 // Copyright 2026 DolphiniOS Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class LastPlayedStoreTests: XCTestCase {
   private var suite: String!
@@ -9,7 +9,7 @@ final class LastPlayedStoreTests: XCTestCase {
 
   override func setUp() {
     super.setUp()
-    suite = "icube.tests.\(UUID().uuidString)"
+    suite = "iridia.tests.\(UUID().uuidString)"
     defaults = UserDefaults(suiteName: suite)
   }
 

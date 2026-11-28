@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// `ControllerHubViewModel` against a fake reader: which ports it reads in which order, and that
 /// it reloads on assignment changes only while started. Observers deliver on the main queue, so

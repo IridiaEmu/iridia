@@ -14,8 +14,8 @@ Options:
 - Alternative: `Fast, no-JIT, made for iPhone` (29)
 
 ## Promotional text (170 max, editable any time)
-Play the console classics you own, smooth and sharp on iPhone. Every launch is a free 10-minute
-play session: see how your games run, then unlock unlimited play once.
+Play the console classics you own, smooth and sharp on iPhone. Each console gets 15 free minutes
+every 24 hours: see how your games run, then unlock unlimited play once.
 
 ## Description
 Iridia plays GameCube games you already own on iPhone and iPad.
@@ -32,9 +32,9 @@ Made for iPhone
 • Save states, memory cards, per-game settings
 • Live performance panel: resolution, frame rate and CPU clock
 
-Free to try
-Every game launch is a free play session of 10 minutes of play, as many as you like. A one-time
-"Unlock Full Version" purchase removes the limit. No subscription, no ads, no tracking.
+Free play
+Each console gets 15 free minutes every 24 hours, so you can see how Iridia runs on your device. A one-time "Unlock Full Version" purchase unlocks unlimited play with no limits on every
+console. No subscription, no ads, no tracking.
 
 Bring your own games
 Iridia does not include any games, BIOS or firmware. Add your own legally obtained game files

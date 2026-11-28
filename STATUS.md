@@ -1,7 +1,7 @@
 # Iridia: status (2026-10-12)
 
 Iridia is a GameCube emulator for iPhone, built for the App Store **without JIT**. It's forked from
-iCube (GPL-2.0-or-later), which is built on Dolphin. The business model is a free download with
+upstream (GPL-2.0-or-later), which is built on Dolphin. The business model is a free download with
 free 10-minute play sessions, plus a one-time $2.99 "Unlock Full Version" in-app purchase. A free
 3DS mode is planned for later. Repo: `~/Projects/gc-emu` (local git only, nothing pushed yet).
 Docs: PLAN.md, PROGRESS.md, RESEARCH.md, BUILDING.md, BENCHMARKS.md, PERFORMANCE_EVAL.md, ASSETS.md.
@@ -20,7 +20,7 @@ Docs: PLAN.md, PROGRESS.md, RESEARCH.md, BUILDING.md, BENCHMARKS.md, PERFORMANCE
 - Deployment target: iOS 26.0 minimum, with iOS 27 the priority.
 
 ### Phase 2: baseline build
-- iCube forked; builds with Xcode 27. A free Apple ID signing mode was added for device installs.
+- upstream forked; builds with Xcode 27. A free Apple ID signing mode was added for device installs.
 - Homebrew test programs boot on the device. Touch input works.
 
 ### Phase 3: no JIT
@@ -41,7 +41,7 @@ Docs: PLAN.md, PROGRESS.md, RESEARCH.md, BUILDING.md, BENCHMARKS.md, PERFORMANCE
 
 | Change | Effect |
 |---|---|
-| Compiled out iCube's always-on os_signpost markers | +158–198% headroom |
+| Compiled out upstream's always-on os_signpost markers | +158–198% headroom |
 | Branchy fast paths for float rounding and classification (bit-identical) | +4.3% |
 | Profile-guided optimization | +3.3–4.9% |
 | Metal instead of MoltenVK | 3–6% faster |
@@ -51,7 +51,7 @@ Docs: PLAN.md, PROGRESS.md, RESEARCH.md, BUILDING.md, BENCHMARKS.md, PERFORMANCE
 - **Rejected after measuring** (all within noise):
   - Full LTO.
   - Call-free NEON paired-singles.
-  - iCube's experimental Cached Interpreter FP flags.
+  - upstream's experimental Cached Interpreter FP flags.
   - Retraining PGO on Twilight Princess.
 - **Results with Twilight Princess** (the owner's own dump), Ordon area:
   - Full speed at 1x–8x internal resolution.
@@ -84,7 +84,7 @@ Docs: PLAN.md, PROGRESS.md, RESEARCH.md, BUILDING.md, BENCHMARKS.md, PERFORMANCE
   - The glass cube is a **real 3D model** (SceneKit custom refraction, dispersion and thin-film
     shader), live in menus and rendered once for small images.
   - App icon and launch screen are rendered from that model. All AI-generated art was removed.
-  - Covers that copied Nintendo box art, and the Dolphin/iCube logos, were replaced.
+  - Covers that copied Nintendo box art, and the Dolphin/Iridia logos, were replaced.
   - Sources are listed in ASSETS.md.
 - **Library home:**
   - A 3D carousel of glass game cases, with Continue / Title Screen.
@@ -98,7 +98,7 @@ Docs: PLAN.md, PROGRESS.md, RESEARCH.md, BUILDING.md, BENCHMARKS.md, PERFORMANCE
 ## Not done (blocks release)
 1. **Phase 5 remainder:**
    - Landscape, iPad and controller navigation are built but not yet tested on device.
-   - Secondary screens (save-state browser, controller hub, game properties) keep iCube's layout,
+   - Secondary screens (save-state browser, controller hub, game properties) keep upstream's layout,
      in dark mode.
    - The source-code link (`IridiaLinks.sourceCode`) is unset until the public repo exists (Phase 7).
    - Since this status was first written: Acknowledgements page added, device presets and Power

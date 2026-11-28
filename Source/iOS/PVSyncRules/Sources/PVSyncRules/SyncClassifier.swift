@@ -10,7 +10,7 @@ import Foundation
 ///
 /// Design
 /// ------
-/// - Paths are **relative to iCube's User directory** (the portable `User/`
+/// - Paths are **relative to Iridia's User directory** (the portable `User/`
 ///   folder), e.g. `"StateSaves/GALE01.s01"`, `"GC/USA/MemoryCardA.raw"`.
 /// - This is an **allow-list**: a file syncs only if it positively matches a
 ///   category below. Anything unrecognised returns `nil`. Never invert this
@@ -115,7 +115,7 @@ public enum SyncClassifier {
         // Global configuration.
         if top == "config", ext == "ini" { return .config }
 
-        // Per-game settings. NOTE: this file also contains cheats in iCube.
+        // Per-game settings. NOTE: this file also contains cheats in Iridia.
         if top == "gamesettings", ext == "ini" { return .gameSettings }
 
         // --- Everything else ---

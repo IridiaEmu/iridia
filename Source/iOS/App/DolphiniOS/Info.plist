@@ -2,8 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>ALTDeviceID</key>
-	<string>NotSet</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>
@@ -161,14 +159,6 @@
 			</dict>
 		</dict>
 	</dict>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_http._tcp</string>
-		<string>_webdav._tcp</string>
-		<string>_iridia-continuity._tcp</string>
-	</array>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Iridia uses your local network to reach game servers you add (such as WebDAV), to receive games from your computer over Wi-Fi, and to hand a game to your other devices.</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>app.iridia.continuity.play</string>

@@ -1,4 +1,4 @@
-# Plan: MetricKit (and crash/perf data) for iCube's app extensions — 2026-09-30
+# Plan: MetricKit (and crash/perf data) for Iridia's app extensions — 2026-09-30
 
 Request (user): "while on MetricKit, make sure extensions record important data there too."
 Written at the end of a long session; start a fresh session from this file.
@@ -6,13 +6,13 @@ Written at the end of a long session; start a fresh session from this file.
 ## Current state (verified 2026-09-30)
 
 - Extensions (Tuist `Source/iOS/App/Project.swift`): `LiveActivityExtension` (iOS/iPad/Catalyst,
-  ~line 448), a factory-built app extension (~line 558 — name it), `iCubeTopShelf` (tvOS, ~602),
-  `iCubeQuickLookPreview` (iOS, ~628).
+  ~line 448), a factory-built app extension (~line 558 — name it), `IridiaTopShelf` (tvOS, ~602),
+  `IridiaQuickLookPreview` (iOS, ~628).
 - None of them uses MetricKit, os_signpost, or Sentry. The only MetricKit hookup is in the main
   app: `options.enableMetricKit = true` in `SentryTelemetryService.configure()` (~line 165).
-- That hookup is currently crashing: Sentry ICUBE-A6, `-[SentryEvent isMetricKitEvent]:
+- That hookup is currently crashing: Sentry IRIDIA-A6, `-[SentryEvent isMetricKitEvent]:
   unrecognized selector` from `SentryMXManager.captureEvent` (sentry-cocoa 9.27.0, build
-  1790351911). Reported to the "Watchdog memory exhaustion in iCube" session, which owns
+  1790351911). Reported to the "Watchdog memory exhaustion in Iridia" session, which owns
   `SentryTelemetryService`. Coordinate before touching it.
 
 ## Answers (researched 2026-09-30, second session)
@@ -41,7 +41,7 @@ Written at the end of a long session; start a fresh session from this file.
 - `PVLibrarySnapshot/ExtensionTelemetry.swift`: one signpost interval per extension
   (ThumbnailLookup, PreviewBuild, TopShelfBuild, WidgetEntry), events SnapshotNoAppGroup /
   SnapshotDecodeFailed / SnapshotNewerSchema / CoverUnreadable, category "Extensions". Failures logged
-  at `.error`, timing at `.notice` (subsystem com.joemattiello.iCube, category = surface).
+  at `.error`, timing at `.notice` (subsystem com.joemattiello.Iridia, category = surface).
   `mxSignpost` where MetricKit exists, `os_signpost` on tvOS. `LibraryLookup.resolveWithOutcome`.
 - Wired into Thumbnail, Preview (also records an unreadable cover instead of silently falling back),
   Top Shelf (summary log moved .info → .notice so it persists), RecentGamesWidget. The widget ships
@@ -55,7 +55,7 @@ Written at the end of a long session; start a fresh session from this file.
   `ExtensionSignpostSample.init(MXSignpostMetric)` is the only MetricKit-typed code.
 - `App/Common/Services/ExtensionMetricsReporter.swift`: its own `MXMetricManagerSubscriber`, started
   from AppDelegate after `SentryTelemetryService.configure()`. Independent of Sentry's
-  `enableMetricKit` (ICUBE-A6 session may change that). Sends `SentrySDK.capture(message:)`
+  `enableMetricKit` (IRIDIA-A6 session may change that). Sends `SentrySDK.capture(message:)`
   "App extension failures" (warning) / "App extension timing" (info) with contexts `app_extensions`
   and `metrickit_payload` (window, app version, pid, iOS 26 `bundle_id` — tells us whether extension
   signposts are attributed to the app at all). Also listed in the fallback DolphiniOS.xcodeproj.
@@ -65,7 +65,7 @@ Written at the end of a long session; start a fresh session from this file.
 
 ## Device check still owed
 
-`log stream --device --predicate 'subsystem == "com.joemattiello.iCube" AND category IN {"thumbnail","preview","topshelf","widget"}'`
+`log stream --device --predicate 'subsystem == "com.joemattiello.Iridia" AND category IN {"thumbnail","preview","topshelf","widget"}'`
 while browsing a disc image in Files (thumbnail + preview) and opening Top Shelf on tvOS. MetricKit
 attribution can't be verified in-session (24 h payload delay).
 
@@ -98,7 +98,7 @@ attribution can't be verified in-session (24 h payload delay).
 2. If extensions receive their own payloads: subscribe in each extension's principal class and
    forward to Sentry (if the SDK runs there) or write to the App Group for the app to upload.
 3. If payloads only reach the app: rely on the app's existing subscriber (Sentry enableMetricKit,
-   once ICUBE-A6 is fixed) and make sure the signpost categories are distinctive per extension.
+   once IRIDIA-A6 is fixed) and make sure the signpost categories are distinctive per extension.
 4. Unit-test the helper's interval bookkeeping; device-verify by running each extension and
    waiting for the next daily payload (MetricKit is ~24 h delayed; Xcode "Simulate MetricKit
    Payloads" for the subscriber path).
@@ -106,7 +106,7 @@ attribution can't be verified in-session (24 h payload delay).
 ## Constraints
 
 - Shared checkout with other sessions: stage only your own files; check `git branch
-  --show-current` before editing (the iCube submodule sometimes gets detached at Provenance's
+  --show-current` before editing (the Iridia submodule sometimes gets detached at Provenance's
   pointer by other agents).
 - Tuist: new extension sources need `tuist generate --no-open`; extensions use
   GENERATE_INFOPLIST_FILE (see memory "Top Shelf / Quick Look extensions").

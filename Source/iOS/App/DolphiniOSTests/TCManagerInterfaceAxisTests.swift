@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// `TCManagerInterface.setAxisValueFor` applies the DSU deadzone / gain / smoothing knobs to
 /// ordinary analog axes only. IMU axes (Wiimote accel 625-630, gyro 631-636, Nunchuk accel

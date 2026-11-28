@@ -1,4 +1,4 @@
-# App Group `group.com.joemattiello.icube`
+# App Group `group.com.joemattiello.iridia`
 
 The Top Shelf and Quick Look extensions read a snapshot the app writes into this
 group. Automatic signing registers the group on first build when Xcode is allowed
@@ -7,10 +7,10 @@ fails with "Provisioning profile doesn't include the com.apple.security.applicat
 entitlement", do the portal steps once:
 
 1. developer.apple.com → Identifiers → App Groups → (+) → identifier
-   `group.com.joemattiello.icube`, description "iCube".
+   `group.com.joemattiello.iridia`, description "Iridia".
 2. Identifiers → App IDs → enable **App Groups** and tick the group on every shipping
    bundle id (see `appConfigs` in `Source/iOS/App/Project.swift`):
-   `com.joemattiello.iCube`, `-debug`, `-debug-jb`, `-jb`, `-ts`,
+   `com.joemattiello.Iridia`, `-debug`, `-debug-jb`, `-jb`, `-ts`,
    `-njb-patreon-beta`, `-patreon-beta-jb`, `-ts-patreon-beta`,
    and their extension ids (`<app id>.topshelf`, `<app id>.thumbnail`, `<app id>.preview`).
 3. Regenerate any manual profiles. Automatic signing does this itself.
@@ -23,7 +23,7 @@ artwork** because the process is not actually a member of the group. iFly hit th
 (`Scripts/release.sh` there passes `-allowProvisioningUpdates` for that reason).
 Check with:
 
-    codesign -d --entitlements :- /path/to/iCube.app | grep -A2 application-groups
+    codesign -d --entitlements :- /path/to/Iridia.app | grep -A2 application-groups
 
 ## Sideload / CI re-sign
 

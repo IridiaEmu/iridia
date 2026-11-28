@@ -1,5 +1,5 @@
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class WebSocketFrameTests: XCTestCase {
   func testAcceptKeyMatchesRFC6455Example() {

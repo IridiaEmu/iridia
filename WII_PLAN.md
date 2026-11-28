@@ -18,7 +18,7 @@ Wii was never removed from the core. Only parts of the UI were taken out in Phas
 | Virtual NAND (saves) | Built in, at `Library/Application Support/Iridia/Wii` | Keep; it's inside the hidden user folder, which the device backup already includes |
 | Wii disc formats (ISO, WBFS, WIA, RVZ, CISO, GCZ, NKit-as-ISO) and DOL/ELF homebrew | Built in | Show them; key rule below |
 | WAD (WiiWare/channels) | Built in (needs install into the NAND) | Later, if at all: install needs the key, and channels pull in system titles |
-| Wii Remote, Nunchuk, Classic emulation; touch pointer, gyro pointer, recenter, tilt | Built in (iCube base, rebuilt touch overlay) | Wire into the new Wii section; add the missing parts (section 3) |
+| Wii Remote, Nunchuk, Classic emulation; touch pointer, gyro pointer, recenter, tilt | Built in (upstream base, rebuilt touch overlay) | Wire into the new Wii section; add the missing parts (section 3) |
 | Library | One Dolphin list that would show Wii games on the GameCube shelf | Split: GameCube shelf shows GameCube only, new Wii section shows Wii |
 | Settings | Phase 7 removed the Wii section, Wii System Update, BootMii NAND import | Bring back a short Wii section; system update and NAND import stay out |
 | **Wii keys** | **Still compiled in** (`Core/IOS/IOSC.cpp`: retail, Korean and dev common keys; SD key) | **Remove** (section 2) |
@@ -106,7 +106,7 @@ GameCube builds of the same program): `benchmarks/wii/mac-opt-ab.txt`. Every one
 
 | Optimization | Applies to Wii | How checked |
 |---|---|---|
-| No JIT: Cached Interpreter + iCube CIR (block linking, micro-op pairs, fused paired-single sequences, compare-branch fusion) | Yes | Same CPU core in both modes; Wii profile shows the same handlers (`LinkBlock`, `PairMA`, `ExecuteFusedPsqSeqChained`, `CmpBranch`) at the same shares |
+| No JIT: Cached Interpreter + upstream CIR (block linking, micro-op pairs, fused paired-single sequences, compare-branch fusion) | Yes | Same CPU core in both modes; Wii profile shows the same handlers (`LinkBlock`, `PairMA`, `ExecuteFusedPsqSeqChained`, `CmpBranch`) at the same shares |
 | Memory fast path (`LoadStoreFast` through the BAT page table) | Yes, MEM2 included | `UpdateDBATMappings` fills the table from every active region incl. MEM2; IridiaBench with its data in MEM2 = MEM1 (0.965 vs 0.964) |
 | Wii extended BATs (HID4.SBE) | Yes | Same table (`DBATUpdated` adds BAT4-7 into it) |
 | Idle-loop skipping | Yes | Mostly idle IridiaBench x1: same per-frame cost in both modes |

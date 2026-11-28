@@ -2,7 +2,7 @@
 
 import CryptoKit
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// Unpack timing for big archives, run by hand: TEST_RUNNER_UNPACK_BENCH_DIR=<folder of archives> with an
 /// expected.sha256 (shasum -a 256 format) one level up. Each archive is unpacked through the app's own code,

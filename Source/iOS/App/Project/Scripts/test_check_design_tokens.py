@@ -28,9 +28,9 @@ class CountTests(unittest.TestCase):
 
     def test_ignores_tokens_and_variables(self):
         for line in [
-            'RoundedRectangle(cornerRadius: ICubeDesign.Radius.large.rawValue)',
+            'RoundedRectangle(cornerRadius: IridiaDesign.Radius.large.rawValue)',
             '.stroke(c, lineWidth: width)',
-            '.font(icube.font(.body))',
+            '.font(iridia.font(.body))',
             'Color.clear',
             'Color.white.opacity(0.2)',
         ]:
@@ -55,7 +55,7 @@ class CountTests(unittest.TestCase):
         self.assertEqual(self.count('#if !os(tvOS)\n.navigationTitle("A")\n#endif', "Common/Swift/TVFoo.swift"), 0)
 
     def test_exempt_paths(self):
-        self.assertTrue(cdt.is_exempt("Common/Swift/MenuKit/ICubeDesign+Focus.swift"))
+        self.assertTrue(cdt.is_exempt("Common/Swift/MenuKit/IridiaDesign+Focus.swift"))
         self.assertTrue(cdt.is_exempt("Common/Swift/Debug/DebugAPIRoutes.swift"))
         self.assertTrue(cdt.is_exempt("Common/Swift/MotionDebugView.swift"))
         self.assertFalse(cdt.is_exempt("Common/Swift/GameGridItem.swift"))

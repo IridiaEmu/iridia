@@ -14,7 +14,7 @@ import Foundation
 /// GameCube saves live in **region-wide** memory-card images and Wii saves live
 /// in a **shared NAND tree**, "this game's saves" is unavoidably *every* game's
 /// saves for that region or on that NAND. That is the right trade for a handoff
-/// and it is spelled out on `ICubeContinuityFileProvider`.
+/// and it is spelled out on `IridiaContinuityFileProvider`.
 ///
 /// A library pull is a different act with a different counterparty. The peer
 /// browsing may be a friend's device, or a device the owner paired once and
@@ -25,12 +25,12 @@ import Foundation
 ///
 /// If you are here to add a kind to that array, the question to answer first is
 /// not "is this file small?" but "would the owner expect a stranger who copied
-/// one game to receive it?". For every user-data category iCube has, the answer
+/// one game to receive it?". For every user-data category Iridia has, the answer
 /// is no:
 ///
 ///   * memory cards and Wii saves — region- and NAND-wide, as above;
 ///   * save states — the owner's progress, plus a screenshot of their screen;
-///   * per-game INIs — iCube stores **cheats** in the same file
+///   * per-game INIs — Iridia stores **cheats** in the same file
 ///     (`SyncableFileType.gameSettings`), and they are the owner's, not the
 ///     title's;
 ///   * config — device-specific, and pushing it at a peer is hostile even when

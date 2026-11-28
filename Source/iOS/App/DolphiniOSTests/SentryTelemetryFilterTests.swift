@@ -1,7 +1,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class SentryBuildEnvironmentTests: XCTestCase {
   func testDebugBuildIsDevelopmentWhateverTheDistribution() {
@@ -70,7 +70,7 @@ final class SentryBreadcrumbFilterTests: XCTestCase {
   }
 }
 
-/// ICUBE-9P: the app is the unit-test host, so Sentry started inside test runs and filed XCTest's
+/// IRIDIA-9P: the app is the unit-test host, so Sentry started inside test runs and filed XCTest's
 /// own main-thread waits as fatal app hangs. Test hosts must not start Sentry.
 final class SentryUnitTestHostTests: XCTestCase {
   func testTestHostIsDetectedFromTheXCTestEnvironment() {

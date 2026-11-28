@@ -111,7 +111,7 @@ final class LibrarySnapshotScheduler {
       DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     },
     beginBackgroundTask: @escaping (@escaping () -> Void) -> UIBackgroundTaskIdentifier = { expiration in
-      UIApplication.shared.beginBackgroundTask(withName: "icube.librarysnapshot", expirationHandler: expiration)
+      UIApplication.shared.beginBackgroundTask(withName: "iridia.librarysnapshot", expirationHandler: expiration)
     },
     endBackgroundTask: @escaping (UIBackgroundTaskIdentifier) -> Void = { UIApplication.shared.endBackgroundTask($0) }
   ) {

@@ -4,7 +4,7 @@
 import SwiftUI
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsRowFactoryTests: XCTestCase {
   func test_toggle_setReachesTheCallback_andDescriptionIsKept() {

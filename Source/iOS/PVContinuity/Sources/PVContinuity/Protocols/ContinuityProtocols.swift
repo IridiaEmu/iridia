@@ -17,7 +17,7 @@ public enum LocalFileStatus: Sendable, Equatable {
     case presentDiffering
 }
 
-/// Bridges the kit to iCube's file layout. The app adapter knows about the
+/// Bridges the kit to Iridia's file layout. The app adapter knows about the
 /// User directory, `StateSaves/`, the GameCube memory-card folders, the Wii
 /// NAND save subtree and the `Software/` ROM directory.
 ///

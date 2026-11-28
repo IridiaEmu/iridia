@@ -1,7 +1,7 @@
-# iCube fork-patch inventory
+# upstream fork-patch inventory
 
 Checklist for the next upstream Dolphin merge: every file under `Source/Core`,
-`Source/UnitTests`, `CMakeLists.txt`, `CMake/`, and `Externals/` that iCube
+`Source/UnitTests`, `CMakeLists.txt`, `CMake/`, and `Externals/` that upstream
 touches relative to upstream, why, and how to carry it forward.
 Base tag: **2509** (`f0519d4f6c`). Generated: **2026-09-15**.
 Regenerate with:
@@ -23,7 +23,7 @@ in the plain interpreter. Built up over ~35 commits (M0 → M9 milestones,
 | `Core/PowerPC/CachedInterpreter/CachedInterpreter.h` | +471/-4 | Declares the new fast-path/specialization entry points and per-block metadata used by the .cpp above. | Re-port alongside CachedInterpreter.cpp. |
 | `CachedInterpreterIR.h` / `.cpp` (2026-09-16) | +40/-30 | IRInst 104 → 64 bytes (one cache line, `static_assert`ed): the six per-node region base/mask fields became one `const IRMemBases*` to a struct owned by the CIR (`m_mem_bases`, refreshed in `PassPICLoadStore`), and `opinfo_flags` is `u32` (only FL_RC_BIT/FL_RC_BIT_F/FL_LOADSTORE/FL_USE_FPU are read; `static_assert`ed at the stamp site). Footprint win; the dispatcher's instruction-level profile kept the same shape, so no big throughput claim. | Carry as-is; if upstream adds flags above bit 32 that the IR needs, widen the field and re-check the size assert. |
 | `Core/PowerPC/MMU.cpp` / `.h` (2026-09-16) | +12/-2 | `Memcheck` split into a `DOLPHIN_FORCE_INLINE` `HasAny()` fast check + out-of-line `MemcheckSlow`; LTO had left the whole thing out of line on every guest access (~1 % of the CPU thread → 0 samples). | Take upstream then re-apply (3-line change). |
-| `CachedInterpreterIR.cpp` threaded dispatch (2026-09-16) | +170/-0 | `ExecuteOneBlock` uses computed-goto (labels-as-values) dispatch under `ICUBE_IR_THREADED_DISPATCH`; the switch loop is kept as the fallback. Each IR vector gets a sentinel `EndBlock{0,0,0}` appended in DoJit (after the M1 self-check and the passes) so the hot dispatch has no end-of-vector compare — with the compare in front of the indirect branch LLVM folded every handler's dispatch into one shared tail (3 `br` in the function); without it there are 19, one per handler. Measured: executor self time 36.4 % → 32.9 % of the CPU thread (NSMBW, core 6), no fps change. | Carry as-is; the table order must mirror the IROp enum (static_assert on first/last). Verify with `otool -tV libdolphin.dylib` and count `br` in ExecuteOneBlock ≥ 18 — bitcode objects can't be checked before the LTO link. |
+| `CachedInterpreterIR.cpp` threaded dispatch (2026-09-16) | +170/-0 | `ExecuteOneBlock` uses computed-goto (labels-as-values) dispatch under `IRIDIA_IR_THREADED_DISPATCH`; the switch loop is kept as the fallback. Each IR vector gets a sentinel `EndBlock{0,0,0}` appended in DoJit (after the M1 self-check and the passes) so the hot dispatch has no end-of-vector compare — with the compare in front of the indirect branch LLVM folded every handler's dispatch into one shared tail (3 `br` in the function); without it there are 19, one per handler. Measured: executor self time 36.4 % → 32.9 % of the CPU thread (NSMBW, core 6), no fps change. | Carry as-is; the table order must mirror the IROp enum (static_assert on first/last). Verify with `otool -tV libdolphin.dylib` and count `br` in ExecuteOneBlock ≥ 18 — bitcode objects can't be checked before the LTO link. |
 | `CachedInterpreter.{h,cpp}` / `CachedInterpreterIR.{h,cpp}` lmw/stmw outlined (2026-09-16) | +130/-90 | `LoadStoreMultiplePIC<store>` (private static, `[[gnu::noinline]]`, reached by a tail call, falls back itself) takes the lmw/stmw pre-scan+copy loops out of `LoadStoreDFormPIC` (core 5) and `LoadStorePIC` (core 6). Those loops were the only high-pressure region, so LLVM saved six callee-saved pairs on the path every load/store took; now only fp/lr remain (for the generic-handler fallback call). F-Zero core 5: handler 12.9 % → 9.9 % of the emulation thread; stack-op samples inside it ~16 % → 12.6 %. | Carry as-is; if upstream changes the PIC operands layout, update the structured binding in the core 5 helper. Static check: `otool -tV`, the handler must have no `x19..x28` references. |
 | `CachedInterpreter.cpp` / `CachedInterpreterIR.cpp` FP D-form PIC (2026-09-16) | +110/-4 | lfs/lfsu/lfd/lfdu/stfs/stfsu/stfd/stfdu (opcodes 48-55) admitted to the direct-pointer path on both tiers (emit gate + `PICLoadStoreApplies`), with exact cases mirroring Interpreter_LoadStore.cpp (`ConvertToDouble` fill / PS0-only / `ConvertToSingle`); X-form FP and psq_* stay generic. F-Zero core 5: `Interpreter::lfs` and the u32 MMU read path gone, MMU write path 5.9 % → 4.2 %; net ≈ 1 point of the emulation thread. | Carry as-is; if upstream changes lfs/stfs conversion semantics, mirror them here. Validate modes compare GPRs/memory only, not FPRs. |
 | `CachedInterpreter.{h,cpp}` InterpretBcx (2026-09-17) | +55/-2 | Conditional-branch terminal: `bcx` (opcode 16) block terminals are emitted as `InterpretBcx` (same `InterpretOperands` payload as `Interpret<true>`) and inlined in the executor's callback chain; same math as `Interpreter::bcx` minus branch watch, so only emitted when debugging is off. Chibi-Robo core 5: `Interpreter::bcx` 8.2 % → 0, executor absorbed ~5 points, net ≈ 3 points of the CPU thread. | Take upstream then re-apply; if upstream changes bcx semantics (BO decode, LK), mirror them. |
@@ -119,7 +119,7 @@ internal-resolution controller, and new stall/perf instrumentation.
 | `AbstractGfx.h` | +52/-0 | Declares the compute EFB/XFB acceleration entry points used by the Metal backend. | Take upstream then re-apply. |
 | `BoundingBox.cpp` / `.h` | +6/-3 | Cross-backend bounding-box sync-mode changes (`GFX_BBOX_SYNC_MODE`). | Take upstream then re-apply. |
 | `VideoConfig.cpp` / `.h` | +19/-4 | Registers/exposes the new GFX config knobs (compute vertex decode, MSAA/SSAA/bbox-sync/Metal knobs surfaced to SwiftUI). | Take upstream then re-apply. |
-| `Statistics.cpp`, `OnScreenDisplay.cpp` / `.h` | +19/-2 | Anchors Dolphin's ImGui HUD/OSD overlays below iCube's floating toolbar. | Take upstream then re-apply. |
+| `Statistics.cpp`, `OnScreenDisplay.cpp` / `.h` | +19/-2 | Anchors Dolphin's ImGui HUD/OSD overlays below upstream's floating toolbar. | Take upstream then re-apply. |
 | `AsyncRequests.h` | +6/-0 | Stall instrumentation hook. | Take upstream then re-apply. |
 | `VideoCommon/CMakeLists.txt` | +7/-1 | Adds `StallMetrics.*`/`AutoIRController.*`/`TextureDecoder_arm64.cpp` etc. to the build. | Take upstream then re-apply. |
 | `VideoBackends/{D3D,D3D12,Null,OGL,Software,Vulkan}/*BoundingBox.*` | 1-2 lines each | Mechanical signature follow-through from the `BoundingBox.*` sync-mode change above; these backends don't ship on iOS/tvOS but must still compile. | Take upstream then re-apply (mechanical). |
@@ -200,7 +200,7 @@ Console.app shows no TXM/mprotect panic alerts.
 | `Core/HW/VideoInterface.cpp` / `.h` | +159/-0 | Adds the "VI skip" fast-forward/adaptive-clock hooks (`GFX_HACK_VI_SKIP_MODE`, `GFX_HACK_VI_DECIMATE_INTERLACE`) and stall instrumentation; bounded Auto-VISkip gating. | Re-port onto upstream API — touches VI timing directly, test carefully for AV-sync regressions. |
 | `Core/HW/Memmap.cpp` | +14/-16 | `madvise` paging hints for unified memory on iOS/Apple Silicon (net removal of an earlier `UpdateLogicalMemory` merge optimization that was reverted for a bug). | Take upstream then re-apply; note the prior revert before reapplying anything here. |
 | `Core/HW/DVD/DVDThread.cpp` | +2/-0 | Names the DVD read thread for profiling (Instruments/os_signpost visibility). | Take upstream then re-apply (trivial). |
-| `Core/HW/WiimoteEmu/WiimoteEmu.h`, `WiimoteReal/WiimoteReal.cpp` | 1-3 lines each | Mechanical follow-through, no iCube-specific logic beyond upstream merges. | Take upstream (essentially untouched). |
+| `Core/HW/WiimoteEmu/WiimoteEmu.h`, `WiimoteReal/WiimoteReal.cpp` | 1-3 lines each | Mechanical follow-through, no Iridia-specific logic beyond upstream merges. | Take upstream (essentially untouched). |
 
 Owner test: VI-skip and adaptive-clock combination doesn't desync audio
 from video over a 5+ minute play session; DVD-heavy title (frequent disc
@@ -250,7 +250,7 @@ MoltenVK/lwmem/zlib-ng linker errors.
 
 `Source/iOS/**` (the SwiftUI app shell, settings UI, debug HTTP server, and
 all Swift-side glue), `Data/Sys/GameSettings` (per-game `.ini` overrides
-curated for iCube), `build/` (checked-in prebuilt `PVlibDolphin` xcframework
+curated for upstream), `build/` (checked-in prebuilt `PVlibDolphin` xcframework
 artifacts consumed by the parent Provenance workspace), and `Tools/mcp`
 (the on-device debug MCP server) are entirely fork-authored additions with
 no upstream counterpart — they are out of scope for merge conflicts and

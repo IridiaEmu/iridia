@@ -22,6 +22,7 @@ public:
   ~Motor();
 
   bool StartEngine();
+  void SetUpEngine();
 
   std::string GetName() const override;
   void SetState(ControlState state) override;

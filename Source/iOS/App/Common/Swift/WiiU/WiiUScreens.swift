@@ -69,7 +69,7 @@ struct WiiUSettingsView: View {
           .disabled(store.isBusy)
         }
       } header: { Text(L("Full Version")) } footer: {
-        Text(restoreMessage ?? L("One purchase unlocks GameCube, Wii and Wii U games. Without it, each Wii U game plays in free play sessions of 20 minutes."))
+        Text(restoreMessage ?? (IridiaUnlock.isUnlocked ? UnlockText.unlockedFooter : UnlockText.settingsFooter))
       }
       Section {
         Toggle(L("Show speed"), isOn: $showSpeed)
@@ -100,6 +100,7 @@ struct WiiUSettingsView: View {
         Text(L("Touch controls hide when you use a game controller."))
           .font(.footnote).foregroundStyle(WiiUTheme.dim)
         Button(action: onControllers) { Label(L("Game Controllers"), systemImage: "gamecontroller") }
+        PadBackdropRow(console: .wiiU)
       }
       Section {
         Picker(L("Layout for new games"), selection: $defaultLayout) {
@@ -131,8 +132,7 @@ struct WiiUSettingsView: View {
       }
     }
     .foregroundStyle(WiiUTheme.ink)
-    .navigationTitle(L("Wii U Settings"))
-    .menuClose { dismiss() }
+    .menuClose(title: L("Wii U Settings")) { dismiss() }
     .wiiUScreen()
   }
 }
@@ -183,16 +183,15 @@ struct WiiUHelpView: View {
         Text(L("Tap the pause button at the top right for the pause menu."))
       }
       Section(L("Free play")) {
-        Text(L("Without the full version, each Wii U game plays for 20 minutes at a time. You can start as many sessions as you like. Time in the pause menu doesn't count."))
+        Text(UnlockText.join(UnlockText.freePlay, L("Time in the pause menu doesn't count.")))
       }
       Section(L("About Wii U support")) {
-        Text(L("Wii U support is experimental. It needs a device with 8 GB of memory. Speed depends on the game and on how warm the device is."))
+        Text(L("Wii U support is experimental. It needs a device with at least 4 GB of memory. On 4 GB devices, lighter games may run, and large games like Breath of the Wild may not run or may close. Speed depends on the game and on how warm the device is."))
         Text(L("Online features are not available."))
       }
     }
     .foregroundStyle(WiiUTheme.ink)
-    .navigationTitle(L("Help"))
-    .menuClose { dismiss() }
+    .menuClose(title: L("Help")) { dismiss() }
     .wiiUScreen()
   }
 }
@@ -236,9 +235,7 @@ struct WiiUFilesGuideView: View {
       }
     }
     .foregroundStyle(WiiUTheme.ink)
-    .navigationTitle(L("Add Games with Files"))
-    .navigationBarTitleDisplayMode(.inline)
-    .menuClose { dismiss() }
+    .menuClose(title: L("Add Games with Files"), large: false) { dismiss() }
     .wiiUScreen()
   }
 }
@@ -297,6 +294,12 @@ struct WiiUDiscKeyView: View {
       }
     }
     .foregroundStyle(WiiUTheme.ink)
+    .onAppear {
+      if let pending = model.keyMessage {
+        message = pending
+        model.keyMessage = nil
+      }
+    }
     .navigationTitle(L("Disc Key Needed"))
     .navigationBarTitleDisplayMode(.inline)
     .menuClose { dismiss() }
@@ -309,7 +312,7 @@ struct WiiUDiscKeyView: View {
       guard let url = urls.first else { return }
       let accessed = url.startAccessingSecurityScopedResource()
       defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-      guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+      guard let text = WiiUImport.readText(url) else {
         message = L("That file couldn't be read. Choose a text file with your disc's key.")
         return
       }
@@ -321,7 +324,14 @@ struct WiiUDiscKeyView: View {
   private func add(_ text: String) {
     typing = false
     message = nil
-    do { _ = try model.addDiscKeys(text) } catch {
+    // The common key is the same on every console and never opens a disc: say so instead of saving it.
+    let lines = text.split(whereSeparator: \.isNewline)
+    let kept = lines.filter { line in WiiUImport.key(in: line).map { !CemuBridge.isCommonKey($0) } ?? true }
+    if kept.count < lines.count, !kept.contains(where: { WiiUImport.key(in: $0) != nil }) {
+      message = L("That's the Wii U common key, not a disc key. Each disc has its own key: enter the disc key for this copy.")
+      return
+    }
+    do { _ = try model.addDiscKeys(kept.joined(separator: "\n")) } catch {
       message = error.localizedDescription
       return
     }
@@ -332,7 +342,7 @@ struct WiiUDiscKeyView: View {
         dismiss()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { model.play(opened) }
       } else {
-        message = L("That key doesn't open this disc. Check that it's the key for this disc.")
+        message = L("Saved, but this key doesn't unlock this game. Check that it's the disc key for this copy.")
       }
     }
   }
@@ -341,7 +351,13 @@ struct WiiUDiscKeyView: View {
 /// "Unlock Full Version" in the Wii U tab's look. Shown when a free play session ends and from the tab's header
 /// and Settings. Same product, purchase and restore as the GameCube screen.
 struct WiiUUnlockView: View {
-  enum Context { case sessionEnded, browsing }
+  enum Context: Equatable {
+    /// The free minutes ran out during a game.
+    case timeUp(backIn: TimeInterval)
+    /// Opening a game when the Wii U's free minutes are used up.
+    case locked(backIn: TimeInterval)
+    case browsing
+  }
 
   let context: Context
   /// Called after a successful purchase or restore.
@@ -357,6 +373,27 @@ struct WiiUUnlockView: View {
     return String(format: L("Unlock for %@"), price)
   }
 
+  private var title: String {
+    switch context {
+    case .timeUp: UnlockText.timeUpTitle
+    case .locked(let backIn): UnlockText.lockedTitle(backIn)
+    case .browsing: L("Unlock Full Version")
+    }
+  }
+
+  private var bodyText: String {
+    switch context {
+    case .timeUp(let backIn): UnlockText.wiiUTimeUpBody(backIn: backIn)
+    case .locked: UnlockText.lockedBody(on: .wiiU)
+    case .browsing: UnlockText.summary + "\n\n" + UnlockText.freePlay
+    }
+  }
+
+  private var isTimeUp: Bool {
+    if case .timeUp = context { return true }
+    return false
+  }
+
   var body: some View {
     ZStack {
       WiiUTheme.stage
@@ -367,13 +404,11 @@ struct WiiUUnlockView: View {
             .accessibilityHidden(true)
 
           VStack(spacing: 8) {
-            Text(context == .sessionEnded ? L("Free play session over") : L("Unlock Full Version"))
+            Text(title)
               .font(.system(size: 28, weight: .bold))
               .foregroundStyle(WiiUTheme.ink)
               .multilineTextAlignment(.center)
-            Text(context == .sessionEnded
-                 ? L("The game is paused. Unlock the full version to keep playing, or quit and start another free 20-minute session whenever you like. Quitting keeps everything the game has saved.")
-                 : L("Wii U free play sessions last 20 minutes, and you can start as many as you like. One purchase removes the limit for GameCube, Wii and Wii U games."))
+            Text(bodyText)
               .font(.system(size: 15))
               .foregroundStyle(WiiUTheme.soft)
               .multilineTextAlignment(.center)
@@ -381,10 +416,7 @@ struct WiiUUnlockView: View {
           .padding(.horizontal, 24)
 
           VStack(alignment: .leading, spacing: 12) {
-            benefit("infinity", L("Unlimited play time in GameCube, Wii and Wii U games"))
-            benefit("gauge.with.dots.needle.67percent", L("Hide the speed readout"))
-            benefit("sparkles", L("Every feature, plus future updates"))
-            benefit("checkmark.seal", L("One-time purchase. No subscription, no ads."))
+            ForEach(UnlockText.benefits, id: \.1) { benefit($0.0, $0.1) }
           }
           .padding(18)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -425,7 +457,7 @@ struct WiiUUnlockView: View {
                 Text(L("Restore Purchases")).frame(maxWidth: .infinity, minHeight: 50).wiiUSurface(radius: 25)
               }
               Button(action: onDismiss) {
-                Text(context == .sessionEnded ? L("Quit Game") : L("Not now"))
+                Text(isTimeUp ? L("Quit Game") : L("Not now"))
                   .frame(maxWidth: .infinity, minHeight: 50).wiiUSurface(radius: 25)
               }
             }

@@ -1,4 +1,4 @@
-# SwiftFormat configuration for iCube (DolphiniOS) app layer.
+# SwiftFormat configuration for Iridia (DolphiniOS) app layer.
 # Conservative: formatting / whitespace / redundancy only. No semantic rewrites.
 # swiftformat owns ALL formatting; swiftlint's formatting rules are disabled
 # (see .swiftlint.yml) so the two tools don't ping-pong on repeated runs.

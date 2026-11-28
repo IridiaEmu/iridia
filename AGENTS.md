@@ -1,6 +1,6 @@
 # Agent workflow guide
 
-This repository is a Dolphin emulator fork with an iOS/tvOS app (**iCube**). Most agent work happens in `Source/iOS/App/` (Swift/ObjC UI) or `Source/Core/` (C++ emulator).
+This repository is a Dolphin emulator fork with an iOS/tvOS app (**Iridia**). Most agent work happens in `Source/iOS/App/` (Swift/ObjC UI) or `Source/Core/` (C++ emulator).
 
 **Start with [`docs/HANDOFF.md`](docs/HANDOFF.md)**: current state, the owner's priorities (tvOS library), the design system, and the traps.
 
@@ -23,7 +23,7 @@ brew install cmake ninja tuist bartycrouch
 cd Source/iOS/App && tuist generate
 ```
 
-Open `Source/iOS/App/iCube.xcworkspace`. Do **not** rely on the root `Readme.md` iOS section alone — use `Source/iOS/BUILDING.md`.
+Open `Source/iOS/App/Iridia.xcworkspace`. Do **not** rely on the root `Readme.md` iOS section alone — use `Source/iOS/BUILDING.md`.
 
 For **iOS Simulator** builds, rebuild the xcframework with simulator slices first:
 
@@ -37,12 +37,12 @@ Prefer targeted checks over full core rebuilds:
 
 1. **Swift/ObjC UI only** — build the app scheme without touching C++:
    ```sh
-   xcodebuild -workspace Source/iOS/App/iCube.xcworkspace \
-     -scheme "iCube (NJB)" -configuration "Debug (Non-Jailbroken)" \
+   xcodebuild -workspace Source/iOS/App/Iridia.xcworkspace \
+     -scheme "Iridia (NJB)" -configuration "Debug (Non-Jailbroken)" \
      -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO build
    ```
 2. **C++ core change** — expect a long rebuild via `BuildiOSXCFramework.py` or the Xcode **Build Dolphin Core** phase.
-3. **Unit tests** — `iCubeTests` target via scheme `iCube (NJB)` test action.
+3. **Unit tests** — `IridiaTests` target via scheme `Iridia (NJB)` test action.
 
 ## Conventions
 
@@ -53,10 +53,10 @@ Prefer targeted checks over full core rebuilds:
 
 ## What not to do
 
-- Do not commit `Source/iOS/App/iCube.xcodeproj` or `iCube.xcworkspace` (gitignored; Tuist-generated).
+- Do not commit `Source/iOS/App/Iridia.xcodeproj` or `Iridia.xcworkspace` (gitignored; Tuist-generated).
 - Do not assume simulator builds work out of the box — the committed xcframework may be device-only.
 - Do not run a full Dolphin desktop build to validate an iOS UI tweak.
 
 ## CI reference
 
-GitHub Actions workflow: `.github/workflows/build.yml` — builds the PVlibDolphin xcframework, runs `tuist generate`, then archives the `iCube (NJB)` / `iCube (JB)` schemes from `iCube.xcworkspace`. `release.yml` does the same for a published release. There is no committed Xcode project.
+GitHub Actions workflow: `.github/workflows/build.yml` — builds the PVlibDolphin xcframework, runs `tuist generate`, then archives the `Iridia (NJB)` / `Iridia (JB)` schemes from `Iridia.xcworkspace`. `release.yml` does the same for a published release. There is no committed Xcode project.

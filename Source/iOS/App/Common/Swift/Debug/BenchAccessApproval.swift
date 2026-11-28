@@ -23,7 +23,7 @@ final class BenchAccessApproval {
   static let shared = BenchAccessApproval()
 
   /// Remembered "Always Allow" addresses.
-  private static let allowedDefaultsKey = "ICubeBenchAllowedClients"
+  private static let allowedDefaultsKey = "IridiaBenchAllowedClients"
   /// Cleared on every launch: an "Allow Once" lasts for this app session.
   private var sessionAllowed: Set<String> = []
   /// Addresses with a prompt already on screen, so a retrying client does not

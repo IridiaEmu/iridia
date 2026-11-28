@@ -762,7 +762,7 @@ std::string GetExeDirectory()
 static std::string CreateSysDirectoryPath()
 {
 #define SYS_FOLDER_NAME "Sys"
-// iCube: the app bundles Data/Sys as a top-level "Sys" folder reference, not under Contents/Resources.
+// Iridia: the app bundles Data/Sys as a top-level "Sys" folder reference, not under Contents/Resources.
 #if defined(_WIN32) || defined(LINUX_LOCAL_DEV) || defined(IPHONEOS)
 #define SYSDATA_DIR SYS_FOLDER_NAME
 #elif defined __APPLE__

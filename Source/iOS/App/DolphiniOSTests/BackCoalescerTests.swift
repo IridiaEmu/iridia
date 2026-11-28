@@ -4,7 +4,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Spec §4.1: the release of the press that opened a menu arrives as an exit/back command on tvOS and
 /// must not close it. Everything after the window is honoured.

@@ -74,7 +74,7 @@ public:
 
   SurfaceInfo GetSurfaceInfo() const override;
 
-  // Compute-shader EFB/XFB acceleration (iCube native-Metal moat).
+  // Compute-shader EFB/XFB acceleration (Iridia native-Metal moat).
   // Gated behind Config::GFX_USE_COMPUTE_EFBXFB at the VideoCommon call sites.
   bool TryComputeBlitRGBA8(AbstractTexture* dst, const MathUtil::Rectangle<int>& dst_rc,
                            const AbstractTexture* src,

@@ -1,11 +1,11 @@
-Package: com.joemattiello.iCube
-Name: iCube
+Package: com.joemattiello.Iridia
+Name: Iridia
 Version: VERSION_NUMBER
 Architecture: iphoneos-arm64
 Description: A GameCube and Wii emulator for iOS
 Homepage: https://oatmealdome.me/
-Depiction: https://cydia.oatmealdome.me/depictions/?p=com.joemattiello.iCube
+Depiction: https://cydia.oatmealdome.me/depictions/?p=com.joemattiello.Iridia
 Maintainer: OatmealDome <julian@oatmealdome.me>
 Author: OatmealDome <julian@oatmealdome.me>
 Section: Games
-Conflicts: com.joemattiello.iCube-patreon-beta (<= 2.1.0-230)
+Conflicts: com.joemattiello.Iridia-patreon-beta (<= 2.1.0-230)

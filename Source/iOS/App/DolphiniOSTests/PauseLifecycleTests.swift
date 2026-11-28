@@ -4,7 +4,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Resign-active / become-active against the arbiter: the app-inactive claim must pause a running game
 /// and must never resume one that another holder (pause menu, Settings, the user's pause) keeps paused.

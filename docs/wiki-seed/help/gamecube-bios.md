@@ -2,7 +2,7 @@
 
 ## Do you actually need this?
 
-**No, not to play games.** iCube can boot straight into a GameCube or Wii
+**No, not to play games.** Iridia can boot straight into a GameCube or Wii
 disc without any BIOS file — this is called High-Level Emulation (HLE) and
 it's the default. You only need the real GameCube BIOS (called the **IPL**,
 short for Initial Program Loader) if you want to:
@@ -23,7 +23,7 @@ and Japan (NTSC-J) consoles.
 
 ## Where to get one
 
-You must dump the IPL from a GameCube console **you own**. iCube does not
+You must dump the IPL from a GameCube console **you own**. Iridia does not
 provide, link to, or endorse any source of pre-dumped BIOS files — obtaining
 one from anywhere other than your own hardware may be illegal depending on
 your local copyright law.
@@ -39,17 +39,17 @@ recommended, since they change over time):
 ## Where it goes
 
 Once you have a dump named appropriately for your console's region, place it
-in iCube's **User Folder**, inside the `GC` subdirectory, in the folder for
+in Iridia's **User Folder**, inside the `GC` subdirectory, in the folder for
 your region (e.g. `GC/USA/`, `GC/EUR/`, `GC/JAP/`). You can see the exact
-path iCube is using for its User Folder in **Settings → Debug →
+path Iridia is using for its User Folder in **Settings → Debug →
 Environment → User Folder**.
 
-After copying the file into place, relaunch the game — iCube picks up newly
+After copying the file into place, relaunch the game — Iridia picks up newly
 added BIOS files automatically.
 
 ## Still seeing "GameCube BIOS (IPL) isn't installed"?
 
-This message means iCube specifically tried to boot the GameCube Main Menu
+This message means Iridia specifically tried to boot the GameCube Main Menu
 (not a game) and couldn't find a matching-region IPL dump. Either:
 
 * Add the correct region's IPL file as described above, or

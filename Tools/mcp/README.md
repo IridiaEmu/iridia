@@ -1,11 +1,11 @@
-# icube-debug MCP
+# iridia-debug MCP
 
-A FastMCP server that drives a running iCube (Provenance's Dolphin fork)
+A FastMCP server that drives a running Iridia (Provenance's Dolphin fork)
 build over its on-device debug API: settings, save states, frame stepping,
 screenshots, logs, live events, and comparison against upstream Dolphin.
 
 Full HTTP/WebSocket route reference: `docs/dev/debug-api.md` in the repo
-root. This package (`icube_debug`) is a thin MCP wrapper around that API —
+root. This package (`iridia_debug`) is a thin MCP wrapper around that API —
 read the route doc for exact request/response shapes, status codes, and the
 `/ws/events` message schema.
 
@@ -31,7 +31,7 @@ uv sync
 ## Registering with Claude Code
 
 ```bash
-claude mcp add icube -- uv --directory /ABS/PATH/TO/Tools/mcp run icube-debug-mcp
+claude mcp add iridia -- uv --directory /ABS/PATH/TO/Tools/mcp run iridia-debug-mcp
 ```
 
 Use an absolute path to `Tools/mcp` (Claude Code launches the server from
@@ -40,10 +40,10 @@ blocks waiting for a client, so don't run it directly in a terminal you
 plan to keep using.
 
 `pyproject.toml` declares a console-script entry point
-(`icube-debug-mcp = "icube_debug.server:main"`) and `[tool.uv] package =
-true`, so `uv sync` installs it and `uv run icube-debug-mcp` works directly
+(`iridia-debug-mcp = "iridia_debug.server:main"`) and `[tool.uv] package =
+true`, so `uv sync` installs it and `uv run iridia-debug-mcp` works directly
 (verified locally: prints the FastMCP startup banner then blocks on stdio).
-The equivalent `uv run python -m icube_debug.server` form still works too
+The equivalent `uv run python -m iridia_debug.server` form still works too
 if you prefer it.
 
 ## Device settings keys vs. oracle keys — do not mix these up
@@ -70,7 +70,7 @@ and the oracle doesn't know about device keys at all.
 
 ## `config.toml`
 
-On first run, `~/.icube-debug/config.toml` is created with defaults:
+On first run, `~/.iridia-debug/config.toml` is created with defaults:
 
 ```toml
 [oracle]
@@ -130,7 +130,7 @@ Not run by CI or by any automated task — this requires a physical device on
 
 ```bash
 cd Tools/mcp
-uv run python -m icube_debug.smoke
+uv run python -m iridia_debug.smoke
 ```
 
 or, from `Source/iOS/App`:

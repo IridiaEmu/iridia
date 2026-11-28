@@ -12,7 +12,7 @@
 #import "FoundationStringUtil.h"
 #import "LocalizationUtil.h"
 #import "MainSceneCoordinator.h"
-#import "iCube-Swift.h"
+#import "Iridia-Swift.h"
 
 @interface MsgAlertManager ()
 
@@ -57,7 +57,7 @@ static bool MsgAlert(const char* caption, const char* text, bool question, Commo
                                                  text:foundationText ?: @""
                                              question:question];
 
-  // iCube: the GameCube BIOS/IPL "could not be found" panic is confusing on its own — the user has no
+  // Iridia: the GameCube BIOS/IPL "could not be found" panic is confusing on its own — the user has no
   // idea what an IPL is or where to get one. Detect it and (a) replace the generic message with a
   // clear explanation, (b) add a "Learn More" button to the help page. Boot behaviour is unchanged;
   // this is messaging only. The pre-boot check in EmulationCoordinator handles the disc-launch case

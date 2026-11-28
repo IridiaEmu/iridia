@@ -8,7 +8,7 @@
 //   - DEBUG builds: `start()` always starts the server (developer convenience).
 //   - Release builds: `start()` starts ONLY when the user has flipped the
 //     "Perf Test Bench (HTTP)" toggle, persisted in UserDefaults under
-//     `ICubeBenchServerEnabled` (default OFF). With the toggle off — the default
+//     `IridiaBenchServerEnabled` (default OFF). With the toggle off — the default
 //     for every shipping install — nothing binds, so there is no always-on local
 //     HTTP server to flag in App Store review.
 //
@@ -19,7 +19,7 @@
 //
 // ObjC visibility: this is `@objc`/NSObject so EmulationCoordinator.mm (ObjC++)
 // can call `[DebugServerManager.shared start]` through the generated
-// iCube-Swift.h.
+// Iridia-Swift.h.
 
 import Foundation
 import Security
@@ -116,7 +116,7 @@ final class DebugServerManager: NSObject {
   }
 
   /// UserDefaults key holding the LAN bench token.
-  static let tokenDefaultsKey = "ICubeBenchServerToken"
+  static let tokenDefaultsKey = "IridiaBenchServerToken"
 
   /// The token a LAN client must present. Generated once and persisted, so
   /// tooling configured with it keeps working across launches; rotating it is a
@@ -143,7 +143,7 @@ final class DebugServerManager: NSObject {
   override private init() { super.init() }
 
   /// UserDefaults key for the Release-build opt-in. Default OFF.
-  static let enabledDefaultsKey = "ICubeBenchServerEnabled"
+  static let enabledDefaultsKey = "IridiaBenchServerEnabled"
 
   /// Whether the server is permitted to run. Always true in DEBUG; in Release
   /// only when the user has opted in via the "Perf Test Bench (HTTP)" toggle.

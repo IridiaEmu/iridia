@@ -326,7 +326,7 @@ AbstractTexture* FramebufferManager::ResolveEFBColorTexture(const MathUtil::Rect
   MathUtil::Rectangle<int> clamped_region = region;
   clamped_region.ClampUL(0, 0, GetEFBWidth(), GetEFBHeight());
 
-  // Try compute fast-path resolve for RGBA8 when enabled (iCube native-Metal moat).
+  // Try compute fast-path resolve for RGBA8 when enabled (Iridia native-Metal moat).
   if (Config::Get(Config::GFX_USE_COMPUTE_EFBXFB) &&
       m_efb_color_texture->GetFormat() == AbstractTextureFormat::RGBA8 &&
       m_efb_resolve_color_texture->GetFormat() == AbstractTextureFormat::RGBA8)
@@ -380,7 +380,7 @@ AbstractTexture* FramebufferManager::ResolveEFBDepthTexture(const MathUtil::Rect
   MathUtil::Rectangle<int> clamped_region = region;
   clamped_region.ClampUL(0, 0, GetEFBWidth(), GetEFBHeight());
 
-  // Try compute fast-path depth resolve for D32F when enabled (iCube native-Metal moat).
+  // Try compute fast-path depth resolve for D32F when enabled (Iridia native-Metal moat).
   // TryComputeResolveDepth self-guards on a multisampled source and returns false otherwise.
   // (2512 moved the fallback path's FinishedRendering() after BeginUtilityDrawing(); the compute
   // path keeps its own call because it never enters utility drawing.)
@@ -418,7 +418,7 @@ bool FramebufferManager::ReinterpretPixelData(EFBReinterpretType convtype)
   if (!m_format_conversion_pipelines[static_cast<u32>(convtype)])
     return false;
 
-  // Compute fast-path for simple RGBA8 blit (no scaling) when enabled (iCube native-Metal moat).
+  // Compute fast-path for simple RGBA8 blit (no scaling) when enabled (Iridia native-Metal moat).
   if (Config::Get(Config::GFX_USE_COMPUTE_EFBXFB) &&
       m_efb_color_texture->GetFormat() == AbstractTextureFormat::RGBA8 &&
       m_efb_convert_color_texture->GetFormat() == AbstractTextureFormat::RGBA8)

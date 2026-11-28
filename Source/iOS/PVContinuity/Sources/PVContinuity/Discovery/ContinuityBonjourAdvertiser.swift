@@ -58,12 +58,12 @@ public actor ContinuityBonjourAdvertiser: ContinuityAdvertising {
     /// `UIDevice.current` is main-actor isolated and `publish` runs on this
     /// actor's executor, so the name is fetched with a real hop to main. The
     /// previous `MainActor.assumeIsolated` here trapped on every publish
-    /// (Sentry ICUBE-94).
+    /// (Sentry IRIDIA-94).
     private static func serviceName() async -> String {
         #if canImport(UIKit) && !os(watchOS)
         await MainActor.run { UIDevice.current.name }
         #else
-        Host.current().localizedName ?? "iCube"
+        Host.current().localizedName ?? "Iridia"
         #endif
     }
 }

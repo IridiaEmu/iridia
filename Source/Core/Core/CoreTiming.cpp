@@ -422,7 +422,7 @@ void CoreTimingManager::SleepUntil(TimePoint time_point)
       // Signpost ONLY: the throttle-sleep duration is already measured by PerformanceMetrics
       // (m_time_sleeping, counted just below) and surfaced as StallMetrics' throttle.sleep line, so
       // a StallMetrics accumulator here would double-count. The interval still shows in Instruments.
-      ICUBE_STALL_INTERVAL("throttle.sleep");
+      IRIDIA_STALL_INTERVAL("throttle.sleep");
       if (use_precision_timer)
         m_precision_cpu_timer.SleepUntil(time_point);
       else

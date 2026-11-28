@@ -1,7 +1,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// The player screen's snapshot rules (which device a port has, whether it can capture, whether a
 /// pad is "Disconnected") and the Save As name rules (decisions 10 and 11).
@@ -75,8 +75,8 @@ final class PlayerScreenStateTests: XCTestCase {
     XCTAssertTrue(ProfileNaming.isBuiltIn("touchscreen"))
     XCTAssertTrue(ProfileNaming.isBuiltIn("Physical Controller"))
     XCTAssertFalse(ProfileNaming.isBuiltIn("My Pad"))
-    for qualifier in ["MFi/0/Xbox", "iOS/0/Touchscreen", "DSUClient/0/Pad"] {
-      let name = BridgeControllerConfigWriter().defaultProfileName(forQualifier: qualifier) ?? ""
+    for qualifier in ["MFi/0/Xbox", "iOS/0/Touchscreen", "DSUClient/0/Pad", "MFi/0/Keyboard"] {
+      let name = BridgeControllerConfigWriter().defaultProfileName(forQualifier: qualifier, system: .gamecube) ?? ""
       XCTAssertTrue(ProfileNaming.isBuiltIn(name), "\(name) is built in: it is what a first bind loads")
     }
   }

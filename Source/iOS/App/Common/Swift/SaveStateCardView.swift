@@ -8,7 +8,7 @@ import PVHelp
 /// platform: tvOS gets a larger preview and the system "card" lift-on-focus
 /// treatment, iOS stays compact for a scrolling grid.
 ///
-/// tvOS focus note (see `icube-tvos-swiftui-focus`): this view must expose
+/// tvOS focus note (see `iridia-tvos-swiftui-focus`): this view must expose
 /// AT MOST one focusable control, because a `List`/grid "row" that contains
 /// more than one focusable element collapses to a single focus target and
 /// strands the others. The only nested control this view used to add -- a
@@ -33,7 +33,7 @@ struct SaveStateCardView: View {
   private static let slotBadge = Color.blue
   #else
   private static let thumbnailSize = CGSize(width: 300, height: 170)
-  // gc-emu: Iridia palette: violet glass instead of iCube's grey/green/blue.
+  // gc-emu: Iridia palette: violet glass instead of Iridia's grey/green/blue.
   private static let radius: CGFloat = 16
   private static let placeholderFill = Color(red: 0.55, green: 0.45, blue: 1.0).opacity(0.16)
   private static let vignette = Color(red: 0.04, green: 0.02, blue: 0.12).opacity(0.85)
@@ -150,7 +150,7 @@ struct SaveStateCardView: View {
     #if !os(tvOS)
     .sheet(isPresented: $showIncompatibleHelp) {
       NavigationStack {
-        IridiaHelpView(topic: .saveStates)   // gc-emu: built-in help, not iCube's online wiki
+        IridiaHelpView(topic: .saveStates)   // gc-emu: built-in help, not Iridia's online wiki
           .toolbar {
             ToolbarItem(placement: .cancellationAction) {
               Button(L("Close")) { showIncompatibleHelp = false }

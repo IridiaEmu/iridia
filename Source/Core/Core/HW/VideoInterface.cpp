@@ -1120,7 +1120,7 @@ void VideoInterfaceManager::Update(u64 ticks)
   if (core_timing.GetVISkip())
   {
     // Instruments marker: a dropped vblank IRQ (catch-up frameskip). Correlate against the clock.
-    ICUBE_STALL_POINT("vi.skip", 0);
+    IRIDIA_STALL_POINT("vi.skip", 0);
     return;
   }
 

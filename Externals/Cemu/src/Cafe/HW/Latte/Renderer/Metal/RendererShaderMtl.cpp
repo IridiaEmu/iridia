@@ -22,6 +22,7 @@ static bool s_isLoadingShadersMtl{false};
 
 extern std::atomic_int g_compiled_shaders_total;
 extern std::atomic_int g_compiled_shaders_async;
+extern std::atomic<int> g_iridiaPendingCompiles; // LatteShaderCache.cpp
 
 class ShaderMtlThreadPool
 {
@@ -104,6 +105,7 @@ public:
 			// mark as compiled
 			cemu_assert_debug(job->m_compilationState.getValue() == RendererShaderMtl::COMPILATION_STATE::COMPILING);
 			job->m_compilationState.setValue(RendererShaderMtl::COMPILATION_STATE::DONE);
+			g_iridiaPendingCompiles--;
 		}
 	}
 
@@ -221,6 +223,7 @@ RendererShaderMtl::RendererShaderMtl(MetalRenderer* mtlRenderer, ShaderType type
 	// start async compilation
 	shaderMtlThreadPool.s_compilationQueueMutex.lock();
 	m_compilationState.setValue(COMPILATION_STATE::QUEUED);
+	g_iridiaPendingCompiles++;
 	shaderMtlThreadPool.s_compilationQueue.push_back(this);
 	shaderMtlThreadPool.s_compilationQueueCount.increment();
 	shaderMtlThreadPool.s_compilationQueueMutex.unlock();
@@ -256,6 +259,7 @@ void RendererShaderMtl::PreponeCompilation(bool isRenderThread)
 		// compile synchronously
 		CompileInternal();
 		m_compilationState.setValue(COMPILATION_STATE::DONE);
+		g_iridiaPendingCompiles--;
 	}
 }
 
@@ -335,6 +339,8 @@ MTL::Library* RendererShaderMtl::LibraryFromAIR(std::span<uint8> data)
 
 void RendererShaderMtl::CompileInternal()
 {
+    // worker threads have no run loop to drain autoreleased objects
+    struct ScopedPool { NS::AutoreleasePool* p = NS::AutoreleasePool::alloc()->init(); ~ScopedPool() { p->release(); } } pool;
     MTL::Library* library = nullptr;
 
     // First, try to retrieve the compiled shader from the AIR cache

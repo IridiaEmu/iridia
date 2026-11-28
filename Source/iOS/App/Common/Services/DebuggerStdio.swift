@@ -3,7 +3,7 @@
 
 import Darwin
 
-/// Keeps stdout/stderr writes from blocking the app (ICUBE-AC).
+/// Keeps stdout/stderr writes from blocking the app (IRIDIA-AC).
 ///
 /// Launched from the home screen, both point at /dev/null. Launched by a debugger — which is how
 /// sideload JIT is enabled — they are a pipe or pty the debugger reads. JIT enablers detach once

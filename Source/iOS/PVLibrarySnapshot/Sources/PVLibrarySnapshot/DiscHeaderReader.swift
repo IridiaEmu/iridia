@@ -19,7 +19,7 @@ public enum DiscContainer: Equatable, Sendable {
     case iso, rvz, wia, wbfs, ciso, gcz, tgc, unknown
 }
 
-/// Reads the 0x80-byte disc header out of the containers iCube supports, without
+/// Reads the 0x80-byte disc header out of the containers Iridia supports, without
 /// the Dolphin core. Reads at most 64 KiB plus one sector-sized seek. Never throws.
 public enum DiscHeaderReader {
     static let wiiMagic: UInt32 = 0x5D1C9EA3

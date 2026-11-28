@@ -3,7 +3,7 @@ import Security
 
 /// Simple Keychain wrapper for storing credentials per source id.
 enum KeychainService {
-  private static let service = "iCubeRemoteSource"
+  private static let service = "IridiaRemoteSource"
 
   /// Stores or updates a password for a given account id.
   static func setPassword(_ password: String, for account: String) -> Bool {
@@ -27,6 +27,21 @@ enum KeychainService {
 
   /// Retrieves a password for a given account id.
   static func getPassword(for account: String) -> String? {
+    if let password = readPassword(service: service, account: account) {
+      return password
+    }
+    guard let legacy = readPassword(service: LegacyDefaults.keychainService, account: account) else { return nil }
+    if setPassword(legacy, for: account) {
+      SecItemDelete([
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: LegacyDefaults.keychainService,
+        kSecAttrAccount as String: account,
+      ] as CFDictionary)
+    }
+    return legacy
+  }
+
+  private static func readPassword(service: String, account: String) -> String? {
     let query: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,

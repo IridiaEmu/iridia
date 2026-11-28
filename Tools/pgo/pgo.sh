@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 #
-# pgo.sh — one-command Profile-Guided Optimization for the iCube core (PVlibDolphin).
+# pgo.sh — one-command Profile-Guided Optimization for the Iridia core (PVlibDolphin).
 #
 #   Tools/pgo/pgo.sh record    build + install the INSTRUMENTED app on a connected device, let you
-#                              play, pull the .profraw files, merge them into pgo/icube.profdata,
+#                              play, pull the .profraw files, merge them into pgo/iridia.profdata,
 #                              check the result, and rebuild the optimized core.
 #   Tools/pgo/pgo.sh merge DIR merge .profraw files you already have (e.g. downloaded from the
-#                              in-app web server: Software/pgo/) into pgo/icube.profdata.
+#                              in-app web server: Software/pgo/) into pgo/iridia.profdata.
 #   Tools/pgo/pgo.sh status    what the current profile was recorded from and how stale it is.
 #   Tools/pgo/pgo.sh device    which connected device `record` would use.
 #   Tools/pgo/pgo.sh clean     remove the instrumented build dirs (build-*-pgogen, build-pgo).
 #
-# Nothing else to remember: once pgo/icube.profdata exists, EVERY core build (Xcode's
+# Nothing else to remember: once pgo/iridia.profdata exists, EVERY core build (Xcode's
 # "Build Dolphin Core" phase, BuildiOSXCFramework.py by hand, CI) uses it automatically;
 # see BuildiOSXCFramework.py resolve_pgo(). DOL_PGO=off opts a build out.
 #
 # How the pieces fit:
 #   - DOL_PGO=generate makes BuildiOSXCFramework.py build an instrumented core in its own
 #     build dir (build-<platform>-Release-pgogen), so the normal build dir is never thrashed.
-#   - The app's PGOFlush shim points the profile runtime at Documents/Software/pgo/icube-%m.profraw
+#   - The app's PGOFlush shim points the profile runtime at Documents/Software/pgo/iridia-%m.profraw
 #     and flushes when the app goes to the background and when a game is stopped.
 #   - This script pulls that folder with devicectl, merges with llvm-profdata and refuses a
 #     profile that does not actually contain the interpreter's hot code.
@@ -27,7 +27,7 @@
 #   PGO_DEVICE=<udid | name substring>   default: the first connected physical device
 #   PGO_CONFIG="Debug (Non-Jailbroken)"  app configuration to build (its own bundle id, so your
 #                                        everyday app is left alone; the CORE is Release either way)
-#   PGO_SCHEME="iCube (NJB)"
+#   PGO_SCHEME="Iridia (NJB)"
 #   PGO_NO_REBUILD=1                     skip the optimized core rebuild at the end
 #   PGO_KEEP_OLD=1                       merge the new run INTO the existing profile instead of
 #                                        replacing it
@@ -36,11 +36,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 APP_DIR="$ROOT/Source/iOS/App"
 PGO_DIR="$ROOT/pgo"
-PROFDATA="$PGO_DIR/icube.profdata"
+PROFDATA="$PGO_DIR/iridia.profdata"
 META="$PROFDATA.meta.json"
 WORK="$ROOT/build-pgo"
 CONFIG="${PGO_CONFIG:-Debug (Non-Jailbroken)}"
-SCHEME="${PGO_SCHEME:-iCube (NJB)}"
+SCHEME="${PGO_SCHEME:-Iridia (NJB)}"
 # Symbols the merged profile must cover, or the recording did not exercise the interpreter.
 REQUIRED_SYMBOLS=("CachedInterpreter" "MicroOpHandlers")
 
@@ -157,13 +157,13 @@ cmd_record() {
   say "building the INSTRUMENTED app: scheme '$SCHEME', configuration '$CONFIG' (first time: a full core build, ~20-30 min)"
   local log="$WORK/xcodebuild.log"
   mkdir -p "$WORK"
-  (cd "$APP_DIR" && xcodebuild build -workspace iCube.xcworkspace -scheme "$SCHEME" \
+  (cd "$APP_DIR" && xcodebuild build -workspace Iridia.xcworkspace -scheme "$SCHEME" \
       -configuration "$CONFIG" -destination "id=$udid" -derivedDataPath "$WORK/DerivedData" \
       -allowProvisioningUpdates DOL_PGO=generate >"$log" 2>&1) \
     || { tail -n 40 "$log"; die "instrumented build failed (full log: $log)"; }
 
   local app
-  app="$(find "$WORK/DerivedData/Build/Products" -maxdepth 2 -name 'iCube.app' -path "*$CONFIG-iphoneos*" | head -n 1)"
+  app="$(find "$WORK/DerivedData/Build/Products" -maxdepth 2 -name 'Iridia.app' -path "*$CONFIG-iphoneos*" | head -n 1)"
   [ -d "$app" ] || die "built app not found under $WORK/DerivedData/Build/Products"
   local core="$app/Frameworks/PVlibDolphin-ios.framework/PVlibDolphin-ios"
   nm -gU "$core" 2>/dev/null | grep -q '___llvm_profile_write_file' \
@@ -179,7 +179,7 @@ cmd_record() {
   cat <<EOF
 
   ------------------------------------------------------------------------------
-  The instrumented iCube is on the phone (it is slower than normal: that is fine).
+  The instrumented Iridia is on the phone (it is slower than normal: that is fine).
 
     1. Play the games you care about, a few minutes EACH, in their heavy scenes.
        (Wind Waker, Chibi-Robo, F-Zero GX, NSMBW ... the mix is the profile.)
@@ -206,7 +206,7 @@ EOF
   else
     say "done. The next core build picks the profile up automatically."
   fi
-  say "commit pgo/icube.profdata(+ .meta.json) so CI and TestFlight builds use it too."
+  say "commit pgo/iridia.profdata(+ .meta.json) so CI and TestFlight builds use it too."
 }
 
 cmd_clean() {

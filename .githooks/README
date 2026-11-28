@@ -1,4 +1,4 @@
-iCube / dolphin-ios git hooks
+Iridia / dolphin-ios git hooks
 =============================
 
 Enable (once per clone or worktree):
@@ -8,7 +8,7 @@ Enable (once per clone or worktree):
 The pre-commit hook runs hygiene checks on STAGED files only (fast):
 
   - Swift under Source/iOS/App/   -> swiftformat --lint + swiftlint
-  - iCube ObjC/ObjC++/C/C++ under Source/iOS/ -> clang-format --dry-run -Werror
+  - Iridia ObjC/ObjC++/C/C++ under Source/iOS/ -> clang-format --dry-run -Werror
         (uses Dolphin's Source/.clang-format via auto-discovery; the upstream
          C++ core under Source/Core is intentionally NOT format-checked here)
   - Source/Core/**.{cpp,h}        -> /tmp/syncheck.py syntax check, ONLY if that
@@ -18,8 +18,8 @@ The pre-commit hook runs hygiene checks on STAGED files only (fast):
 Modes (env vars):
 
     git commit                        # warn-only (default): prints findings, still commits
-    ICUBE_HOOK_BLOCK=1 git commit     # block: lint *findings* abort the commit
-    ICUBE_HOOK_SKIP=1  git commit     # skip all hygiene checks
+    IRIDIA_HOOK_BLOCK=1 git commit     # block: lint *findings* abort the commit
+    IRIDIA_HOOK_SKIP=1  git commit     # skip all hygiene checks
 
 Resilience:
   - A missing dev tool (swiftformat/swiftlint/clang-format/python3) is always a
@@ -29,4 +29,4 @@ Resilience:
     defaults). Those configs are owned by the Swift side of the project.
 
 Overrides:
-    ICUBE_SYNCHECK=/path/to/syncheck.py   # point at a non-default syncheck
+    IRIDIA_SYNCHECK=/path/to/syncheck.py   # point at a non-default syncheck

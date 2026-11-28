@@ -18,7 +18,7 @@ if [[ -n "$(git status --porcelain --ignore-submodules=none -uno)" ]]; then
   echo "Uncommitted changes: commit first so the archive matches a commit." >&2
   exit 1
 fi
-git lfs pull >/dev/null 2>&1 || true   # make sure LFS files (pgo/icube.profdata) are real content
+git lfs pull >/dev/null 2>&1 || true   # make sure LFS files (pgo/iridia.profdata) are real content
 
 COMMIT="$(git rev-parse --short=12 HEAD)"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Source/iOS/App/DolphiniOS/Info.plist 2>/dev/null || echo unknown)"

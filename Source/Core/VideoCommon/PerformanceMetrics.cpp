@@ -34,7 +34,7 @@ PerformanceMetrics::PerformanceMetrics()
   m_state_change_hook = Core::AddOnStateChangedCallback(invalidate_counters_last_time);
 }
 
-// --- iCube adaptive-controller global sensors ---
+// --- Iridia adaptive-controller global sensors ---
 // File-scope atomics so they can be incremented from threads/TUs that don't hold a
 // PerformanceMetrics reference (the GPU present callback in Core.cpp, the audio mixer thread).
 namespace
@@ -112,7 +112,7 @@ void PerformanceMetrics::CountPerformanceMarker(s64 core_ticks, u32 ticks_per_se
   m_speed.store(elapsed_core_time / (clock_time - oldest.clock_time), std::memory_order_relaxed);
   m_max_speed.store(elapsed_core_time / (work_time - oldest.work_time), std::memory_order_relaxed);
 
-  // iCube StallMetrics window roll. Hot-path cost is one wall-time compare; everything else runs at
+  // Iridia StallMetrics window roll. Hot-path cost is one wall-time compare; everything else runs at
   // most ~1 Hz. m_time_sleeping is cumulative, so pass the delta over this window (the throttle.sleep
   // line), letting StallMetrics own the per-site accumulators without double-counting throttle idle.
   if (!m_stall_window_primed)
@@ -448,7 +448,7 @@ void PerformanceMetrics::DrawImGuiStats(const float backbuffer_scale)
       ImGui::TextColored(ImVec4(r, g, b, 1.0f), "Speed:%4.0lf%%", 100.0 * speed);
       ImGui::TextColored(ImVec4(r, g, b, 1.0f), "Max:%6.0lf%%", 100.0 * GetMaxSpeed());
 
-      // iCube: "Speed" is throttle-relative, so underclocking the emulated CPU keeps it
+      // Iridia: "Speed" is throttle-relative, so underclocking the emulated CPU keeps it
       // pinned at 100% while the GAME starves -- its logic and internal framerate run slow
       // because the guest CPU is slow, which reads as "100% speed but it looks worse than
       // real hardware". The adaptive-clock controller settles wherever the host can hold

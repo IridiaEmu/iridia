@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# release.sh — iCube TestFlight release automation.
+# release.sh — Iridia TestFlight release automation.
 #
 # A local mirror of .github/workflows/testflight.yml's "Archive and upload" step.
 # The workflow is the source of truth for what actually works against App Store
@@ -35,8 +35,8 @@ APP_DIR="$(dirname "$SCRIPT_DIR")"
 # ExportOptions/ live there, while the Xcode project lives in Source/iOS/App.
 REPO_ROOT="$(git -C "$APP_DIR" rev-parse --show-toplevel)"
 
-WORKSPACE="$APP_DIR/iCube.xcworkspace"
-SCHEME="iCube (AppStore)"
+WORKSPACE="$APP_DIR/Iridia.xcworkspace"
+SCHEME="Iridia (AppStore)"
 CONFIGURATION="Release (AppStore)"
 EXPORT_OPTIONS="$REPO_ROOT/ExportOptions/ExportOptions-AppStore.plist"
 ARCHIVES_DIR="$REPO_ROOT/build/archives"
@@ -47,7 +47,7 @@ PLATFORM="ios"
 DRY_RUN=false
 # Epoch seconds: unique and strictly increasing, so App Store Connect never
 # rejects the upload as a redundant binary. Passed on the xcodebuild command
-# line — iCube's version lives in Project.swift (Tuist), so unlike Provenance
+# line — Iridia's version lives in Project.swift (Tuist), so unlike Provenance
 # and iFly there is no xcconfig to mutate and restore.
 BUILD_NUMBER="$(date +%s)"
 
@@ -130,7 +130,7 @@ if [[ -n "$DIRTY" ]]; then
     fi
 fi
 
-log "iCube release: $VERSION (build $BUILD_NUMBER) — channel: $CHANNEL, platform: $PLATFORM"
+log "Iridia release: $VERSION (build $BUILD_NUMBER) — channel: $CHANNEL, platform: $PLATFORM"
 
 # ── App Store Connect API key ─────────────────────────────────────────────────
 # Resolve the key to a file path xcodebuild can read. Without it,
@@ -173,7 +173,7 @@ resolve_asc_key() {
     elif [[ -n "${ASC_API_KEY_CONTENT:-}" ]]; then
         # A 0700 temp DIRECTORY, not a temp file: the key inside is unreachable by
         # other users regardless of umask, and umask 077 keeps the file 0600 too.
-        _asc_key_tmpdir="$(mktemp -d -t icube-asc)"
+        _asc_key_tmpdir="$(mktemp -d -t iridia-asc)"
         _asc_key_path="$_asc_key_tmpdir/AuthKey_${ASC_API_KEY_ID}.p8"
         # Sniff for PEM BEFORE trying base64, never the other way round: macOS
         # `base64 --decode` silently skips characters it cannot parse and still
@@ -204,7 +204,7 @@ archive_and_upload() {
         ios)  destination="generic/platform=iOS" ;;
         tvos) destination="generic/platform=tvOS" ;;
     esac
-    archive="$ARCHIVES_DIR/iCube-${platform}.xcarchive"
+    archive="$ARCHIVES_DIR/Iridia-${platform}.xcarchive"
     export_path="$EXPORT_DIR/${platform}"
 
     resolve_asc_key

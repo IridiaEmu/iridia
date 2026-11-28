@@ -58,7 +58,7 @@
                                 </label>
                                 <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" textAlignment="center" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="luA-1B-bZp" userLabel="Save States Warning">
                                     <rect key="frame" x="-253.33333333333334" y="70.666666666666657" width="841.66666666666663" height="0.0"/>
-                                    <string key="text">WARNING: Save states made on this version of iCube cannot be loaded after updating to the new version.
+                                    <string key="text">WARNING: Save states made on this version of Iridia cannot be loaded after updating to the new version.
 
 Save data on GameCube Memory Cards or the emulated Wii's memory is not affected.</string>
                                     <fontDescription key="fontDescription" name=".AppleSystemUIFont" family=".AppleSystemUIFont" pointSize="17"/>

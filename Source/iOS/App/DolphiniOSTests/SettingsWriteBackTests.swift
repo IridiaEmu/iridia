@@ -3,7 +3,7 @@
 
 import SwiftUI
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// Settings screens must not save what they only displayed. They seed @State from Config on every
 /// Config change (`configSynced`) and write through `Binding.onSet`, which fires on a control's

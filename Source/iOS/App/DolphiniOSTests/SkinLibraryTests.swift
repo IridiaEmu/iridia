@@ -6,7 +6,7 @@ import Combine
 import UniformTypeIdentifiers
 import XCTest
 import Zip
-@testable import iCube
+@testable import Iridia
 
 @MainActor
 final class SkinLibraryTests: XCTestCase {

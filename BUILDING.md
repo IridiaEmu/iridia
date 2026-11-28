@@ -2,7 +2,7 @@
 
 Exact steps to build gc-emu on macOS. Last verified 2026-10-11 on macOS 26.6.2 (Apple M4) with Xcode 27.0 (27A266a).
 
-> For now, the app being built is iCube's app (our baseline). It will be replaced by our own SwiftUI app in Phase 5; these steps will be updated then.
+> For now, the app being built is upstream's app (our baseline). It will be replaced by our own SwiftUI app in Phase 5; these steps will be updated then.
 
 ## 1. One-time setup
 
@@ -26,7 +26,7 @@ git submodule update --init --recursive
 
 ## 2. Build the emulation core (C++, from source)
 
-Always rebuild the core from source. Never ship the prebuilt `PVlibDolphin.xcframework` that iCube commits.
+Always rebuild the core from source. Never ship the prebuilt `PVlibDolphin.xcframework` that upstream commits.
 
 ```sh
 cd ~/Projects/gc-emu
@@ -65,17 +65,17 @@ Tuist (`Project.swift`) defines the project. The `.xcworkspace` and `.xcodeproj`
 ```sh
 cd ~/Projects/gc-emu/Source/iOS/App
 env PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" xcodebuild \
-  -workspace iCube.xcworkspace -scheme "iCube (NJB)" \
+  -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" \
   -configuration "Debug (Non-Jailbroken)" \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -derivedDataPath ~/Projects/gc-emu/build-dd \
   CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
   build
 
-APP="$HOME/Projects/gc-emu/build-dd/Build/Products/Debug (Non-Jailbroken)-iphonesimulator/iCube.app"
+APP="$HOME/Projects/gc-emu/build-dd/Build/Products/Debug (Non-Jailbroken)-iphonesimulator/Iridia.app"
 xcrun simctl boot "iPhone 17"; open -a Simulator
 xcrun simctl install "iPhone 17" "$APP"
-xcrun simctl launch "iPhone 17" com.joemattiello.iCube-debug
+xcrun simctl launch "iPhone 17" com.joemattiello.Iridia-debug
 ```
 - Use **ad-hoc signing** (`CODE_SIGN_IDENTITY="-"`), not `CODE_SIGNING_ALLOWED=NO`. If the build is unsigned, dyld refuses to load `MoltenVK.framework` and the app crashes at launch.
 
@@ -91,7 +91,7 @@ One-time setup:
    ```
    `-allowProvisioningUpdates` makes xcodebuild create the Apple Development certificate and the profiles automatically.
 
-Free accounts can't use the memory-limit entitlements or iCube's App Group, so generate in **free-team mode**. It uses `Project/Entitlements/FreeTeam.entitlements` and leaves out the thumbnail and Quick Look extensions:
+Free accounts can't use the memory-limit entitlements or upstream's App Group, so generate in **free-team mode**. It uses `Project/Entitlements/FreeTeam.entitlements` and leaves out the thumbnail and Quick Look extensions:
 ```sh
 TEAM=YL4F87NWP8                      # your Personal Team ID
 PREFIX=com.yl4f87nwp8.gcemu          # any reverse-DNS prefix unique to you
@@ -100,14 +100,14 @@ TUIST_GCEMU_FREE_TEAM=1 TUIST_GCEMU_BUNDLE_PREFIX=$PREFIX tuist generate --no-op
 
 UDID=$(xcrun devicectl list devices | grep physical | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)
 env PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" xcodebuild \
-  -workspace iCube.xcworkspace -scheme "iCube (NJB)" \
+  -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" \
   -configuration "Release (Non-Jailbroken)" -destination "id=$UDID" \
   -derivedDataPath ~/Projects/gc-emu/build-dd \
   -allowProvisioningUpdates DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic build
 
-APP="$HOME/Projects/gc-emu/build-dd/Build/Products/Release (Non-Jailbroken)-iphoneos/iCube.app"
+APP="$HOME/Projects/gc-emu/build-dd/Build/Products/Release (Non-Jailbroken)-iphoneos/Iridia.app"
 xcrun devicectl device install app --device "$UDID" "$APP"
-xcrun devicectl device process launch --device "$UDID" $PREFIX.iCube
+xcrun devicectl device process launch --device "$UDID" $PREFIX.Iridia
 ```
 The first launch fails with "profile has not been explicitly trusted". On the iPhone, go to Settings > General > **VPN & Device Management**, tap your Apple ID, then **Trust**.
 
@@ -153,11 +153,11 @@ Dry run on a ref of this repo (no history check): `scripts/check_public_snapshot
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `package product 'PLzmaSDK-product' cannot be used … unsafe build flags` | Xcode 27 rejects unsafeFlags in **remote** SwiftPM packages. iCube's CI uses Xcode 26.3. | PLzmaSDK 1.6.2 is **vendored** as a local package in `Packages/PLzmaSDK` (local packages may use unsafeFlags), so `.7z`/`.xz` import works again. |
+| `package product 'PLzmaSDK-product' cannot be used … unsafe build flags` | Xcode 27 rejects unsafeFlags in **remote** SwiftPM packages. upstream's CI uses Xcode 26.3. | PLzmaSDK 1.6.2 is **vendored** as a local package in `Packages/PLzmaSDK` (local packages may use unsafeFlags), so `.7z`/`.xz` import works again. |
 | `cannot execute tool 'metal' due to missing Metal Toolchain` | Xcode 26+ ships the Metal compiler as a separate download | `xcodebuild -downloadComponent MetalToolchain` |
 | App crashes at launch: `Library not loaded: @rpath/MoltenVK.framework … Trying to load an unsigned library` | Built with `CODE_SIGNING_ALLOWED=NO` | Use ad-hoc signing (see step 4) |
 | `Personal development teams … do not support the Extended Virtual Addressing and Increased Debugging Memory Limit capabilities` | Free accounts can't use these entitlements | Generate with `TUIST_GCEMU_FREE_TEAM=1` (step 5) |
-| `An Application Group with Identifier 'group.com.joemattiello.icube' is not available` | That App Group belongs to iCube's developer | Free-team mode drops it; the app falls back to standard defaults |
+| `An Application Group with Identifier 'group.com.joemattiello.iridia' is not available` | That App Group belongs to upstream's developer | Free-team mode drops it; the app falls back to standard defaults |
 | `building for iOS Simulator, but linking in … built for iOS` | xcframework has no simulator slice | Rebuild the core with `-p SIMULATORARM64` |
 
 ## App unit tests (Simulator)
@@ -167,7 +167,7 @@ The core needs its Simulator slice (`-p OS64 SIMULATORARM64`, step 2). Then, wit
 ```sh
 cd ~/Projects/gc-emu/Source/iOS/App
 env PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" xcodebuild test \
-  -workspace iCube.xcworkspace -scheme "iCube (NJB)" \
+  -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" \
   -destination "platform=iOS Simulator,name=iPhone 18 Pro" \
   -derivedDataPath ~/Projects/gc-emu/build-dd-sim \
   CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER=""

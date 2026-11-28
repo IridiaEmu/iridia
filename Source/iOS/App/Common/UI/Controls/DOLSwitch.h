@@ -10,7 +10,7 @@ typedef DOLUIKitSwitch DOLSwitch;
 
 #elif TARGET_OS_TV
 
-#import "iCube-Swift.h"
+#import "Iridia-Swift.h"
 typedef DOLTVSwitch DOLSwitch;
 
 #else

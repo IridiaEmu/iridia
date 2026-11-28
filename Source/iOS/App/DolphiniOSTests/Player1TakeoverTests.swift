@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// "Controllers Take Player 1" (`AssignmentEngine.player1Takeover`): a pad that connects while the
 /// on-screen controls are Player 1 takes Player 1, pinned or not.

@@ -12,22 +12,22 @@ Tools/pgo/pgo.sh clean      # drop the instrumented build dirs
 ```
 
 ## What `record` does
-1. Builds the app with `DOL_PGO=generate` (scheme `iCube (NJB)`, configuration
+1. Builds the app with `DOL_PGO=generate` (scheme `Iridia (NJB)`, configuration
    `Debug (Non-Jailbroken)`, so it installs next to your everyday app). The instrumented core lives
    in its own build dir (`build-<platform>-Release-pgogen`); the normal one is untouched.
 2. Checks the embedded core really is instrumented, installs and launches it.
 3. You play: a few minutes per game, in heavy scenes, exiting to the library between games. The mix
    you play IS the profile. Go to the Home Screen when done: that flushes the counters to
-   `Documents/Software/pgo/icube-*.profraw` (the app also flushes whenever a game is stopped).
-4. Pulls that folder with `devicectl`, merges with `llvm-profdata` into `pgo/icube.profdata`, and
+   `Documents/Software/pgo/iridia-*.profraw` (the app also flushes whenever a game is stopped).
+4. Pulls that folder with `devicectl`, merges with `llvm-profdata` into `pgo/iridia.profdata`, and
    refuses the result unless it contains the interpreter's hot code (`CachedInterpreter`,
-   `MicroOpHandlers`). The previous profile is kept as `icube.profdata.prev`.
+   `MicroOpHandlers`). The previous profile is kept as `iridia.profdata.prev`.
 5. Rebuilds the optimized core (`PGO_NO_REBUILD=1` skips this).
 
 ## Automatic use
-`BuildiOSXCFramework.py` (`resolve_pgo()`) uses `pgo/icube.profdata` whenever it exists: Xcode's
+`BuildiOSXCFramework.py` (`resolve_pgo()`) uses `pgo/iridia.profdata` whenever it exists: Xcode's
 "Build Dolphin Core" phase, manual runs and CI alike. `DOL_PGO=off` opts a build out;
-`DOL_PGO=use DOL_PGO_PROFILE=<path>` picks another profile. Commit `pgo/icube.profdata` and its
+`DOL_PGO=use DOL_PGO_PROFILE=<path>` picks another profile. Commit `pgo/iridia.profdata` and its
 `.meta.json` so CI and TestFlight builds get it too.
 
 ## Staleness

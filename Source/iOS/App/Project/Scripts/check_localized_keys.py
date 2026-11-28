@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-iCube localized-key coverage checker.
+Iridia localized-key coverage checker.
 
 UI strings go through `L("...")` (Common/Swift/Localized.swift -> NSLocalizedString)
 and are looked up at runtime in en.lproj/Core.strings (and ja.lproj/Core.strings).
@@ -56,7 +56,7 @@ CORE_STRINGS_EN = os.path.join(APP_ROOT, "Common", "UI", "Localization", "en.lpr
 SKIP_DIR_PREFIXES = ("build-", "build",)
 SKIP_DIR_NAMES = {
     ".git", ".build", "DerivedData", "Derived",
-    "iCube.xcodeproj", "iCube.xcworkspace",
+    "Iridia.xcodeproj", "Iridia.xcworkspace",
     "DolphiniOS.xcodeproj", "DolphiniOS.xcworkspace",
     "Pods", "__pycache__", "venv", ".venv",
 }
@@ -177,7 +177,7 @@ def main():
 
     missing = sorted(key for key in used if key not in existing)
 
-    print("== iCube localized-key coverage checker ==")
+    print("== Iridia localized-key coverage checker ==")
     print(f"L(...) call sites scanned:              {sum(len(v) for v in used.values()) + len(interpolated)}")
     print(f"  static (cataloguable):                {sum(len(v) for v in used.values())}")
     print(f"  interpolated (skipped, not static):   {len(interpolated)}")

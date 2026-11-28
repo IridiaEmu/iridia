@@ -46,7 +46,7 @@ static dispatch_queue_t GameFileCacheQueue() {
 /// one next to every file it copies over WebDAV (the target has no xattr support); they carry
 /// the game's extension, so builds before this listed and booted them as a second copy of the
 /// title ("IntCPU: Unknown instruction 00000000"). The scan now skips them, and this removes
-/// the ones users already imported. `.DS_Store` goes too. Nothing iCube uses lives in either.
+/// the ones users already imported. `.DS_Store` goes too. Nothing Iridia uses lives in either.
 static void PurgeAppleDoubleSidecars(NSString* softwareFolder) {
   NSFileManager* fm = [NSFileManager defaultManager];
   NSDirectoryEnumerator<NSURL*>* e =
@@ -79,7 +79,7 @@ static void PurgeSidecarsBeforeRescan(void) {
 
 @interface GameFileCacheManager () {
   // The game list as of the last cache-queue job. Readers copy this instead of dispatch_sync'ing
-  // onto the queue, which a rescan can hold for seconds (ICUBE-F: main-thread Library, Spotlight
+  // onto the queue, which a rescan can hold for seconds (IRIDIA-F: main-thread Library, Spotlight
   // and ecosystem reads hung 3-5 s). Sharing the pointers is safe because GameFileCache never
   // mutates a GameFile it has handed out: UpdateAdditionalMetadata swaps in an updated copy.
   GameFileSnapshot _published;

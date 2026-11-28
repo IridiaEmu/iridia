@@ -1,4 +1,4 @@
-# iCube handoff (2026-10-10)
+# Iridia handoff (2026-10-10)
 
 This is the current state of the tvOS / iPad UI redo and the pause-lifecycle work, and the next steps. Read `AGENTS.md` first, then this file.
 
@@ -20,19 +20,19 @@ This is the current state of the tvOS / iPad UI redo and the pause-lifecycle wor
 
 ## Design language (approved by the owner)
 
-- **Spec:** `docs/superpowers/specs/2026-10-10-icube-design-language.md`. Read the Decisions and Corrections at the end.
-- **Step-1 plan, done:** `docs/superpowers/plans/2026-10-10-icube-design-module.md`, with execution notes at the end.
+- **Spec:** `docs/superpowers/specs/2026-10-10-iridia-design-language.md`. Read the Decisions and Corrections at the end.
+- **Step-1 plan, done:** `docs/superpowers/plans/2026-10-10-iridia-design-module.md`, with execution notes at the end.
 - **Design module, on develop** in `Source/iOS/App/Common/Swift/MenuKit/`:
-  - `ICubeDesign.swift`:
-    - type roles via `.icubeText(.title/.section/.nav/.body/.detail/.tag)`
-    - `ICubeDesign.Spacing` / `Radius` / `Line` / `Motion`
-    - the `@Entry var icube` environment value
+  - `IridiaDesign.swift`:
+    - type roles via `.iridiaText(.title/.section/.nav/.body/.detail/.tag)`
+    - `IridiaDesign.Spacing` / `Radius` / `Line` / `Motion`
+    - the `@Entry var iridia` environment value
     - the legacy menu-kit vars
-  - `ICubeDesign+Color.swift`: `ICubeDesign.color(.accent/.rowSurface/.selectedFill/.hairline/.textPrimary/...)`, `roomStops`, `focusGradient`, `titleGradient`.
-  - `ICubeDesign+Focus.swift`:
-    - `.icubeCardFocus` / `.icubeCardArtFocus`, the library card effect
-    - `ICubeRowButtonStyle`, `ICubeTileButtonStyle`, `.icubePanel()`. These are not used by the app yet.
-  - `ICubeDesign+Room.swift`: `ICubeRoom(style:)`, the library background.
+  - `IridiaDesign+Color.swift`: `IridiaDesign.color(.accent/.rowSurface/.selectedFill/.hairline/.textPrimary/...)`, `roomStops`, `focusGradient`, `titleGradient`.
+  - `IridiaDesign+Focus.swift`:
+    - `.iridiaCardFocus` / `.iridiaCardArtFocus`, the library card effect
+    - `IridiaRowButtonStyle`, `IridiaTileButtonStyle`, `.iridiaPanel()`. These are not used by the app yet.
+  - `IridiaDesign+Room.swift`: `IridiaRoom(style:)`, the library background.
 - **Display face:** M PLUS Rounded 1c (PostScript `RoundedMplus1c-Medium` / `-Bold`), in `Common/Resources/Fonts/`. Registered with `UIAppFonts` in **both** `DolphiniOS/Info.plist` and `DolphiniOS/Info-TV.plist`; tvOS uses the TV one.
 - **Lint ratchet:** `Source/iOS/App/Project/Scripts/check_design_tokens.py --check`. It runs in `tests.yml` and fails if any file gains hard-coded fonts, radii, line widths or colours. After you reduce a file's count, lower its baseline with `--update`.
 
@@ -51,11 +51,11 @@ This is the current state of the tvOS / iPad UI redo and the pause-lifecycle wor
 All commands run from `Source/iOS/App`.
 
 - **Generate the project:** `PATH=/opt/homebrew/bin:$PATH tuist generate --no-open`. Run it after adding any file, or new tests silently don't run. `/usr/local/bin/tuist` is a broken shim.
-- **iOS tests:** `make test TEST_ARGS="-only-testing:iCubeTests/<Class>"`. This uses the iPhone 17 Pro simulator. The first build in a fresh checkout also builds the core simulator slice, which takes ~30 min.
+- **iOS tests:** `make test TEST_ARGS="-only-testing:IridiaTests/<Class>"`. This uses the iPhone 17 Pro simulator. The first build in a fresh checkout also builds the core simulator slice, which takes ~30 min.
 - **tvOS compile:**
 
   ```sh
-  xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -configuration "Debug (Non-Jailbroken)" -destination generic/platform=tvOS -derivedDataPath build-Xcode-tvos CODE_SIGNING_ALLOWED=NO
+  xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -configuration "Debug (Non-Jailbroken)" -destination generic/platform=tvOS -derivedDataPath build-Xcode-tvos CODE_SIGNING_ALLOWED=NO
   ```
 
 - **Release gate:** `make gate-release` builds iOS, then tvOS.
@@ -63,7 +63,7 @@ All commands run from `Source/iOS/App`.
   - `python3 Project/Scripts/check_localized_keys.py --check`. Every `L("…")` key needs `"key" = "key";` entries in `Common/UI/Localization/{en,ja}.lproj/Core.strings`.
   - `check_button_types.py`
   - `check_design_tokens.py --check`
-- **There is no tvOS test target.** `iCubeTests` is iOS-only. Check tvOS UI on the simulator or a device; focus behaviour is not visible in static renders.
+- **There is no tvOS test target.** `IridiaTests` is iOS-only. Check tvOS UI on the simulator or a device; focus behaviour is not visible in static renders.
 
 ## Traps
 
@@ -86,25 +86,25 @@ This screen is done and done the way the owner wants. Use it as the reference fo
   - Grouping comes from `PauseMenuModelBuilder.tvLayout`.
   - `MenuScreen.tvTilesBody` draws a **headerless section as the tall primary row**.
 - **Style:**
-  - Monochrome glyphs. Only destructive tiles are red, via `ICubeDesign.color(.destructive)`.
+  - Monochrome glyphs. Only destructive tiles are red, via `IridiaDesign.color(.destructive)`.
   - Values are inline in accent: "MUTE: OFF".
   - Labels use the `nav` role, uppercase.
   - Single-word labels shrink instead of wrapping mid-word.
 - **New pieces you can reuse:**
-  - `ICubeDesign.symbolFont(.tilePrimary / .tile / .shelf)` for SF Symbol sizes, which keeps the lint happy.
-  - `ICubeTileButtonStyle(isFocusedOverride:minHeight:)`.
+  - `IridiaDesign.symbolFont(.tilePrimary / .tile / .shelf)` for SF Symbol sizes, which keeps the lint happy.
+  - `IridiaTileButtonStyle(isFocusedOverride:minHeight:)`.
   - `InfoShelf(text:value:title:icon:)`.
 - **Everything above is tvOS-only.** iPhone and iPad pause are unchanged.
 
 ### Fast visual check without a game
-Debug builds launched with `-ICubePausePreview` open the pause menu on a stand-in game (`TVRootView.swift`). Copy the pattern for other screens, e.g. a library preview.
+Debug builds launched with `-IridiaPausePreview` open the pause menu on a stand-in game (`TVRootView.swift`). Copy the pattern for other screens, e.g. a library preview.
 
 ```sh
-xcodebuild build -workspace iCube.xcworkspace -scheme "iCube (NJB)" -configuration "Debug (Non-Jailbroken)" \
+xcodebuild build -workspace Iridia.xcworkspace -scheme "Iridia (NJB)" -configuration "Debug (Non-Jailbroken)" \
   -destination "platform=tvOS Simulator,id=<udid>" -derivedDataPath build-Xcode-tvsim \
   CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""
-xcrun simctl install <udid> build-Xcode-tvsim/Build/Products/*appletvsimulator/iCube*.app
-xcrun simctl launch <udid> com.joemattiello.iCube-debug -ICubePausePreview
+xcrun simctl install <udid> build-Xcode-tvsim/Build/Products/*appletvsimulator/Iridia*.app
+xcrun simctl launch <udid> com.joemattiello.Iridia-debug -IridiaPausePreview
 xcrun simctl io <udid> screenshot /tmp/shot.png
 ```
 
@@ -123,7 +123,7 @@ These are the next things to restyle, in this style:
 - `PauseMenuModelBuilderTests.test_tvLayout_primaryRowThenOptions_keepsEveryTileOnce` (new) and the updated `PauseTileLayoutTests` (tv columns 6 → 4) have not been run. Run:
 
   ```sh
-  make test TEST_ARGS="-only-testing:iCubeTests/PauseMenuModelBuilderTests -only-testing:iCubeTests/PauseTileLayoutTests"
+  make test TEST_ARGS="-only-testing:IridiaTests/PauseMenuModelBuilderTests -only-testing:IridiaTests/PauseTileLayoutTests"
   ```
 
 - The uppercase-title fix in the pause hero is in the last commit. It compiled for iOS but was not screenshotted on tvOS.

@@ -317,6 +317,8 @@ void MetalPipelineCompiler::InitFromState(const LatteFetchShader* fetchShader, c
 
 bool MetalPipelineCompiler::Compile(bool forceCompile, bool isRenderThread, bool showInOverlay)
 {
+    // worker threads have no run loop to drain autoreleased objects
+    struct ScopedPool { NS::AutoreleasePool* p = NS::AutoreleasePool::alloc()->init(); ~ScopedPool() { p->release(); } } pool;
     if (m_usesGeometryShader && !m_mtlr->SupportsMeshShaders())
         return false;
 

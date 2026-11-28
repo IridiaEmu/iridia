@@ -78,7 +78,7 @@ void MemArena::GrabSHMSegment(size_t size, std::string_view base_name)
   // Attempting to map through that entry will fail if it extends beyond the 128 MB
   // boundary, which can happen when the sizes of MEM1/MEM2 are overridden.
   //
-  // iCube: on some iOS devices (seen on an A12 iPad mini 5, iPadOS 26) the entry that comes back
+  // Iridia: on some iOS devices (seen on an A12 iPad mini 5, iPadOS 26) the entry that comes back
   // with MAP_MEM_VM_SHARE covers only the first 2 MB chunk, and vm_map through it does NOT fail:
   // every view silently wraps modulo that chunk, so MEM2 and the fastmem views alias the start of
   // MEM1. A game's first DCBZ loop over MEM2 then wipes its own code ("IntCPU: Unknown instruction
@@ -129,7 +129,7 @@ void MemArena::GrabSHMSegment(size_t size, std::string_view base_name)
   m_shm_entry = MACH_PORT_NULL;
 }
 
-// iCube: map the whole segment through `entry` once and check that writes made through the base
+// Iridia: map the whole segment through `entry` once and check that writes made through the base
 // mapping at the start, the middle and the last page are visible at the same offsets in the view, and
 // that a write through the view's last page reaches the base. A short or chunk-wrapped entry fails
 // the far-end checks. The probe words are restored afterwards; the segment is fresh at this point.

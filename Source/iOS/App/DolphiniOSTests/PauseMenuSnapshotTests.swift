@@ -6,13 +6,13 @@ import SwiftUI
 import UIKit
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Renders the pause overlay at iPhone portrait/landscape and iPad widths to PNGs for eyeballing.
 /// Skipped unless an output directory is given. Export the variable before running (passing it inside
 /// TEST_ARGS silently skips the test):
 ///   export TEST_RUNNER_PAUSE_MENU_SNAPSHOT_DIR=/tmp/shots
-///   make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-only-testing:iCubeTests/PauseMenuSnapshotTests"
+///   make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-only-testing:IridiaTests/PauseMenuSnapshotTests"
 @MainActor
 final class PauseMenuSnapshotTests: XCTestCase {
   private static let outputDirKey = "PAUSE_MENU_SNAPSHOT_DIR"

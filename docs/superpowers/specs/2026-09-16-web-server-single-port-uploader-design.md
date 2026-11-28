@@ -6,7 +6,7 @@ Scope: `Source/iOS/PVWebServer` (SPM package) and its consumers in `Source/iOS/A
 
 ## 1. Context
 
-iCube's upload server is a fork of iFly's `NativeWebServer`. The fork landed on
+Iridia's upload server is a fork of iFly's `NativeWebServer`. The fork landed on
 2026-06-02 (`9793cc4a12`, "replace GCDWebServer/PVWebServer with iFly's
 NWListener upload server") as `ROMUploadServer.swift` (2,901 lines) behind the
 `@objc(PVWebServer)` facade in `PVWebServer.swift` (230 lines). iFly kept
@@ -27,7 +27,7 @@ order:
 | `1e4a8bb85` | 07-01 | Audit: write failures surfaced, symlink-safe path guard, 22 unit tests |
 | `7eb339c11` | 08-26 | Bonjour advertised through `NWListener.service` |
 
-iCube today:
+Iridia today:
 
 - Two `NWListener`s on two ports. HTTP on 80 (8080 on simulator), WebDAV on 81
   (8081). `isWebDAV` is fixed at accept time. No client detection.
@@ -60,7 +60,7 @@ iCube today:
 ## 3. Non-goals
 
 - Anything from iFly's `DebugAPIRoutes*`, `/stats` page, or the Debug API
-  Basic Auth scheme. iCube's debug API is a separate loopback-only server on
+  Basic Auth scheme. Iridia's debug API is a separate loopback-only server on
   port 8723 and is out of scope here.
 - Pausing background I/O during emulation (iFly's `IOServiceRegistry`).
 - Chunked or resumable upload protocols. iFly does not have them either.
@@ -163,14 +163,14 @@ Source/iOS/PVWebServer/Sources/PVWebServer/Resources/
 `{{LISTING_JSON}}`, `{{NAV}}`). The renderer caches loaded templates after
 first use.
 
-The page is iFly's `upload-page.*` with iCube branding, adapted to these
+The page is iFly's `upload-page.*` with Iridia branding, adapted to these
 server routes:
 
 | Route | Behaviour |
 |---|---|
 | `GET /` | Render upload page for `?path=` subfolder |
 | `GET /api/list?path=` | JSON listing, unchanged |
-| `GET /api/health` | `{"ok":true,"app":"iCube","version":…,"features":{"move":true,"mkdir":true,"stats":false}}` |
+| `GET /api/health` | `{"ok":true,"app":"Iridia","version":…,"features":{"move":true,"mkdir":true,"stats":false}}` |
 | `PUT /files/<path>` | New. Streams body to disk like WebDAV PUT. Answers `Expect: 100-continue`. Replaces an existing target before writing. Creates intermediate folders |
 | `POST /upload` | Multipart fallback, kept for old bookmarks and curl `-F` |
 | `POST /move` | JSON `{src, dst}` inside the sandbox |
@@ -186,7 +186,7 @@ Client behaviour in `upload-page.js`:
 - Byte-weighted aggregate progress, exponential moving average speed, ETA,
   and a canvas speed chart.
 - The page polls `/api/health` every 15 seconds and shows optional nav items
-  only when the matching `features` flag is true. `stats` is false in iCube
+  only when the matching `features` flag is true. `stats` is false in Iridia
   so the Live Stats link never appears. The hook stays so a future page can
   light up without a JS change.
 
@@ -232,14 +232,14 @@ New tests for this port:
   traversal.
 
 Tests run with `cd Source/iOS/PVWebServer && swift test` on macOS. If the
-`UIKit` import blocks a macOS test build, the tests run through the iCube app
+`UIKit` import blocks a macOS test build, the tests run through the Iridia app
 test target instead. The implementation plan verifies which.
 
 ### 4.7 Benchmark
 
 `Scripts/webserver_transfer_bench.sh` is ported to
 `Source/iOS/App/Scripts/webserver_transfer_bench.sh` with the Bonjour service
-name set to iCube's display name. It compares WebDAV PUT, browser PUT, and
+name set to Iridia's display name. It compares WebDAV PUT, browser PUT, and
 multipart POST at 256 KB, 8 MB, and 64 MB. `Source/iOS/App/Makefile` gains
 `webserver-bench`.
 

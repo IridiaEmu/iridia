@@ -1,6 +1,6 @@
 name: TestFlight
 
-# Signed App Store Connect uploads for iCube. Separate from build.yml, which
+# Signed App Store Connect uploads for Iridia. Separate from build.yml, which
 # produces the UNSIGNED sideload IPAs that feed the AltStore/SideStore source —
 # TestFlight needs real signing, so the two cannot share a job.
 #
@@ -254,13 +254,13 @@ jobs:
           # never rejects the upload as a redundant binary.
           BUILD=$(date +%s)
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
-          ARCHIVE="$RUNNER_TEMP/iCube-${{ matrix.platform }}.xcarchive"
+          ARCHIVE="$RUNNER_TEMP/Iridia-${{ matrix.platform }}.xcarchive"
           AUTH=(-authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_API_KEY_ID" -authenticationKeyIssuerID "$ASC_API_ISSUER_ID")
 
           set -o pipefail
           xcodebuild archive \
-            -workspace Source/iOS/App/iCube.xcworkspace \
-            -scheme "iCube (AppStore)" \
+            -workspace Source/iOS/App/Iridia.xcworkspace \
+            -scheme "Iridia (AppStore)" \
             -configuration "Release (AppStore)" \
             -destination "$DEST" \
             -archivePath "$ARCHIVE" \
@@ -280,7 +280,7 @@ jobs:
       # Sentry symbolication. Project.swift carries an "Upload Debug Symbols to
       # Sentry" build phase, but it is guarded on `which sentry-cli`, which no
       # GitHub runner has — so every crash from a CI build arrived unsymbolicated
-      # (the 🤯 frames on ICUBE-1). Upload the archive's dSYMs explicitly here,
+      # (the 🤯 frames on IRIDIA-1). Upload the archive's dSYMs explicitly here,
       # after export so the build phase cannot run twice. Needs SENTRY_AUTH_TOKEN
       # (an org auth token from https://provenance-emu.sentry.io/settings/auth-tokens/);
       # warns and continues without it so symbol upload can never block a release.
@@ -290,7 +290,7 @@ jobs:
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: provenance-emu
-          SENTRY_PROJECT: icube
+          SENTRY_PROJECT: iridia
           SENTRY_CLI_VERSION: '2.46.0'
         run: |
           set -euo pipefail
@@ -306,7 +306,7 @@ jobs:
           # prebuilt xcframework, so its dSYM lives next to the dylib in the CMake build tree and
           # has to be uploaded explicitly — that omission is why every crash landing in the core
           # came back as `at <unknown>`.
-          UPLOAD_PATHS=("$RUNNER_TEMP/iCube-${{ matrix.platform }}.xcarchive/dSYMs")
+          UPLOAD_PATHS=("$RUNNER_TEMP/Iridia-${{ matrix.platform }}.xcarchive/dSYMs")
           while IFS= read -r d; do UPLOAD_PATHS+=("$d"); done < <(
             find build-*-Release -name '*.dSYM' -maxdepth 6 -print 2>/dev/null || true)
           echo "dSYM search found ${#UPLOAD_PATHS[@]} path(s):"
@@ -341,7 +341,7 @@ jobs:
           api-key-id: ${{ secrets.ASC_API_KEY_ID }}
           api-issuer-id: ${{ secrets.ASC_API_ISSUER_ID }}
           api-key-content: ${{ secrets.ASC_API_KEY_CONTENT }}
-          bundle-id: com.joemattiello.iCube
+          bundle-id: com.joemattiello.Iridia
           build-number: ${{ steps.archive.outputs.build }}
           platform: ${{ matrix.platform == 'tvos' && 'TV_OS' || 'IOS' }}
           whats-new: ${{ needs.plan.outputs.notes }}

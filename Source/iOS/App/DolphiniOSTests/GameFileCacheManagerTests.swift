@@ -3,9 +3,9 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
-/// ICUBE-F: the Library, Spotlight and ecosystem readers call `currentGames` on the main thread.
+/// IRIDIA-F: the Library, Spotlight and ecosystem readers call `currentGames` on the main thread.
 /// It used to `dispatch_sync` onto the serial cache queue, so a read that landed during a rescan
 /// waited for the whole scan (archive extraction, disc parsing, cover downloads) — 3-5 s hangs.
 /// Readers must see the last published list instead of queueing behind the scan.
@@ -75,7 +75,7 @@ final class GameFileCacheManagerTests: XCTestCase {
     /// (GameFile.cpp), so no real disc is needed.
     private func addTestGame(_ manager: GameFileCacheManager) throws -> String {
         let path = (UserFolderUtil.getSoftwareFolder() as NSString)
-            .appendingPathComponent("icube-test-\(UUID().uuidString).dol")
+            .appendingPathComponent("iridia-test-\(UUID().uuidString).dol")
         try Data(repeating: 0, count: 0x100).write(to: URL(fileURLWithPath: path))
         manager.rescan()
         drainCacheQueue(manager)

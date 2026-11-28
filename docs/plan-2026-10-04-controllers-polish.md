@@ -23,22 +23,22 @@ trailers.
 
 ---
 
-## 0. How the Wii pointer works on iCube (plain English, for the Discord answer)
+## 0. How the Wii pointer works on Iridia (plain English, for the Discord answer)
 
-There are **two different pointers** in Dolphin's emulated Wii Remote and iCube uses both:
+There are **two different pointers** in Dolphin's emulated Wii Remote and Iridia uses both:
 
-1. **IR (camera) pointer** — the `IR/Up/Down/Left/Right` controls. Absolute position, ±1. On iCube
+1. **IR (camera) pointer** — the `IR/Up/Down/Left/Right` controls. Absolute position, ±1. On Iridia
    the touch overlay writes these as `Axis 112–115` on the device `iOS/4/Touchscreen` (Wii Remote 1;
    ids 4–7 are Wii Remotes 1–4, `Source/Core/InputCommon/ControllerInterface/iOS/iOS.mm:47-49`,
    axis ids in `ButtonType.h:54-57`). This is what "Touch – Follow" and "Touch – Drag" drive.
 2. **Motion (IMU) pointer** — `IMUIR/Enabled`. The core integrates the remote's gyro/accel to aim
-   the camera. iCube feeds the phone's motion into the Wiimote's IMU axes (`Axis 625–636`) whenever
+   the camera. Iridia feeds the phone's motion into the Wiimote's IMU axes (`Axis 625–636`) whenever
    the touch overlay is up (`Common/Swift/EmulationScreen.swift:1053-1058` force-enables
    `TCDeviceMotion`), so if `IMUIR/Enabled` is True the phone's tilt moves the camera **in addition
    to** whatever IR says. Tip the phone upright and the emulated remote points at the ceiling: the
    sensor bar leaves the camera's view and the hand vanishes.
 
-iCube's **Pointer mode** (`MAIN_TOUCH_PAD_IR_MODE`: 0 Gyro, 1 Touch – Follow, 2 Touch – Drag,
+Iridia's **Pointer mode** (`MAIN_TOUCH_PAD_IR_MODE`: 0 Gyro, 1 Touch – Follow, 2 Touch – Drag,
 default 2, `Source/Core/Core/Config/iOSSettings.cpp:11`) only chooses *what the app writes into
 IR*. In Gyro mode the app computes the pointer from device attitude itself
 (`TCDeviceMotion.handleIRCursorMapping`, only when mode == 0) and writes IR; the core's own motion
@@ -50,7 +50,7 @@ Cursor.cpp:143-163`). A blank IR mapping is constant (0,0), so Auto-Hide = True 
 "gone after 2.5 s, forever".
 
 The strings Yousef quoted (`Touchscreen/0/Cursor X+`, `Motion Sensors/0/…`) are **Android Dolphin
-names**; they do not exist in this repo. The iCube equivalents of his manual fix are:
+names**; they do not exist in this repo. The Iridia equivalents of his manual fix are:
 `IR/Up..Right = Axis 112..115` on `iOS/4/Touchscreen`, `IR/Auto-Hide = False`,
 `IMUIR/Enabled = False`. That is exactly what the bundled `Data/Sys/Profiles/Wiimote/Touchscreen.ini`
 already contains (lines 2, 14-23, 151). So the default is right; something *replaced* it.

@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// The touch overlay writes to the Touchscreen instance named by the bound qualifier
 /// (`iOS/<id>/Touchscreen`): GC pads 0-3, Wii Remotes 4-7.

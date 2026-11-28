@@ -235,6 +235,7 @@ uint32 LatteCP_readU32Deprc()
 		// still no command data available, do some other tasks
 		LatteTiming_HandleTimedVsync();
 		LatteAsyncCommands_checkAndExecute();
+		LatteShaderCache_BootHoldStep();
 		if (!s_iridiaSpin() && ++idleRounds > 16)
 		{
 			if (s_iridiaNap())

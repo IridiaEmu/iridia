@@ -15,7 +15,7 @@ namespace DiscIO
 // '_'. Must match WebDAVSource.generateConsistentId in Swift, which uses URL.host (no user info, no
 // IPv6 brackets) and URL.port or the scheme default (443 for https, 80 otherwise). Never throws: this
 // used std::stoi on everything after the first ':', which threw for "user:pass@host" and "[::1]"
-// URLs on the library scan's queue, crash-looping every launch (Sentry ICUBE-87). Expects a
+// URLs on the library scan's queue, crash-looping every launch (Sentry IRIDIA-87). Expects a
 // lower-cased URL with "://"; returns an empty string otherwise.
 inline std::string RemoteCacheSourceID(std::string_view url)
 {

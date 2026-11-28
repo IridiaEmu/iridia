@@ -395,7 +395,7 @@ void Metal::StateTracker::FlushEncoders()
   if (needs_submit)
   {
     EndRenderPass();
-    // iCube bbox latch: if a gx draw this cmdbuf touched the bbox buffer, blit the 4 bbox values into
+    // Iridia bbox latch: if a gx draw this cmdbuf touched the bbox buffer, blit the 4 bbox values into
     // the ring slot for this draw, ordered behind the fragment-stage download fence (updated in
     // EndRenderPass). The blit rides this render cmdbuf, so it inherits the existing completion
     // handler that advances m_last_finished_draw -> ReadLatestBBoxSnapshot knows when it's safe.
@@ -661,7 +661,7 @@ void Metal::StateTracker::SetBBoxBuffer(id<MTLBuffer> bbox, id<MTLFence> upload,
   m_state.bbox = bbox;
   m_state.bbox_upload_fence = upload;
   m_state.bbox_download_fence = download;
-  // iCube bbox latch: allocate the snapshot ring once, on first real bbox buffer. Shared +
+  // Iridia bbox latch: allocate the snapshot ring once, on first real bbox buffer. Shared +
   // untracked: the CPU reads it directly after the producing cmdbuf retires (no hazard tracking
   // needed; ordering is enforced by the per-cmdbuf completion fence we already wait on).
   if (bbox && !m_bbox_snapshot_buffer)
@@ -833,7 +833,7 @@ void Metal::StateTracker::PrepareRender()
     if (is_gx && m_state.bbox_upload_fence && !m_flags.bbox_fence && pipe->UsesFragmentBuffer(2))
     {
       m_flags.bbox_fence = true;
-      // iCube bbox latch: this cmdbuf has a gx draw that may write the bbox atomics. m_flags.bbox_fence
+      // Iridia bbox latch: this cmdbuf has a gx draw that may write the bbox atomics. m_flags.bbox_fence
       // is per-encoder (reset by NewEncoder); m_bbox_touched_this_cmdbuf is cmdbuf-scoped and is what
       // FlushEncoders keys the snapshot blit off (so multi-pass cmdbufs are covered).
       m_bbox_touched_this_cmdbuf = true;

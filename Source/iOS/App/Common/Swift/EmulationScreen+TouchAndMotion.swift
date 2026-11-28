@@ -176,7 +176,7 @@ extension EmulationScreen {
         choice = .programmatic
       }
       // gc-emu: the GameCube pad is always our controller (GCEmuTouchPadView, mounted by the
-      // non-hosted path), never iCube's programmatic overlay or its skins.
+      // non-hosted path), never Iridia's programmatic overlay or its skins.
       if case .gameCube = kind {
         return OverlayPlan(padKind: kind, choice: .programmatic, hosted: false)
       }
@@ -186,7 +186,7 @@ extension EmulationScreen {
     /// The pad the player's controller setup calls for, skin or not. `nil` when no pad shows.
     /// Used by the screen to place the game picture.
     func activeSkin(orientation: TouchOverlayOrientation) -> InstalledSkin? {
-      // gc-emu: iCube skins never replace our GameCube controller, so they never move the picture.
+      // gc-emu: Iridia skins never replace our GameCube controller, so they never move the picture.
       if case .gameCube? = programmaticPadKind() { return nil }
       guard let kind = programmaticPadKind(),
             case .skin(let skin) = SkinMount.overlayChoice(padKind: kind, orientation: orientation, library: .shared) else { return nil }
@@ -283,7 +283,7 @@ extension EmulationScreen {
         host.addSubview(wiiView)
         configureWiiView(wiiView, in: host)
       } else if shouldShowGameCubePad() {
-        // gc-emu: our controller replaces iCube's TCGameCubePad (opacity comes from our skin).
+        // gc-emu: our controller replaces Iridia's TCGameCubePad (opacity comes from our skin).
         let v = GCEmuTouchPadView(frame: host.bounds)
         v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         host.addSubview(v)

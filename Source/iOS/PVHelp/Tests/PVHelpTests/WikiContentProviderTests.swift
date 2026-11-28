@@ -5,7 +5,7 @@ import XCTest
 @testable import PVHelp
 
 /// Fake transport standing in for `URLSession` so these tests never touch the network — which
-/// would also just fail today, since `icube-wiki` doesn't exist yet. Records how many times it
+/// would also just fail today, since `iridia-wiki` doesn't exist yet. Records how many times it
 /// was asked to fetch, so tests can assert a cache hit skipped the network entirely. An actor
 /// rather than a lock-guarded class, since `WikiURLLoading.data(from:)` is itself async.
 private actor MockWikiLoader: WikiURLLoading {
@@ -18,7 +18,7 @@ private actor MockWikiLoader: WikiURLLoading {
 
     static func success(_ body: String, statusCode: Int = 200) -> MockWikiLoader {
         let response = HTTPURLResponse(
-            url: URL(string: "https://raw.githubusercontent.com/Provenance-Emu/icube-wiki/master/mock")!,
+            url: URL(string: "https://raw.githubusercontent.com/IridiaEmu/iridia-wiki/master/mock")!,
             statusCode: statusCode,
             httpVersion: nil,
             headerFields: nil

@@ -70,7 +70,7 @@ public struct ExtensionTelemetry {
         public var nameString: String { "\(name)" }
     }
 
-    static let subsystem = "com.joemattiello.iCube"
+    static let subsystem = "com.joemattiello.Iridia"
     /// `MXSignpostMetric.signpostCategory` of everything recorded here; the app's
     /// `ExtensionMetricsReport` filters on it.
     public static let signpostCategory = "Extensions"

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// "Send to Provenance" — push this game to a sibling emulator app the same
 /// way iFly does: open a local share session and hand Provenance a fetch URL
-/// it downloads from over HTTP (the reverse of Provenance asking iCube for a
+/// it downloads from over HTTP (the reverse of Provenance asking Iridia for a
 /// game).
 ///
 /// Offered only when a FETCH-CAPABLE Provenance is installed

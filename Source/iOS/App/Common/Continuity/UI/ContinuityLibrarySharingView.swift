@@ -328,7 +328,12 @@ private struct ContinuityLibraryPullPromptModifier: ViewModifier {
 extension View {
     /// Attach on any screen that can be live while this device shares its
     /// library.
-    func continuityLibraryPullPrompt() -> some View {
-        modifier(ContinuityLibraryPullPromptModifier())
+    /// Not attached with network sharing off: it would create ContinuityManager (a keychain read) at launch.
+    @ViewBuilder func continuityLibraryPullPrompt() -> some View {
+        if IridiaFeatures.networkSharing {
+            modifier(ContinuityLibraryPullPromptModifier())
+        } else {
+            self
+        }
     }
 }

@@ -4,7 +4,7 @@
 import os
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 /// Library background work must not run while a game does: a Wi-Fi flap used to walk the whole
 /// Software folder and rewrite the game cache mid-game.

@@ -71,7 +71,7 @@ struct WiiSettingsView: View {
           .disabled(store.isBusy)
         }
       } header: { Text(L("Full Version")) } footer: {
-        Text(restoreMessage ?? L("One purchase unlocks GameCube, Wii and Wii U games. Without it, each Wii game plays in free play sessions of 10 minutes, the same as GameCube."))
+        Text(restoreMessage ?? (IridiaUnlock.isUnlocked ? UnlockText.unlockedFooter : UnlockText.settingsFooter))
       }
 
       Section {
@@ -81,8 +81,10 @@ struct WiiSettingsView: View {
       }
 
       Section {
-        Picker(L("Controls for new games"), selection: $newGames) {
-          ForEach(WiiControls.options, id: \.self) { Text($0.title).tag($0) }
+        WrappingMenuPicker(title: L("Controls for new games"), value: newGames.title) {
+          Picker(L("Controls for new games"), selection: $newGames) {
+            ForEach(WiiControls.options, id: \.self) { Text($0.title).tag($0) }
+          }
         }
         Picker(L("Aim the pointer"), selection: $pointer) {
           Text(L("Follow your finger")).tag(PointerMode.touchFollow)
@@ -107,6 +109,7 @@ struct WiiSettingsView: View {
         Toggle(onPad ? L("Shake the iPad to shake") : L("Shake the phone to shake"), isOn: $shake)
         Toggle(onPad ? L("Tilt the iPad to tilt") : L("Tilt the phone to tilt"), isOn: $tilt)
         Button(action: onControllers) { Label(L("Game Controllers"), systemImage: "gamecontroller") }
+        PadBackdropRow(console: .wii)
       } header: { Text(L("Controls")) } footer: {
         Text(onPad ? L("Each game remembers its controls. Switch them in the game with the controls button at the top, or in the pause menu. With Point the iPad, the Recenter button puts the pointer back in the middle. Show the pointer draws a dot where you're pointing, for games that don't show their own. Real Wii Remotes can't connect: iOS doesn't let apps use them.") : L("Each game remembers its controls. Switch them in the game with the controls button at the top, or in the pause menu. With Point the phone, the Recenter button puts the pointer back in the middle. Show the pointer draws a dot where you're pointing, for games that don't show their own. Real Wii Remotes can't connect: iOS doesn't let apps use them."))
       }
@@ -141,8 +144,7 @@ struct WiiSettingsView: View {
       }
     }
     .foregroundStyle(WiiTheme.ink)
-    .navigationTitle(L("Wii Settings"))
-    .menuClose { dismiss() }
+    .menuClose(title: L("Wii Settings")) { dismiss() }
     .onChange(of: newGames) { _, v in WiiControls.defaultForNewGames = v }
     .onChange(of: pointer) { _, v in
       PointerModeController.shared.set(v)
@@ -179,7 +181,7 @@ struct WiiHelpView: View {
         Text(L("Games save to Iridia's own Wii storage, which is part of your device backup. Save states and resume points work like GameCube."))
       }
       Section(L("Free play")) {
-        Text(L("Without the full version, each Wii game plays for 10 minutes at a time, like GameCube. You can start as many sessions as you like. Time in the pause menu doesn't count."))
+        Text(UnlockText.join(UnlockText.freePlay, L("Time in the pause menu doesn't count.")))
       }
       Section(L("About Wii support")) {
         Text(L("Games start without the Wii Menu. A game that tries to go to the Wii Menu or open a channel stops there, and keeps what it saved."))
@@ -188,8 +190,7 @@ struct WiiHelpView: View {
       }
     }
     .foregroundStyle(WiiTheme.ink)
-    .navigationTitle(L("Help"))
-    .menuClose { dismiss() }
+    .menuClose(title: L("Help")) { dismiss() }
     .wiiScreen()
   }
 }
@@ -224,7 +225,7 @@ struct WiiUnlockView: View {
               .font(.system(size: 28, weight: .bold))
               .foregroundStyle(WiiTheme.ink)
               .multilineTextAlignment(.center)
-            Text(L("Wii free play sessions last 10 minutes, and you can start as many as you like. One purchase removes the limit for GameCube, Wii and Wii U games."))
+            Text(UnlockText.summary + "\n\n" + UnlockText.freePlay)
               .font(.system(size: 15))
               .foregroundStyle(WiiTheme.soft)
               .multilineTextAlignment(.center)
@@ -232,10 +233,7 @@ struct WiiUnlockView: View {
           .padding(.horizontal, 24)
 
           VStack(alignment: .leading, spacing: 12) {
-            benefit("infinity", L("Unlimited play time in GameCube, Wii and Wii U games"))
-            benefit("gauge.with.dots.needle.67percent", L("Hide the FPS and speed readout"))
-            benefit("sparkles", L("Every feature, plus future updates"))
-            benefit("checkmark.seal", L("One-time purchase. No subscription, no ads."))
+            ForEach(UnlockText.benefits, id: \.1) { benefit($0.0, $0.1) }
           }
           .padding(18)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -403,4 +401,39 @@ struct WiiKeyFileView: View {
 }
 
 private var onPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+/// A menu picker whose chosen value wraps instead of being cut off: beside the title when it fits, under it when not.
+struct WrappingMenuPicker<Choices: View>: View {
+  let title: String
+  let value: String
+  @ViewBuilder let choices: () -> Choices
+
+  var body: some View {
+    Menu {
+      choices()
+    } label: {
+      ViewThatFits(in: .horizontal) {
+        HStack {
+          Text(title).foregroundStyle(Color.primary)
+          Spacer(minLength: 12)
+          valueLabel.fixedSize()
+        }
+        VStack(alignment: .leading, spacing: 4) {
+          Text(title).foregroundStyle(Color.primary)
+          valueLabel
+        }
+      }
+    }
+    .accessibilityLabel(title)
+    .accessibilityValue(value)
+  }
+
+  private var valueLabel: some View {
+    HStack(spacing: 4) {
+      Text(value).multilineTextAlignment(.leading).lineLimit(2)
+      Image(systemName: "chevron.up.chevron.down").font(.footnote)
+    }
+    .foregroundStyle(Color.secondary)
+  }
+}
 #endif

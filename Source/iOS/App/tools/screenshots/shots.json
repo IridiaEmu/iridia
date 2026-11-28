@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "Shot list for icube-emu.com and the App Store.",
+    "Shot list for iridiaemu.github.io/iridia and the App Store.",
     "",
     "Steps are declarative; capture.py drives them through RocketSim's",
     "accessibility tree, so a control that gets renamed is a label fix here",
@@ -35,7 +35,7 @@
         "desc": "Library grid, light appearance, favourites row + platform filters",
         "appearance": "light",
         "order": 1,
-        "alt": "iCube game library showing a grid of generated cover art",
+        "alt": "Iridia game library showing a grid of generated cover art",
         "caption": "Your GameCube and Wii library, with cover art, favourites and platform filters.",
         "steps": [
           {
@@ -59,7 +59,7 @@
         "desc": "Library grid, dark appearance",
         "appearance": "dark",
         "order": 2,
-        "alt": "iCube game library in dark mode",
+        "alt": "Iridia game library in dark mode",
         "caption": "Light and dark, everywhere.",
         "steps": [
           {
@@ -82,7 +82,7 @@
         "desc": "Library filtered to the GameCube platform bucket",
         "appearance": "dark",
         "order": 3,
-        "alt": "iCube library filtered to GameCube titles",
+        "alt": "Iridia library filtered to GameCube titles",
         "caption": "Filter by GameCube, Wii or WiiWare in one tap.",
         "steps": [
           {
@@ -101,7 +101,7 @@
         "desc": "Search field focused with a query typed",
         "appearance": "dark",
         "order": 4,
-        "alt": "Searching the iCube library",
+        "alt": "Searching the Iridia library",
         "caption": "Find any title instantly.",
         "steps": [
           {
@@ -128,7 +128,7 @@
         "desc": "Settings root list",
         "appearance": "dark",
         "order": 5,
-        "alt": "iCube settings screen",
+        "alt": "Iridia settings screen",
         "caption": "Every Dolphin setting, organised for touch.",
         "steps": [
           {
@@ -158,7 +158,7 @@
         "desc": "Graphics ▸ Enhancements — resolution, AF, MSAA",
         "appearance": "dark",
         "order": 6,
-        "alt": "Graphics enhancement settings in iCube",
+        "alt": "Graphics enhancement settings in Iridia",
         "caption": "Render above native resolution, with anisotropic filtering and MSAA.",
         "steps": [
           {
@@ -210,7 +210,7 @@
         "desc": "Controller configuration",
         "appearance": "dark",
         "order": 7,
-        "alt": "Controller settings in iCube",
+        "alt": "Controller settings in Iridia",
         "caption": "Map MFi, DualSense and Xbox controllers, or use touch controls.",
         "steps": [
           {
@@ -244,7 +244,7 @@
         "desc": "Library grid on iPad, light appearance",
         "appearance": "light",
         "order": 1,
-        "alt": "iCube game library showing a grid of generated cover art",
+        "alt": "Iridia game library showing a grid of generated cover art",
         "caption": "Your GameCube and Wii library, with cover art, favourites and platform filters.",
         "steps": [
           {
@@ -267,7 +267,7 @@
         "desc": "Library grid on iPad, dark appearance",
         "appearance": "dark",
         "order": 2,
-        "alt": "iCube game library in dark mode",
+        "alt": "Iridia game library in dark mode",
         "caption": "Light and dark, everywhere.",
         "steps": [
           {
@@ -290,7 +290,7 @@
         "desc": "Settings root on iPad",
         "appearance": "dark",
         "order": 3,
-        "alt": "iCube settings screen",
+        "alt": "Iridia settings screen",
         "caption": "Every Dolphin setting, organised for touch.",
         "steps": [
           {
@@ -316,7 +316,7 @@
         "desc": "Graphics ▸ Enhancements on iPad",
         "appearance": "dark",
         "order": 4,
-        "alt": "Graphics enhancement settings in iCube",
+        "alt": "Graphics enhancement settings in Iridia",
         "caption": "Render above native resolution, with anisotropic filtering and MSAA.",
         "steps": [
           {
@@ -366,8 +366,8 @@
         "name": "library.png",
         "desc": "tvOS library grid",
         "order": 1,
-        "alt": "iCube library on Apple TV",
-        "caption": "iCube on Apple TV, built for the remote and for controllers.",
+        "alt": "Iridia library on Apple TV",
+        "caption": "Iridia on Apple TV, built for the remote and for controllers.",
         "steps": [
           {
             "do": "settle",
@@ -383,7 +383,7 @@
         "name": "settings-root.png",
         "desc": "tvOS settings root",
         "order": 2,
-        "alt": "iCube settings screen",
+        "alt": "Iridia settings screen",
         "caption": "Every Dolphin setting, organised for touch.",
         "steps": [
           {

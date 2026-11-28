@@ -3,7 +3,7 @@
 
 #pragma once
 
-// iCube stall / wasted-time instrumentation. The performance investigation found the core
+// Iridia stall / wasted-time instrumentation. The performance investigation found the core
 // UNDER-utilizes the CPU (28fps at <90% CPU; Wii faster than GameCube) — so the question is not
 // "make the hot ops cheaper" but "where does the CPU thread sit BLOCKED instead of running emulated
 // code". This module answers that: every place the CPU thread waits on the GPU thread / a blocking
@@ -62,7 +62,7 @@ void Record(Site site, u64 ns);
 // inherits the GPU thread's wait for the display and reads exactly 100%.
 u64 CpuThreadWaitNs();
 
-// RAII timer paired with the signpost guard via the ICUBE_SCOPED_STALL macro below. Times with the
+// RAII timer paired with the signpost guard via the IRIDIA_SCOPED_STALL macro below. Times with the
 // monotonic clock on the calling thread and Records on destruction. Header-inline so it costs a
 // mach_absolute_time() pair around the wrapped wait. Engine-portable: steady_clock off Apple.
 struct ScopedStall
@@ -119,10 +119,10 @@ std::string FormatReport();
 
 // Place tightly around JUST the wait call, in its own scope block, e.g.:
 //   {
-//     ICUBE_SCOPED_STALL(StallMetrics::Site::GpuFlushWait, "gpu.flush.wait");
+//     IRIDIA_SCOPED_STALL(StallMetrics::Site::GpuFlushWait, "gpu.flush.wait");
 //     m_gpu_mainloop.Wait();
 //   }
 // Emits the Instruments interval AND the accumulator timing for the same lexical scope.
-#define ICUBE_SCOPED_STALL(site, name)                                                             \
-  ::StallMetrics::ScopedStall _icube_scoped_stall{(site)};                                         \
-  ICUBE_STALL_INTERVAL(name)
+#define IRIDIA_SCOPED_STALL(site, name)                                                             \
+  ::StallMetrics::ScopedStall _iridia_scoped_stall{(site)};                                         \
+  IRIDIA_STALL_INTERVAL(name)

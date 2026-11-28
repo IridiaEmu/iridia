@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// Every game, in every format and inside ZIP and 7Z files, must land on its own system's tab, whichever tab it
 /// was added from. Fixtures/Games has one small test file per format per system (made-up discs and programs, no
@@ -13,6 +13,9 @@ final class GameImportTests: XCTestCase {
   private var fixtures: URL { Bundle(for: Self.self).resourceURL!.appendingPathComponent("Games", isDirectory: true) }
 
   override func setUpWithError() throws {
+    // The public source leaves the test game files out (see Fixtures/Games/README.md).
+    try XCTSkipUnless(FileManager.default.fileExists(atPath: fixtures.appendingPathComponent("Archives").path),
+                      "the test game files aren't in this copy of the source")
     // Tidy remembers archives it has tried in the app's real defaults; a run before this one must not hide them.
     UserDefaults.standard.removeObject(forKey: "archivesTried")
     root = FileManager.default.temporaryDirectory.appendingPathComponent("GameImportTests-\(UUID().uuidString)", isDirectory: true)
@@ -24,12 +27,22 @@ final class GameImportTests: XCTestCase {
   }
 
   override func tearDownWithError() throws {
-    try? FileManager.default.removeItem(at: root)
+    if let root { try? FileManager.default.removeItem(at: root) }
   }
 
   // MARK: - Fixtures
 
   private static let systemFolders: [(folder: String, system: GameSystem)] = [("GameCube", .gameCube), ("Wii", .wii), ("Wii U", .wiiU)]
+
+  /// Disc images (.iso, .rvz, .wbfs, ...) and keys.txt are kept out of the repo by .gitignore, even made-up ones, so
+  /// a test that needs one skips unless it was added locally.
+  private func fixture(_ path: String) throws -> URL {
+    let url = fixtures.appendingPathComponent(path)
+    guard FileManager.default.fileExists(atPath: url.path) else {
+      throw XCTSkip("\(path) is not in the repo (disc images and keys are ignored); add it locally to run this test")
+    }
+    return url
+  }
 
   private func items(in folder: String) throws -> [URL] {
     try FileManager.default.contentsOfDirectory(at: fixtures.appendingPathComponent(folder), includingPropertiesForKeys: nil,
@@ -89,7 +102,7 @@ final class GameImportTests: XCTestCase {
                                                  ("Wii/Wii Test.rvz", "Renamed.wua", .wii)]
     for (source, name, system) in cases {
       let copy = root.appendingPathComponent(name)
-      try FileManager.default.copyItem(at: fixtures.appendingPathComponent(source), to: copy)
+      try FileManager.default.copyItem(at: fixture(source), to: copy)
       XCTAssertEqual(GameDetect.kind(of: copy), .game(system), "\(source) as \(name)")
       try FileManager.default.removeItem(at: copy)
     }
@@ -156,6 +169,7 @@ final class GameImportTests: XCTestCase {
 
   /// A picked folder holding games for all three systems.
   func testPickedFolderIsSorted() throws {
+    _ = try fixture("Wii U/keys.txt")
     let picked = root.appendingPathComponent("Picked", isDirectory: true)
     try FileManager.default.createDirectory(at: picked, withIntermediateDirectories: true)
     for (folder, _) in Self.systemFolders {
@@ -185,8 +199,8 @@ final class GameImportTests: XCTestCase {
     let fm = FileManager.default
     try fm.copyItem(at: fixtures.appendingPathComponent("Wii U/WiiU Test.wua"), to: folders.gameCube.appendingPathComponent("WiiU Test.wua"))
     try fm.copyItem(at: fixtures.appendingPathComponent("Wii U/WiiU Test Folder"), to: folders.wii.appendingPathComponent("WiiU Test Folder"))
-    try fm.copyItem(at: fixtures.appendingPathComponent("GameCube/GC Test.rvz"), to: folders.wiiU.appendingPathComponent("GC Test.rvz"))
-    try fm.copyItem(at: fixtures.appendingPathComponent("Wii/Wii Test.wbfs"), to: folders.wiiU.appendingPathComponent("Wii Test.wbfs"))
+    try fm.copyItem(at: fixture("GameCube/GC Test.rvz"), to: folders.wiiU.appendingPathComponent("GC Test.rvz"))
+    try fm.copyItem(at: fixture("Wii/Wii Test.wbfs"), to: folders.wiiU.appendingPathComponent("Wii Test.wbfs"))
     try fm.copyItem(at: fixtures.appendingPathComponent("Archives/Wii U - WiiU Test (wux).7z"), to: folders.gameCube.appendingPathComponent("wux.7z"))
     try fm.copyItem(at: fixtures.appendingPathComponent("Archives/GameCube - GC Test (gcz).zip"), to: folders.wiiU.appendingPathComponent("gcz.zip"))
     try fm.copyItem(at: fixtures.appendingPathComponent("Archives/Wii - Wii Test (ciso).zip"), to: folders.wii.appendingPathComponent("ciso.zip"))
@@ -221,8 +235,8 @@ final class GameImportTests: XCTestCase {
   /// A GameCube or Wii game already in either of their folders stays put: both shelves read both folders.
   func testTidyLeavesGameCubeAndWiiGamesInTheirFolders() throws {
     let fm = FileManager.default
-    try fm.copyItem(at: fixtures.appendingPathComponent("Wii/Wii Test.rvz"), to: folders.gameCube.appendingPathComponent("Wii Test.rvz"))
-    try fm.copyItem(at: fixtures.appendingPathComponent("GameCube/GC Test.iso"), to: folders.wii.appendingPathComponent("GC Test.iso"))
+    try fm.copyItem(at: fixture("Wii/Wii Test.rvz"), to: folders.gameCube.appendingPathComponent("Wii Test.rvz"))
+    try fm.copyItem(at: fixture("GameCube/GC Test.iso"), to: folders.wii.appendingPathComponent("GC Test.iso"))
     let outcome = GameImport.tidy(folders)
     XCTAssertEqual(outcome.addedCount, 0)
     XCTAssertTrue(contents(of: .gameCube).contains("Wii Test.rvz"))
@@ -253,7 +267,7 @@ final class GameImportTests: XCTestCase {
 
   /// Only files named like games or archives are opened, as in 1.1.5; a game under another name isn't offered.
   func testCheckDownloadsOnlyLooksAtGameNames() throws {
-    let game = try XCTUnwrap(try items(in: "GameCube").first { $0.pathExtension == "iso" })
+    let game = try fixture("GameCube/GC Test.iso")
     let renamed = root.appendingPathComponent("photo.pdf")
     try FileManager.default.copyItem(at: game, to: renamed)
     XCTAssertFalse(GameCubeDownloads.Kind.gameCube.wants(renamed))

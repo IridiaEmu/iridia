@@ -22,7 +22,7 @@
 //
 //  IMPORT/RESCAN BRIDGE — historically the GCDWebServer stack uploaded files
 //  straight into the documents directory and posted
-//  PVWebServerFileUploadCompletedNotification, but nothing in iCube observed
+//  PVWebServerFileUploadCompletedNotification, but nothing in Iridia observed
 //  that notification, so a web upload did NOT auto-refresh the library; the
 //  game only appeared on the next manual reload. This facade closes that gap:
 //  it observes its own completion notification, debounces a multi-file burst,
@@ -95,11 +95,11 @@ public final class PVWebServer: NSObject, @unchecked Sendable {
         // Title shown on the upload web page.
         let title = (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
             ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String)
-            ?? "iCube"
+            ?? "Iridia"
         self.server.pageTitle = title
-        // Unique per device so two iCubes on one LAN do not collide on the Bonjour name.
-        let host = ProcessInfo.processInfo.hostName.replacingOccurrences(of: ".local", with: "")
-        self.server.bonjourName = host.isEmpty ? title : "\(title) (\(host))"
+        // Not ProcessInfo.hostName: it does a blocking DNS lookup that can stall launch past the
+        // watchdog. Bonjour renames on its own if two devices share the name.
+        self.server.bonjourName = title
 
         // Bridge upload completion → library rescan + toast.
         NotificationCenter.default.addObserver(
@@ -132,8 +132,8 @@ public final class PVWebServer: NSObject, @unchecked Sendable {
         #else
         let base = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
         #endif
-        // gc-emu: uploads go to Documents/Games, the app's one Files-visible folder (UserFolderUtil).
-        return URL(fileURLWithPath: base).appendingPathComponent("Games")
+        // Must match UserFolderUtil.gamesFolderName.
+        return URL(fileURLWithPath: base).appendingPathComponent("GameCube")
     }
 
     // MARK: - Public ObjC API (legacy surface)
@@ -291,7 +291,7 @@ public final class PVWebServer: NSObject, @unchecked Sendable {
                 object: self, userInfo: nil
             )
 
-            // Surface a toast via iCube's snackbar channel.
+            // Surface a toast via Iridia's snackbar channel.
             let defaultText = count == 1 ? "Upload received" : "\(count) uploads received"
             let text = self.uploadSummaryProvider?(count) ?? defaultText
             NotificationCenter.default.post(

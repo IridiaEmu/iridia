@@ -26,7 +26,7 @@ struct ControllerDisconnectBanner: View {
         HStack(spacing: 10) {
           Image(systemName: "gamecontroller.fill")
             .foregroundStyle(.white)
-          Text("Controller disconnected")
+          Text(L("Controller disconnected"))
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.white)
             .fixedSize(horizontal: false, vertical: true)
@@ -35,7 +35,7 @@ struct ControllerDisconnectBanner: View {
         HStack(spacing: 12) {
           if let onUseTouchControls {
             Button(action: onUseTouchControls) {
-              Text("Use Touch Controls")
+              Text(L("Use Touch Controls"))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12)
@@ -47,7 +47,7 @@ struct ControllerDisconnectBanner: View {
           }
 
           Button(action: onWait) {
-            Text("Wait for Controller")
+            Text(L("Wait for Controller"))
               .font(.footnote.weight(.semibold))
               .foregroundStyle(.white.opacity(0.85))
               .padding(.horizontal, 12)

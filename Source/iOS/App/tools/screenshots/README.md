@@ -1,4 +1,4 @@
-# iCube screenshot pipeline
+# Iridia screenshot pipeline
 
 Repeatable App Store / website screenshots, driven from a declarative shot list.
 
@@ -17,7 +17,7 @@ is gitignored.
 
 `SKIP_BUILD=1` reuses the app **from `$DD`**, which defaults to `./.dd`. If you
 built somewhere else (Xcode, or a scratch derived-data path), pass that path too
-or the run dies with "iCube.app not found":
+or the run dies with "Iridia.app not found":
 
 ```bash
 SKIP_BUILD=1 DD=/path/to/derived-data PLATFORM=iphone ./run.sh
@@ -27,13 +27,13 @@ Output is `$OUT/<device>/<name>.png` plus `$OUT/captions.json`, which is exactly
 the contract the website's importer expects:
 
 ```bash
-# in icube-emu.github.io
+# in the site repo
 node scripts/import-screenshots.mjs /path/to/captures
 ```
 
 ## How a populated library is faked
 
-iCube's library is Dolphin's C++ `GameFileCache` scanning real disc images, so a
+Iridia's library is Dolphin's C++ `GameFileCache` scanning real disc images, so a
 screenshot run would otherwise need copyrighted content on disk. It doesn't:
 
 Launching with `-SCREENSHOT_MODE 1` flips `TVLibraryBridge.isScreenshotDemoMode`,
@@ -89,7 +89,7 @@ a human reviews every PNG before import anyway.
 
 ## Build configuration
 
-Build with **`Debug (Non-Jailbroken)`** (bundle id `com.joemattiello.iCube-debug`).
+Build with **`Debug (Non-Jailbroken)`** (bundle id `com.joemattiello.Iridia-debug`).
 `DEBUG` must be defined or screenshot mode does not exist. Do not pass a plain
 `-configuration Debug`: this project defines no such configuration, and
 xcodebuild then leaves the SPM resource bundles in a different products

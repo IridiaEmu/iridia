@@ -95,6 +95,7 @@ struct LiveControllerHubWriter: ControllerHubWriting {
   func resetOverlayLayouts() {
     #if os(iOS)
     for kind in TouchOverlayPadKind.allCases { TouchOverlayLayoutStore.shared.reset(padKind: kind) }
+    GCEmuTouchPadView.resetAllLayouts()
     #endif
   }
 

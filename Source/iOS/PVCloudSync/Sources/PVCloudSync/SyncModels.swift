@@ -35,7 +35,7 @@ public enum SyncStatus: String, Codable, Sendable, CaseIterable {
 public struct SyncableFileMetadata: Identifiable, Codable, Hashable, Sendable {
     public var id: String { relativePath }
 
-    /// Path relative to iCube's `User/` directory, `/`-separated, no leading slash.
+    /// Path relative to Iridia's `User/` directory, `/`-separated, no leading slash.
     public var relativePath: String
     public var lastModified: Date
     public var fileSize: Int64

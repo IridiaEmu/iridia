@@ -17,7 +17,7 @@ import simd
   /// in swift_release from a torn Array buffer) as soon as a game booted.
   private let operationQueue: OperationQueue = {
     let queue = OperationQueue()
-    queue.name = "com.joemattiello.iCube.device-motion"
+    queue.name = "com.joemattiello.Iridia.device-motion"
     queue.maxConcurrentOperationCount = 1
     queue.qualityOfService = .userInteractive
     return queue
@@ -649,7 +649,7 @@ import simd
   //
   // These are `internal` rather than `private` on purpose: they're implementation
   // details of this file, not part of any public API, but DolphiniOSTests needs to
-  // reach them via `@testable import iCube` to unit test the mapping independently
+  // reach them via `@testable import Iridia` to unit test the mapping independently
   // of CoreMotion and the touch controller runtime.
   //
   // THE WII REMOTE'S FRAME. The core's IMU groups read `x = Left - Right`,

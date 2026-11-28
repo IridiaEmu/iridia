@@ -38,7 +38,7 @@ final class ContinuityLibraryBrowseController: ObservableObject {
     init(
         identity: ContinuityPeerIdentity,
         transport: any ContinuityTransport = URLSessionContinuityTransport(),
-        fileProvider: any ContinuityFileProviding = ICubeContinuityFileProvider(currentGameFilePath: { nil })
+        fileProvider: any ContinuityFileProviding = IridiaContinuityFileProvider(currentGameFilePath: { nil })
     ) {
         self.client = ContinuityLibraryClient(identity: identity, transport: transport)
         self.fileProvider = fileProvider

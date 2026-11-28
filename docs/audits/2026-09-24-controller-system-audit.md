@@ -1,4 +1,4 @@
-# iCube controller system audit — 2026-09-24
+# Iridia controller system audit — 2026-09-24
 
 Scope: every code path between a physical controller, the on-screen touch pads, CoreMotion, and the
 emulated GameCube pads / Wii Remotes: `Source/iOS/App/Common/Swift/Controllers/*`,
@@ -10,7 +10,7 @@ plus the on-device work of 2026-09-23. Every claim below carries a `file:line`; 
 could not confirm are marked *unverified*.
 
 Upstream Dolphin input code (`SI.cpp`, `Wiimote.cpp`, `WiimoteEmu.cpp`, `ControllerInterface.cpp`,
-`InputConfig.cpp`) carries **no iCube-authored changes**. Everything below is in the iOS backend or the
+`InputConfig.cpp`) carries **no Iridia-authored changes**. Everything below is in the iOS backend or the
 app.
 
 ## 1. Verdict
@@ -28,7 +28,7 @@ this week's breakage is that ordering, plus one latent bug (the core's IMU point
 
 | Symptom | Mechanism | Evidence |
 |---|---|---|
-| Wii touch pointer stopped working after the motion fix; gyro toggle does nothing | `6ad1748b9e` made real gyro/gravity reach the core for the first time. The emulated Wii Remote's own IMU pointer (`IMUIR`, enabled by default, never disabled by the Touchscreen profile) folds the phone's real pitch/roll into the IR camera transform (`WiimoteEmu.cpp:964-968`, `Dynamics.cpp:306-350`), so the virtual sensor bar leaves the camera's view. The in-app gyro toggle only stops the feed; `IMUGyroscope::GetState` still returns a bound zero vector, so the core keeps its last rotation. | Fix in working tree: `DisableCoreIMUPointerOnTouchscreenWiimotes()` (`EmulationCoordinator.mm:1482`) called from both touchscreen-binding paths, plus `IMUIR/Enabled = False` in `Data/Sys/Profiles/Wiimote/Touchscreen.ini`. Built and installed as iCube DEV; on-device check (Galaxy title cursor) still pending. |
+| Wii touch pointer stopped working after the motion fix; gyro toggle does nothing | `6ad1748b9e` made real gyro/gravity reach the core for the first time. The emulated Wii Remote's own IMU pointer (`IMUIR`, enabled by default, never disabled by the Touchscreen profile) folds the phone's real pitch/roll into the IR camera transform (`WiimoteEmu.cpp:964-968`, `Dynamics.cpp:306-350`), so the virtual sensor bar leaves the camera's view. The in-app gyro toggle only stops the feed; `IMUGyroscope::GetState` still returns a bound zero vector, so the core keeps its last rotation. | Fix in working tree: `DisableCoreIMUPointerOnTouchscreenWiimotes()` (`EmulationCoordinator.mm:1482`) called from both touchscreen-binding paths, plus `IMUIR/Enabled = False` in `Data/Sys/Profiles/Wiimote/Touchscreen.ini`. Built and installed as Iridia DEV; on-device check (Galaxy title cursor) still pending. |
 | Physical pad on Wii Remote 2–4 does nothing | `EnsurePad1DefaultsToTouchscreen` zeroes `WiimoteSource` 1–3 unconditionally (`EmulationCoordinator.mm:1600-1602`), and runs on every `EmulationScreen.onAppear` *after* `reconcile()` activated the slot (`EmulationScreen.swift:1064-1067`). `updateWiimoteEmulationForExternalControllers` only re-activates touchpad-equipped controllers (`ControllerManager.swift:411-451`). | reviewer 1, A1 |
 | A pad bound to Wii Remote 1 in Settings reverts to touch every launch | Same function, Wii Remote 1 branch (`:1592-1653`) has no "connected device already bound" guard, unlike the Pad 1 branch (`:1540-1547`). | reviewer 4, A1 |
 | Choosing the Gyro IR mode does not stick | `EmulationScreen.swift:1031,1133-1139` treats IR mode `0` (= `.gyro`, `ControllersRootView.swift:560`) as "unset" and writes mode `1` on every appearance. | reviewer 4, A2 |

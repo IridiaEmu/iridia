@@ -23,7 +23,7 @@ and NOT device-verified. The DEV build of this head is installed on the iPhone 1
 
 `TCManagerInterface.setAxisValueFor:` clamped the axis id to 255 for its smoothing tables and
 reused the clamped id for the IMU range test, so Wiimote/Nunchuk accel (625-630/900-905) and gyro
-(631-636) were treated as sticks since the iCube graft (58a7763cc2): with default knobs the only
+(631-636) were treated as sticks since the Iridia graft (58a7763cc2): with default knobs the only
 effect was the ±1 clamp, which cut gravity from ~9.8 to 1 m/s² and capped rotation at 1 rad/s;
 with the sliders moved, deadzone/gain/EMA applied too. Now IMU values reach the core raw (as
 upstream DolphiniOS). Expect tilt games to feel like a real Wii Remote for the first time and
@@ -71,7 +71,7 @@ are wrong — decide whether to rename them or make Gain apply to gyro. Regressi
 While round 2 was landing, the parent Provenance checkout received an outside "update dolphin core" commit
 (`6b325bb5dd`, pushed) pointing the gitlink at an unpushed local SHA, then a hard reset + pull re-checked
 out the submodule detached at that SHA mid-gate. Recovered with `git checkout develop` (nothing lost) and
-pushed iCube develop so the gitlink resolves. If you use a GUI git client on Provenance while a session is
+pushed Iridia develop so the gitlink resolves. If you use a GUI git client on Provenance while a session is
 working in the submodule, expect this.
 
 ## Round 3 (develop `d0bbaf787d`, iOS 277 tests, tvOS Debug + iOS/tvOS Release green, pushed)

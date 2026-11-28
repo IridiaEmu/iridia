@@ -336,7 +336,7 @@ internal struct PauseMenuView: View {
   /// tvOS: the dark room with the game's art as a faint wash and a vignette, not a black screen.
   private var tvBackdrop: some View {
     ZStack {
-      ICubeRoom(style: .gradient)
+      IridiaRoom(style: .gradient)
       Image(uiImage: game.bannerImage ?? game.coverImage)
         .resizable().scaledToFill().blur(radius: 60).opacity(0.3).ignoresSafeArea().clipped()
       LinearGradient(colors: [.black.opacity(0.55), .clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
@@ -353,33 +353,33 @@ internal struct PauseMenuView: View {
     }
   }
 
-  /// tvOS hero (iFly layout, iCube tokens): cover, PAUSED in accent, the game title in the display face, its ID.
+  /// tvOS hero (iFly layout, Iridia tokens): cover, PAUSED in accent, the game title in the display face, its ID.
   private var coverColumn: some View {
-    VStack(alignment: .leading, spacing: ICubeDesign.Spacing.m.rawValue) {
+    VStack(alignment: .leading, spacing: IridiaDesign.Spacing.m.rawValue) {
       Image(uiImage: game.coverImage)
         .resizable().aspectRatio(2.0 / 3.0, contentMode: .fit).frame(width: 260)
-        .clipShape(RoundedRectangle(cornerRadius: ICubeDesign.Radius.large.rawValue, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IridiaDesign.Radius.large.rawValue, style: .continuous))
         .overlay(
-          RoundedRectangle(cornerRadius: ICubeDesign.Radius.large.rawValue, style: .continuous)
-            .stroke(ICubeDesign.color(.hairline), lineWidth: ICubeDesign.Line.hairline.rawValue)
+          RoundedRectangle(cornerRadius: IridiaDesign.Radius.large.rawValue, style: .continuous)
+            .stroke(IridiaDesign.color(.hairline), lineWidth: IridiaDesign.Line.hairline.rawValue)
         )
         .shadow(color: .black.opacity(0.5), radius: 24, x: 0, y: 14)
-        .padding(.bottom, ICubeDesign.Spacing.xs.rawValue)
+        .padding(.bottom, IridiaDesign.Spacing.xs.rawValue)
       Label(L("Paused"), systemImage: "pause.fill")
-        .icubeText(.nav)
-        .tracking(ICubeDesign.Spacing.xxs.rawValue)
-        .foregroundStyle(ICubeDesign.color(.accent))
+        .iridiaText(.nav)
+        .tracking(IridiaDesign.Spacing.xxs.rawValue)
+        .foregroundStyle(IridiaDesign.color(.accent))
       Text(game.title)
-        // Before `icubeText`: the role's own `textCase(nil)` would otherwise sit closer to the text and win.
+        // Before `iridiaText`: the role's own `textCase(nil)` would otherwise sit closer to the text and win.
         .textCase(.uppercase)
-        .icubeText(.title)
-        .foregroundStyle(ICubeDesign.titleGradient)
+        .iridiaText(.title)
+        .foregroundStyle(IridiaDesign.titleGradient)
         .lineLimit(3)
         .minimumScaleFactor(0.6)
         .fixedSize(horizontal: false, vertical: true)
       Text(game.gameID)
-        .icubeText(.tag)
-        .foregroundStyle(ICubeDesign.color(.textSecondary))
+        .iridiaText(.tag)
+        .foregroundStyle(IridiaDesign.color(.textSecondary))
     }
   }
 

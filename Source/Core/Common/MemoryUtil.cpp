@@ -40,7 +40,7 @@
 namespace Common
 {
 #if defined(__APPLE__) && defined(_M_ARM_64) && !(TARGET_OS_IOS || TARGET_OS_TV)
-// iCube TXM port: minimal slice of Joe's MemoryUtil helpers. Detects whether the
+// Iridia TXM port: minimal slice of Joe's MemoryUtil helpers. Detects whether the
 // per-thread W^X toggle (pthread_jit_write_protect_np) is present. Used by
 // WriteProtect/UnWriteProtect below to skip mprotect on macOS-ARM64 desktop (where
 // the toggle manages W^X and mprotect on MAP_JIT pages is disallowed) — matching

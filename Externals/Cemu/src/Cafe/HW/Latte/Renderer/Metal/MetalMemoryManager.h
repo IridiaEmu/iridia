@@ -1,4 +1,5 @@
 #pragma once
+#include "Cafe/HW/Latte/Core/IridiaLowRam.h"
 
 #include "Cafe/HW/Latte/Renderer/Metal/MetalBufferAllocator.h"
 
@@ -7,7 +8,7 @@
 class MetalMemoryManager
 {
 public:
-    MetalMemoryManager(class MetalRenderer* metalRenderer) : m_mtlr{metalRenderer}, m_stagingAllocator(m_mtlr, m_mtlr->GetOptimalBufferStorageMode(), 32u * 1024 * 1024), m_indexAllocator(m_mtlr, m_mtlr->GetOptimalBufferStorageMode(), 4u * 1024 * 1024) {}
+    MetalMemoryManager(class MetalRenderer* metalRenderer) : m_mtlr{metalRenderer}, m_stagingAllocator(m_mtlr, m_mtlr->GetOptimalBufferStorageMode(), (IridiaLowRam() ? 16u : 32u) * 1024 * 1024), m_indexAllocator(m_mtlr, m_mtlr->GetOptimalBufferStorageMode(), (IridiaLowRam() ? 2u : 4u) * 1024 * 1024) {}
     ~MetalMemoryManager();
 
     MetalSynchronizedRingAllocator& GetStagingAllocator()

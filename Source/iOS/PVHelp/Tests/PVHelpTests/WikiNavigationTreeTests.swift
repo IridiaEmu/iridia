@@ -58,7 +58,7 @@ final class WikiNavigationTreeTests: XCTestCase {
         ## Help
 
         * [Support](help/support.md)
-        * [Release Notes](https://github.com/Provenance-Emu/icube/releases)
+        * [Release Notes](https://github.com/IridiaEmu/iridia/releases)
         * [Troubleshooting](help/troubleshooting.md)
         """
 

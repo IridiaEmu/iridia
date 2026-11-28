@@ -55,7 +55,7 @@ public:
   void DoState(PointerWrap& f);
   void PauseAndLock();
   void RestoreState(bool was_running);
-  // iCube: whether the GPU thread may read the FIFO (false while the core is paused).
+  // Iridia: whether the GPU thread may read the FIFO (false while the core is paused).
   bool IsEmulatorStateRunning() const { return m_emu_running_state.IsSet(); }
   void UpdateWantDeterminism(bool want);
   bool UseDeterministicGPUThread() const { return m_use_deterministic_gpu_thread; }
@@ -125,7 +125,7 @@ private:
   std::atomic<int> m_sync_ticks = 0;
   bool m_syncing_suspended = false;
 
-  // iCube: idle-poll backoff for the dual-core video thread (see RunGpuLoop). After
+  // Iridia: idle-poll backoff for the dual-core video thread (see RunGpuLoop). After
   // GPU_IDLE_SPIN_POLLS consecutive payload iterations that drained nothing, each further idle
   // iteration naps for GPU_IDLE_NAP before polling again. Only touched on the video thread.
   static constexpr u32 GPU_IDLE_SPIN_POLLS = 16;

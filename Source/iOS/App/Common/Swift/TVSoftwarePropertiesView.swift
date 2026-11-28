@@ -164,8 +164,7 @@ struct TVSoftwarePropertiesView: View, Identifiable {
         }
       }
       .onReceive(NotificationCenter.default.publisher(for: IridiaCovers.changed)) { _ in coverVersion &+= 1 }
-      .navigationTitle(L("Game Info"))
-      .menuClose { dismiss() }
+      .menuClose(title: L("Game Info")) { dismiss() }
     }
     .preferredColorScheme(.dark)
   }

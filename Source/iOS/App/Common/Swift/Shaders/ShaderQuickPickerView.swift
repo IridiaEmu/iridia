@@ -4,7 +4,7 @@
 // D16: quick-preview shader picker for the pause menu, ported from iFly's
 // InlineShaderStrip / ShaderLibraryView interaction model — tap a card to apply
 // immediately, long-press (or the gear button, for tvOS/reliability) to tune its
-// parameters — restyled to iCube's card language (rounded rect + `.ultraThinMaterial`,
+// parameters — restyled to Iridia's card language (rounded rect + `.ultraThinMaterial`,
 // a tinted icon badge, the same shape `PauseMenuView.menuButtonIOS` uses) rather than
 // carrying over iFly's own theme tokens. This replaces `ShaderSettingsView` as the
 // sheet `PauseMenuView` opens for "Shaders" (see the `.sheet(isPresented: $showShaders)`

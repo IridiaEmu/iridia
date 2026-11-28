@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let iCube players import Delta (`.deltaskin`) and Manic EMU (`.manicskin`) controller skins for GameCube and Wii and play with them instead of the Swift-drawn touch overlay, choosable per pad kind and orientation.
+**Goal:** Let Iridia players import Delta (`.deltaskin`) and Manic EMU (`.manicskin`) controller skins for GameCube and Wii and play with them instead of the Swift-drawn touch overlay, choosable per pad kind and orientation.
 
 **Architecture:** Port a trimmed copy of iFly's skin parser (itself a fork of Provenance PVUI's DeltaSkins) into the app target under `DolphiniOS/UI/Emulation/Skins/`. A new `SkinOverlayView` draws the skin and writes input through the SAME paths the Swift-drawn overlay uses (`TouchOverlayInput`, `TouchOverlayHitTester`, `TCManagerInterface`), so skins and the procedural overlay share all input semantics. The choice is made where the overlay is mounted today (`TouchPadsContainer` in `EmulationScreen+TouchAndMotion.swift`). A selected skin is used on BOTH paths (decided 2026-10-01): whether or not the programmatic-overlay flag is on, a selected skin replaces the controls.
 
-**Tech Stack:** Swift 5, SwiftUI + UIKit touch surfaces, `marmelroy/Zip` (already a dependency) to unzip skins at import, CoreGraphics `CGPDFDocument` for PDF assets, XCTest in `iCubeTests`.
+**Tech Stack:** Swift 5, SwiftUI + UIKit touch surfaces, `marmelroy/Zip` (already a dependency) to unzip skins at import, CoreGraphics `CGPDFDocument` for PDF assets, XCTest in `IridiaTests`.
 
 **Spec:** none yet. This plan supersedes the "skin import is out of scope" non-goal in
 `docs/superpowers/specs/2026-09-24-programmatic-touch-overlay-design.md` (lines 7, 21, 37). The
@@ -20,7 +20,7 @@ research behind it (iFly vs Provenance skin code, gaps found) is summarized unde
 - Skin input names are string constants declared once (`SkinInputName`), never literals at call sites.
 - Raw `TCButtonType` ids only through `TouchOverlayDefaults`'s existing `ID` values or a new single table (`SkinInputMap`); profiles `Data/Sys/Profiles/{GCPad,Wiimote}/Touchscreen.ini` must keep matching.
 - New app-target files need `cd Source/iOS/App && tuist generate --no-open`. New `Common/Services` files also need the 4 fallback `DolphiniOS.xcodeproj` entries (`C0C0CAFE`/`C0C0BEEF` ids); files under `DolphiniOS/UI/Emulation/` do not (that project doesn't list the touch overlay).
-- Tests: `cd Source/iOS/App && make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-only-testing:iCubeTests/<Class>"`. Release gate before commit: `make gate-release`.
+- Tests: `cd Source/iOS/App && make test DEST="platform=iOS Simulator,id=<udid>" TEST_ARGS="-only-testing:IridiaTests/<Class>"`. Release gate before commit: `make gate-release`.
 - Local app builds overwrite the tracked `build/xcframework` slices: `git checkout -- build/xcframework` before every commit (check no other `xcodebuild` is building from this checkout first). Stage only your own files; this checkout is shared with other sessions.
 - Commits: conventional prefixes, no LLM attribution trailers.
 
@@ -70,7 +70,7 @@ Modified:
 ```swift
 #if os(iOS)
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class SkinInputMapTests: XCTestCase {
   func testGameTypeIdentifiers() {
@@ -128,7 +128,7 @@ final class SkinInputMapTests: XCTestCase {
 #endif
 ```
 
-- [ ] **Step 2: Run to verify it fails** — `make test … TEST_ARGS="-only-testing:iCubeTests/SkinInputMapTests"` → compile error "cannot find 'SkinInputMap'".
+- [ ] **Step 2: Run to verify it fails** — `make test … TEST_ARGS="-only-testing:IridiaTests/SkinInputMapTests"` → compile error "cannot find 'SkinInputMap'".
 
 - [ ] **Step 3: Implement.** `SkinGameType.init?(identifier:)`: lowercase the string, take the part after the last `.`, map `ngc`, `gc`, `gamecube` → `.gameCube`; `wii` → `.wii`; anything else nil. `SkinInputMap` holds one `[String: Int]` table per pad kind built from `TouchOverlayDefaults`' ids. Expose them by making `TouchOverlayDefaults.ID` `internal` (rename to `TouchOverlayDefaults.ButtonID`) instead of duplicating the numbers. Trigger names (`l`, `l2`, `r`, `r2`, Classic `l`/`r`) map to `.axisButton`; all others to `.button`. Compare names case-insensitively. Constants live in `SkinInputName` (`static let a = "a"`, `quickSave = "quickSave"`, `leftThumbstick = "leftThumbstick"`, …).
 
@@ -153,7 +153,7 @@ final class SkinInputMapTests: XCTestCase {
 ```swift
 #if os(iOS)
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class SkinModelTests: XCTestCase {
   private var fixture: URL {
@@ -195,7 +195,7 @@ final class SkinModelTests: XCTestCase {
 ```
 
 - [ ] **Step 3: Run** → fails (no `SkinInfo`).
-- [ ] **Step 4: Implement** by porting from iFly `Models/DeltaSkin.swift` (`Info` :297, `OrientationRepresentations` :373, assets :490-575, `InputType` :631, thumbstick :665, `sanitizeSkinInfoJSON` :961) and `Models/DeltaSkinCodable.swift`. Changes while porting: drop ZIPFoundation (directories only); replace `DeltaSkinGameType` with `SkinGameType`; keep ALL item inputs (iFly keeps `inputs.first`); decode Manic per-item `asset` in the Codable model instead of iFly's raw-JSON side channel joined by frame (`DeltaSkinView+Loading.swift:~113`); per-item `extendedEdges` inherit missing sides from the representation's. Add the fixture folder to the `iCubeTests` target resources in `Project.swift` (`resources: ["DolphiniOSTests/Fixtures/**"]`), then `tuist generate --no-open`.
+- [ ] **Step 4: Implement** by porting from iFly `Models/DeltaSkin.swift` (`Info` :297, `OrientationRepresentations` :373, assets :490-575, `InputType` :631, thumbstick :665, `sanitizeSkinInfoJSON` :961) and `Models/DeltaSkinCodable.swift`. Changes while porting: drop ZIPFoundation (directories only); replace `DeltaSkinGameType` with `SkinGameType`; keep ALL item inputs (iFly keeps `inputs.first`); decode Manic per-item `asset` in the Codable model instead of iFly's raw-JSON side channel joined by frame (`DeltaSkinView+Loading.swift:~113`); per-item `extendedEdges` inherit missing sides from the representation's. Add the fixture folder to the `IridiaTests` target resources in `Project.swift` (`resources: ["DolphiniOSTests/Fixtures/**"]`), then `tuist generate --no-open`.
 - [ ] **Step 5: Run** → PASS. **Step 6: Commit** `feat(skins): parse Delta/Manic skin info.json`.
 
 ### Task 3: Skin layout (pure)
@@ -213,7 +213,7 @@ final class SkinModelTests: XCTestCase {
 ```swift
 #if os(iOS)
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 final class SkinLayoutTests: XCTestCase {
   private func rep(mapping: CGSize, items: [SkinItem], screen: CGRect?) -> SkinRepresentation {
@@ -263,7 +263,7 @@ final class SkinLayoutTests: XCTestCase {
   - an archive whose info.json has an N64 game type throws `.unsupportedGameType("com.rileytestut.delta.game.n64")` and leaves nothing behind;
   - a zip without info.json throws `.missingInfo`;
   - `select(skin, for: .gameCube, orientation: .portrait)` round-trips through a fresh `SkinLibrary(rootURL:)` (selection persisted as JSON in `rootURL/selection.json`, key `"<padKind>.<orientation>"`, like `TouchOverlayLayoutStore.key`); selecting a Wii skin for `.gameCube` is refused (`gameType.padKinds` check).
-- [ ] **Step 2: Run** → fails. **Step 3: Implement**: root = `<UserFolder>/Skins` (`UserFolderUtil.getUserFolder()`); unzip into a temp dir with `Zip.unzipFile`, accept info.json at the root or one folder deep, validate with `SkinInfo.load`, then move to `root/<identifier>` (replace). Info.plist: add `UTExportedTypeDeclarations` `com.joemattiello.iCube.deltaskin` (`deltaskin`) and `com.joemattiello.iCube.manicskin` (`manicskin`), both conforming to `public.data`, `public.archive`, plus matching `CFBundleDocumentTypes` (role Viewer, `LSHandlerRank` Owner); route opened files with those extensions to `SkinLibrary.shared.importSkin` from the scene delegate's open-URL handler, the same way ROM imports are routed (`MainDisplaySceneDelegate.swift`). **Step 4: Run** → PASS. **Step 5: Commit** `feat(skins): import, store and select skins`.
+- [ ] **Step 2: Run** → fails. **Step 3: Implement**: root = `<UserFolder>/Skins` (`UserFolderUtil.getUserFolder()`); unzip into a temp dir with `Zip.unzipFile`, accept info.json at the root or one folder deep, validate with `SkinInfo.load`, then move to `root/<identifier>` (replace). Info.plist: add `UTExportedTypeDeclarations` `com.joemattiello.Iridia.deltaskin` (`deltaskin`) and `com.joemattiello.Iridia.manicskin` (`manicskin`), both conforming to `public.data`, `public.archive`, plus matching `CFBundleDocumentTypes` (role Viewer, `LSHandlerRank` Owner); route opened files with those extensions to `SkinLibrary.shared.importSkin` from the scene delegate's open-URL handler, the same way ROM imports are routed (`MainDisplaySceneDelegate.swift`). **Step 4: Run** → PASS. **Step 5: Commit** `feat(skins): import, store and select skins`.
 
 ### Task 5: Asset rendering
 

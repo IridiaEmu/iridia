@@ -42,11 +42,11 @@ public:
   void ClearCache() override;
   const char* GetName() const override;
 
-  // iCube: re-read the NEON paired-single fast-path config flags into the file-scope cache in
+  // Iridia: re-read the NEON paired-single fast-path config flags into the file-scope cache in
   // Interpreter_Paired.cpp. Called from every CPU engine's Init() so toggling the setting + relaunching
   // the game applies it (previously a process-lifetime static that needed a full app restart).
   static void RefreshNeonPairedConfig();
-  // iCube: per-op hit / bail-reason table for the NEON paired-single fast path, appended to the CIR
+  // Iridia: per-op hit / bail-reason table for the NEON paired-single fast path, appended to the CIR
   // hot-blocks report. Counted only while the CIR profiler is on (MAIN_CIR_PROFILE).
   static std::string BuildPsNeonReport();
 

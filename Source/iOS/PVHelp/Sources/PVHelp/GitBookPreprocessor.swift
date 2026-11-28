@@ -3,9 +3,9 @@
 
 import Foundation
 
-/// Normalizes GitBook-flavored Markdown (the format the eventual `icube-wiki` repo will use,
+/// Normalizes GitBook-flavored Markdown (the format the eventual `iridia-wiki` repo will use,
 /// matching the sibling `Provenance-Emu/wiki` this was ported from) into plain Markdown a
-/// simple renderer can handle. All of iCube's own bundled seed pages are already plain
+/// simple renderer can handle. All of Iridia's own bundled seed pages are already plain
 /// Markdown, so this is a no-op pass-through for them today — it exists so pages written the
 /// GitBook way (hint blocks, tabs, HTML tables) render correctly once the real wiki repo is
 /// live and contributors reuse GitBook conventions.

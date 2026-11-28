@@ -3,7 +3,7 @@
 
 import XCTest
 
-@testable import iCube
+@testable import Iridia
 
 final class SettingsLeafScreenTests: XCTestCase {
   func test_back_withPaneBack_callsItAndDoesNotDismiss() {

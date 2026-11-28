@@ -1,7 +1,7 @@
 // Copyright 2026 iCube Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 import XCTest
-@testable import iCube
+@testable import Iridia
 
 /// `PointerModeController` is `@MainActor`, so each test is too, and the controller is built per test
 /// (not in the nonisolated `setUp`), following `LocalGameDeleterTests`.

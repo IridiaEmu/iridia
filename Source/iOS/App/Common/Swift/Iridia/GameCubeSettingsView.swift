@@ -39,7 +39,7 @@ struct GameCubeSettingsView: View {
           .disabled(store.isBusy)
         }
       } header: { Text(L("Full Version")) } footer: {
-        Text(restoreMessage ?? L("One purchase unlocks GameCube, Wii and Wii U games. Without it, each GameCube game plays in free play sessions of 10 minutes."))
+        Text(restoreMessage ?? (IridiaUnlock.isUnlocked ? UnlockText.unlockedFooter : UnlockText.settingsFooter))
       }
 
       Section {
@@ -52,6 +52,7 @@ struct GameCubeSettingsView: View {
         Toggle(L("Invert camera up/down"), isOn: $invertY)
         Toggle(L("Invert camera left/right"), isOn: $invertX)
         Button(action: onControllers) { Label(L("Game Controllers"), systemImage: "gamecontroller") }
+        PadBackdropRow(console: .gameCube)
       } header: { Text(L("Controls")) } footer: {
         Text(L("The camera stick is the C-stick. Inverting it affects every game and every controller, touch included."))
       }
@@ -90,8 +91,7 @@ struct GameCubeSettingsView: View {
         LabeledContent(L("CPU"), value: L("Interpreter"))
       }
     }
-    .navigationTitle(L("GameCube Settings"))
-    .menuClose { dismiss() }
+    .menuClose(title: L("GameCube Settings")) { dismiss() }
     .onChange(of: invertX) { _, v in UserDefaults.standard.set(v, forKey: ControlOptions.invertCameraXKey); ControlOptions.apply() }
     .onChange(of: invertY) { _, v in UserDefaults.standard.set(v, forKey: ControlOptions.invertCameraYKey); ControlOptions.apply() }
     .iridiaScreen()

@@ -5,7 +5,7 @@
 PR [#18](https://github.com/Provenance-Emu/iCube/pull/18), squash-merged to `develop` as `3d421a66f7`
 (62 commits, 91 files, +4535/−1420). Plan, root causes and file:line cites:
 `docs/plan-2026-10-04-controllers-polish.md`. Everything in the plan's workstreams A, B, C, D1–D5
-landed, plus PR-scoped lint. CI on the merged head: `build`, `iCubeTests`, swiftformat/swiftlint
+landed, plus PR-scoped lint. CI on the merged head: `build`, `IridiaTests`, swiftformat/swiftlint
 and clang-format all green. None of it has been run on a device yet.
 
 ### A. Wii touch pointer (the TestFlight blocker)
@@ -39,7 +39,7 @@ and clang-format all green. None of it has been run on a device yet.
   and calls `RestoreConfig()` when `Core::Init` fails.
 - `EmulationCoordinator emulationLoopWithBootParameter:` waits (5 s) for `Uninitialized`
   (`DOLWaitForCoreUninitialized`) and shows "The previous game is still shutting down…" on timeout.
-- iCube's own builds carry the core half (they compile the core from source); Provenance, which
+- Iridia's own builds carry the core half (they compile the core from source); Provenance, which
   links the committed xcframework, needs the refresh (`handoff-2026-10-05-post-phase5.md`, open
   item 1).
 
@@ -85,7 +85,7 @@ and clang-format all green. None of it has been run on a device yet.
 
 1. **xcframework refresh** on a Mac: `python3 BuildiOSXCFramework.py --platforms OS64
    SIMULATORARM64 TVOS SIMULATOR_TVOS`, committed as `build: refresh the prebuilt core …`.
-   iCube's own builds compile the core from source and already ship `BootCore`'s guard; Provenance
+   Iridia's own builds compile the core from source and already ship `BootCore`'s guard; Provenance
    links the committed binary and needs the refresh.
 2. ~~Delete the remote branch~~: `claude/jolly-planck-43gyz5` was restarted from `develop` for
    the follow-up below; delete it once that PR merges.
@@ -173,7 +173,7 @@ item 12's pad reassignment shows "Custom" or the pad's own name on Player 1, nev
   no v2 file the v1 `touch_overlay_layout.json` is read as fractions and re-anchored on the first
   edit of that pad and orientation, so nothing moves; the v1 file is never rewritten.
 - **No committed Xcode project.** `DolphiniOS.xcodeproj` is deleted. `release.yml` now builds like
-  `build.yml` (macos-26, xcframework, `tuist generate`, `iCube (NJB)`/`(JB)`), with the Beta
+  `build.yml` (macos-26, xcframework, `tuist generate`, `Iridia (NJB)`/`(JB)`), with the Beta
   configurations on a prerelease. It has never run in this form: check the first published release.
 
 Device checks: an existing custom layout looks unchanged after updating, and still after moving
@@ -207,6 +207,6 @@ Closed on the same branch:
   statements); an existing ObjC method's own K&R brace line is left alone. Swift must pass the repo
   `.swiftformat`/`.swiftlint.yml` rules on changed lines (2-space indent, blank line between
   declarations, no semicolons, sorted imports, no consecutive spaces).
-- A cloud session has no Xcode: compile is CI's `iCubeTests` (simulator) and `build` (device
+- A cloud session has no Xcode: compile is CI's `IridiaTests` (simulator) and `build` (device
   archive); a `build` failure at `tuist generate` / `xcodebuild -resolvePackageDependencies` is the
   runner's package fetch, not the code — re-run once.

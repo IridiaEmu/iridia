@@ -298,7 +298,7 @@ std::unique_ptr<VertexLoaderBase> VertexLoaderBase::CreateVertexLoader(const TVt
 #if defined(_M_X86_64)
   native_loader = std::make_unique<VertexLoaderX64>(vtx_desc, vtx_attr);
 #elif defined(_M_ARM_64)
-  // iCube (jitless): NEON and Compare both build the NEON loader, so the built-in
+  // Iridia (jitless): NEON and Compare both build the NEON loader, so the built-in
   // VertexLoaderTester (Compare) validates NEON bit-for-bit against the Software loader.
 #ifdef GCEMU_NO_JIT
   // gc-emu: the NEON loader is pure intrinsics (no generated code), so it is the only native loader.

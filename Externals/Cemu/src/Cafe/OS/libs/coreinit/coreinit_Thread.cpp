@@ -52,6 +52,8 @@ sint32 activeThreadCount = 0;
 
 void nnNfp_update();
 
+extern std::atomic<bool> g_iridiaPaused, g_iridiaBootHold; // PPCScheduler.cpp
+
 namespace coreinit
 {
 #ifdef __arm64__
@@ -1415,6 +1417,20 @@ namespace coreinit
 	// this is necessary since we can't block in __OSThreadSwitchToNext() (__OSStoreThread + thread switch must happen inside same scheduler lock)
 	// Iridia study: idle loop of a 2-thread-mode host thread: runs the cores it currently owns in turn; the solo
 	// slot also checks audio/alarms (the system events), like the main core does in the normal layout
+	// Iridia: the game is paused (pause menu, end of free play, shader cache loading at boot). A core that switches
+	// threads waits in its idle loop, without the scheduler lock, so threads that hand over to each other before their
+	// time slice ends stop too.
+	static bool __IridiaGamePaused()
+	{
+		return ::g_iridiaPaused.load(std::memory_order_relaxed) || ::g_iridiaBootHold.load(std::memory_order_relaxed);
+	}
+
+	static void __IridiaWaitWhilePaused()
+	{
+		while (__IridiaGamePaused() && sSchedulerActive.load(std::memory_order::relaxed))
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	}
+
 	void __OSThreadCoreIdleTwoThreads()
 	{
 		const bool isSolo = t_assignedCoreIndex == kSlotSolo;
@@ -1422,6 +1438,7 @@ namespace coreinit
 		__OSUnlockScheduler();
 		while (true)
 		{
+			__IridiaWaitWhilePaused();
 			// lock-free hint first so an idle host thread doesn't hammer the scheduler lock
 			bool work = false;
 			for (uint32 c = 0; c < 3; c++)
@@ -1481,6 +1498,7 @@ namespace coreinit
 		__OSUnlockScheduler();
 		while (true)
 		{
+			__IridiaWaitWhilePaused();
 			__IridiaApplyQoS();
 			if (!g_coreRunQueueThreadCount[coreIndex].isZero()) // avoid hammering the lock on the main core if there is no runable thread
 			{
@@ -1541,7 +1559,7 @@ namespace coreinit
 			// shared slot runs its cores in turn
 			OSThread_t* nextThread = nullptr;
 			uint32 nextCore = 0;
-			if (t_assignedCoreIndex != kSlotSolo)
+			if (t_assignedCoreIndex != kSlotSolo && !__IridiaGamePaused())
 			{
 				const uint32 owned = __IridiaOwnedCores();
 				for (uint32 i = 0; i < 3 && !nextThread; i++)
@@ -1576,7 +1594,7 @@ namespace coreinit
 
 		// find next thread to run
 		// for main thread we force switching to the idle loop since it calls __OSCheckSystemEvents()
-		if(isMainThread)
+		if(isMainThread || __IridiaGamePaused())
 			Fiber::Switch(*g_idleLoopFiber[t_assignedCoreIndex]);
 		else if (OSThread_t* nextThread = __OSGetNextRunableThread(coreIndex))
 		{

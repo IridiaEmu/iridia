@@ -685,6 +685,13 @@ void LatteRenderTarget_itHLESwapScanBuffer()
 		performanceMonitor.gpuTime_frameTime.endMeasuring();
 	LattePerformanceMonitor_frameEnd();
 	FrameBenchmarkHelper::FrameEnd();
+	{
+		extern void LatteShaderCache_BackgroundStep(uint32 drawsThisFrame);
+		static uint32 s_lastDraws = 0;
+		const uint32 draws = LatteGPUState.drawCallCounter;
+		LatteShaderCache_BackgroundStep(draws - s_lastDraws);
+		s_lastDraws = draws;
+	}
 	LatteGPUState.frameCounter++;
 	g_renderer->SwapBuffers(true, true);
 	{

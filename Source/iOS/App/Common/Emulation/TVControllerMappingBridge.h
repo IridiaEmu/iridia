@@ -158,6 +158,16 @@ typedef NS_ENUM(NSInteger, DOLWiimoteExtensionKind) {
 + (BOOL)stashMappingForWiimote:(NSInteger)indexOneBased
                      qualifier:(NSString*)qualifier
     NS_SWIFT_NAME(stashMapping(forWiimote:qualifier:));
+/// The GameCube pad's triggers as the game would read them now: L and R analog (0...1), then the L and R
+/// clicks. For the live readout on the player screen.
++ (NSArray<NSNumber*>*)triggerStateForGCPort:(NSInteger)portOneBased NS_SWIFT_NAME(triggerState(forGCPort:));
+
+/// Brings GameCube pad mappings saved before 1.2.5 up to the new trigger defaults, once: an empty L or R click
+/// gets the analog trigger's input (a full pull clicks, as on a GameCube controller), and a physical or DSU pad's
+/// click threshold at the old default (90%) becomes 85%. Touch is left alone; custom values are kept. Covers the
+/// live pads and their stashed mappings. NO, changing nothing, while the pad config is not loaded yet.
++ (BOOL)fillTriggerDefaults NS_SWIFT_NAME(fillTriggerDefaults());
+
 /// Loads `qualifier`'s stash into the slot, keeping the slot's bound device, saves, and deletes
 /// the stash. NO, changing nothing, when there is none.
 + (BOOL)restoreStashedMappingForGCPort:(NSInteger)portOneBased

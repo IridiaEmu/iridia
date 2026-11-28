@@ -64,7 +64,7 @@ final class PairingMathTests: XCTestCase {
 
     func testTranscriptCarriesAVersionPrefix() {
         XCTAssertTrue(
-            String(decoding: transcript(), as: UTF8.self).hasPrefix("icube-continuity-pair-v1|")
+            String(decoding: transcript(), as: UTF8.self).hasPrefix("iridia-continuity-pair-v1|")
         )
     }
 

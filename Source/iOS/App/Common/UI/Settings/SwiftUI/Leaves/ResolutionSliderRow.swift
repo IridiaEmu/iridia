@@ -86,16 +86,61 @@ struct PowerModeRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Picker(L("Power Mode"), selection: $mode) {
-        ForEach(PowerMode.allCases, id: \.self) { m in Text(L(m.displayName)).tag(m) }
+      // The system segmented control truncates long labels; when they don't fit, use segments that wrap.
+      ViewThatFits(in: .horizontal) {
+        Picker(L("Power Mode"), selection: $mode) {
+          ForEach(PowerMode.allCases, id: \.self) { m in Text(L(m.displayName)).tag(m) }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        WrappingSegments(options: PowerMode.allCases, title: { L($0.displayName) }, selection: $mode)
+          .accessibilityLabel(L("Power Mode"))
       }
-      .pickerStyle(.segmented)
+      .frame(maxWidth: .infinity, alignment: .leading)
       .onChange(of: mode) { _, m in IridiaPresets.apply(mode: m) }
       Text(String(format: L("This %@ is in the %@ tier."), IridiaPresets.device.chip.description, L(IridiaPresets.device.tier.displayName)))
         .font(.caption)
         .foregroundStyle(.secondary)
     }
     .padding(.vertical, 4)
+  }
+}
+
+/// Equal-width segments whose labels may take two lines, for when a segmented control would cut them off.
+struct WrappingSegments<Option: Hashable>: View {
+  let options: [Option]
+  let title: (Option) -> String
+  @Binding var selection: Option
+
+  var body: some View {
+    HStack(spacing: 2) {
+      ForEach(options, id: \.self) { option in
+        let selected = option == selection
+        Button { selection = option } label: {
+          Text(title(option))
+            .font(.footnote.weight(selected ? .semibold : .regular))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.65)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .foregroundStyle(Color.primary)
+            .background {
+              if selected {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                  .fill(Color(uiColor: .systemBackground))
+                  .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+              }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+      }
+    }
+    .padding(2)
+    .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
   }
 }
 #endif

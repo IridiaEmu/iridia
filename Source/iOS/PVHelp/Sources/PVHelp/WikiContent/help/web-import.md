@@ -1,16 +1,16 @@
 # Wi-Fi / Web Import
 
-The easiest way to get GameCube and Wii files onto iCube is over Wi-Fi —
+The easiest way to get GameCube and Wii files onto Iridia is over Wi-Fi —
 no cable, no Finder file-sharing dance, no third-party app required.
 
 ## How it works
 
-iCube runs a small web server on your device whenever the app is open (or,
+Iridia runs a small web server on your device whenever the app is open (or,
 on tvOS, whenever the app is on the first-run/empty-library screen). Any
 computer or phone on the **same Wi-Fi network** can open a web page and drop
 files directly onto it.
 
-1. Open iCube.
+1. Open Iridia.
 2. Go to **Settings → Network** (or, on tvOS with an empty library, look at
    the on-screen address on the home screen).
 3. Note the **Web UI** address shown — it looks like
@@ -24,12 +24,12 @@ Wi-Fi, and no internet connection is required once the app is installed.
 
 ## Using Finder instead of a browser
 
-iCube also exposes the same folder over WebDAV, so you can mount it as a
+Iridia also exposes the same folder over WebDAV, so you can mount it as a
 network drive:
 
 1. Note the **Finder / WebDAV** address in **Settings → Network**.
 2. On a Mac, open Finder and choose **Go → Connect to Server…**.
-3. Enter the WebDAV address shown in iCube.
+3. Enter the WebDAV address shown in Iridia.
 4. Connect as **Guest**.
 5. Drag files into the mounted volume like any other folder.
 
@@ -49,5 +49,5 @@ the same network and upload from there.
   Settings screen (or, on tvOS, the empty-library screen) appears; give it a
   moment, or back out and back in to Settings.
 * **Upload finishes but the game doesn't show up** — check that the file
-  extension is one iCube recognizes; re-import from the library's import
+  extension is one Iridia recognizes; re-import from the library's import
   menu if needed.

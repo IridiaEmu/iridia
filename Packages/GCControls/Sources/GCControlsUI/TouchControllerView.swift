@@ -11,10 +11,21 @@
 import GCControlsCore
 import UIKit
 
+/// What a plain tap on an on-screen trigger does. A light press goes on to the full click as the finger slides
+/// down (or presses harder, where the screen reads force).
+public enum TriggerTap: String, CaseIterable, Sendable {
+  case full
+  case light
+}
+
 public struct TouchControllerSettings: Equatable, Sendable {
   public var hapticsEnabled = true
   /// L/R full press on touch instead of slide-for-pressure.
   public var digitalTriggers = false
+  /// L is a button in most games (Super Mario Sunshine's ground pound, Z-targeting); R is read for how far it
+  /// is pressed (spraying while walking in Sunshine).
+  public var lTap = TriggerTap.full
+  public var rTap = TriggerTap.light
   public var stick = AnalogSettings.touchDefault
   public var player = 0
   public init() {}
@@ -25,6 +36,8 @@ public final class TouchControllerView: UIView {
   // MARK: Public configuration
 
   public var skin: ControllerSkin = BuiltinSkins.default { didSet { if oldValue != skin { rebuild() } } }
+  /// The portrait shell's finish. nil draws the skin's own shell.
+  public var shellStyle: ShellStyle? { didSet { if oldValue != shellStyle { shellKey = nil; setNeedsLayout() } } }
   public var orientation: SkinOrientation = .portrait { didSet { if oldValue != orientation { rebuild() } } }
   public var overrides = LayoutOverrides() { didSet { if oldValue != overrides { rebuild() } } }
   public var settings = TouchControllerSettings()
@@ -33,7 +46,7 @@ public final class TouchControllerView: UIView {
   /// Menu button tapped (play mode).
   public var onMenu: (() -> Void)?
   /// Called on the main thread with the new packed PadState, only when it changes.
-  /// Lets a host forward input to an existing input path (e.g. the iCube baseline).
+  /// Lets a host forward input to an existing input path (e.g. the Iridia baseline).
   public var onStateChange: ((UInt64) -> Void)?
 
   /// Edit mode: touches select/move items instead of producing input.
@@ -93,6 +106,9 @@ public final class TouchControllerView: UIView {
   private var lastDpad: GCButtons = []
   private var stickVectors: [Int: CGPoint] = [:]
   private var triggerValues: [Int: Double] = [:]
+  private var triggerStarts: [Int: TimeInterval] = [:]
+  /// Triggers a too-short tap still holds; a new touch on the trigger cancels the release.
+  private var pendingRelease: [Int: UUID] = [:]
   private var mappingScale: CGFloat = 1
 
   public override init(frame: CGRect) {
@@ -230,12 +246,13 @@ public final class TouchControllerView: UIView {
     }
     if layout.showsBackground {
       // Re-render the shell only when its size or the item positions change.
-      let key = "\(skin.identifier)|\(Int(bounds.width))x\(Int(bounds.height))@\(Int(scale))|" + placed.map { "\($0.item.id):\(Int($0.rect.minX)),\(Int($0.rect.minY)),\(Int($0.rect.width))" }.joined(separator: ";")
+      let style = shellStyle ?? ShellStyle(palette: skin.palette)
+      let key = "\(skin.identifier)|\(style.cacheKey)|\(Int(bounds.width))x\(Int(bounds.height))@\(Int(scale))|" + placed.map { "\($0.item.id):\(Int($0.rect.minX)),\(Int($0.rect.minY)),\(Int($0.rect.width))" }.joined(separator: ";")
       if key != shellKey {
         shellKey = key
         shell.contents = renderer.shellImage(
           size: bounds.size, scale: scale, cornerRadius: orientation == .portrait ? 28 : 0,
-          items: placed.map { ($0.item, $0.rect) }).cgImage
+          wells: placed.map { ($0.item.shape, $0.rect) }, style: style).cgImage
       }
     }
     CATransaction.commit()
@@ -248,6 +265,41 @@ public final class TouchControllerView: UIView {
   public override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
     if layout.showsBackground || isEditing { return super.point(inside: point, with: event) }
     return placed.contains { $0.hitRect.contains(point) && $0.item.input != .logo }
+  }
+
+  private func pressesFully(_ i: Int) -> Bool {
+    Self.pressesFully(isL: placed[i].item.input == .l, settings: settings)
+  }
+
+  public static func pressesFully(isL: Bool, settings: TouchControllerSettings) -> Bool {
+    settings.digitalTriggers || (isL ? settings.lTap : settings.rTap) == .full
+  }
+
+  /// How long a finished tap still holds its trigger: nil when it was held long enough.
+  public static func releaseDelay(heldFor held: TimeInterval) -> TimeInterval? {
+    held < minimumHold ? minimumHold - max(0, held) : nil
+  }
+
+  /// The click the pad sends with the analog value.
+  public static func clicks(_ value: Double) -> Bool { value >= 0.98 }
+
+  /// A light press slides to the full click over a fixed distance, the same on every screen size.
+  public static let lightPress = 0.45
+  public static let clickTravel: CGFloat = 32
+  /// Share of the screen's maximum force that clicks, where the screen reads force.
+  public static let clickForce: CGFloat = 0.6
+  /// A tap shorter than this still holds the trigger this long, so the game's next pad read (every frame) sees it.
+  public static let minimumHold: TimeInterval = 0.05
+
+  public static func lightValue(travel: CGFloat, force: CGFloat?) -> Double {
+    let byTravel = Double(max(0, travel) / clickTravel)
+    let byForce = force.map { Double($0 / clickForce) } ?? 0
+    return min(1, lightPress + max(byTravel, byForce) * (1 - lightPress))
+  }
+
+  private func forceFraction(_ t: UITouch) -> CGFloat? {
+    guard traitCollection.forceTouchCapability == .available, t.maximumPossibleForce > 0 else { return nil }
+    return t.force / t.maximumPossibleForce
   }
 
   private func hit(_ p: CGPoint, buttonsOnly: Bool = false) -> Int? {
@@ -284,7 +336,9 @@ public final class TouchControllerView: UIView {
         stickVectors[i] = vector(for: p, in: i)
       case .l, .r:
         capture = .trigger(i, startY: p.y)
-        triggerValues[i] = settings.digitalTriggers ? 1 : 0.45
+        pendingRelease[i] = nil
+        triggerStarts[i] = t.timestamp
+        triggerValues[i] = pressesFully(i) ? 1 : Self.lightValue(travel: 0, force: forceFraction(t))
       case .menu:
         capture = .menu(i)
       default:
@@ -310,9 +364,8 @@ public final class TouchControllerView: UIView {
       case .stick(let i):
         stickVectors[i] = vector(for: p, in: i)
       case .trigger(let i, let startY):
-        if !settings.digitalTriggers {
-          let travel = max(0, p.y - startY)
-          triggerValues[i] = min(1, 0.45 + Double(travel / (placed[i].rect.height * 1.6)) * 0.55)
+        if !pressesFully(i) {
+          triggerValues[i] = Self.lightValue(travel: p.y - startY, force: forceFraction(t))
         }
       case .buttons:
         // Slide between buttons without lifting.
@@ -337,23 +390,41 @@ public final class TouchControllerView: UIView {
       if case .menu(let i)? = captures[id]?.capture, placed[i].hitRect.contains(t.location(in: self)) {
         onMenu?()
       }
-      end(id)
+      end(id, at: t.timestamp)
     }
     update()
   }
 
   public override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-    for t in touches { end(ObjectIdentifier(t)) }
+    for t in touches { end(ObjectIdentifier(t), at: t.timestamp) }
     update()
   }
 
-  private func end(_ id: ObjectIdentifier) {
+  private func end(_ id: ObjectIdentifier, at time: TimeInterval) {
     guard let entry = captures.removeValue(forKey: id) else { return }
     switch entry.capture {
     case .stick(let i): stickVectors[i] = nil
-    case .trigger(let i, _): triggerValues[i] = nil
+    case .trigger(let i, _):
+      let stillHeld = captures.values.contains { if case .trigger(let j, _) = $0.capture { j == i } else { false } }
+      guard !stillHeld else { break }
+      if let delay = Self.releaseDelay(heldFor: time - (triggerStarts[i] ?? time)) {
+        releaseLater(i, after: delay)
+      } else {
+        triggerValues[i] = nil
+      }
     case .edit: commitOverrides()
     default: break
+    }
+  }
+
+  private func releaseLater(_ i: Int, after delay: TimeInterval) {
+    let token = UUID()
+    pendingRelease[i] = token
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+      guard let self, self.pendingRelease[i] == token else { return }
+      self.pendingRelease[i] = nil
+      self.triggerValues[i] = nil
+      self.update()
     }
   }
 
@@ -361,6 +432,7 @@ public final class TouchControllerView: UIView {
     captures.removeAll()
     stickVectors.removeAll()
     triggerValues.removeAll()
+    pendingRelease.removeAll()
     update()
   }
 
@@ -418,7 +490,7 @@ public final class TouchControllerView: UIView {
       let byte = AnalogMath.triggerByte(v)
       let isL = placed[i].item.input == .l
       if isL { st.triggerL = byte } else { st.triggerR = byte }
-      if v >= 0.98 { st.buttons.insert(isL ? .l : .r) }
+      if Self.clicks(v) { st.buttons.insert(isL ? .l : .r) }
       nowPressed.insert(i)
     }
 

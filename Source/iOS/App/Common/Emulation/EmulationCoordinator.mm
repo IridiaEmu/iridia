@@ -55,7 +55,7 @@ NSString* const DOLExternalDisplayDidChangeNotification = @"DOLExternalDisplayDi
 #include "Core/HW/Wiimote.h"
 #include "Core/HW/WiimoteEmu/WiimoteEmu.h"
 
-// iCube: CIR hot-block profiler report (defined in CachedInterpreter.cpp). Declared locally instead
+// Iridia: CIR hot-block profiler report (defined in CachedInterpreter.cpp). Declared locally instead
 // of including CachedInterpreter.h, which pulls rangeset/* not on this target's include path.
 namespace CIRProfiler
 {
@@ -76,7 +76,7 @@ void Reset();
 #import "LocalizationUtil.h"
 #import "MainSceneCoordinator.h"
 #import "TVControllerMappingBridge.h"
-#import "iCube-Swift.h"
+#import "Iridia-Swift.h"
 
 #include "ProfileLoading.h"
 
@@ -85,9 +85,9 @@ void Reset();
 // Joe can copy-paste it straight into a bug report. Values are formatted human-readably (true/false,
 // enum names) rather than raw ints.
 // Build the perf-relevant settings as one readable key=value block. Shared by the START/EXIT logger
-// (_ICubeDumpPerfSettings) and the "Copy State" clipboard button (+copyStateToClipboard) so both
+// (_IridiaDumpPerfSettings) and the "Copy State" clipboard button (+copyStateToClipboard) so both
 // emit the exact same SETTINGS content.
-static std::string _ICubeBuildPerfSettingsString(const char* phase)
+static std::string _IridiaBuildPerfSettingsString(const char* phase)
 {
   auto boolStr = [](bool v) { return v ? "true" : "false"; };
   auto triStr = [](TriState v) {
@@ -162,7 +162,7 @@ static std::string _ICubeBuildPerfSettingsString(const char* phase)
   lineB("GFX_HACK_BBOX_ENABLE", Config::Get(Config::GFX_HACK_BBOX_ENABLE));
   lineB("GFX_HACK_FAST_TEXTURE_SAMPLING", Config::Get(Config::GFX_HACK_FAST_TEXTURE_SAMPLING));
 
-  section("iCube");
+  section("Iridia");
   lineB("GFX_HACK_FAST_MATH", Config::Get(Config::GFX_HACK_FAST_MATH));
   lineB("GFX_HACK_NEON_TEXTURE_DECODE", Config::Get(Config::GFX_HACK_NEON_TEXTURE_DECODE));
   lineB("GFX_ASYNC_PRESENT", Config::Get(Config::GFX_ASYNC_PRESENT));
@@ -173,10 +173,10 @@ static std::string _ICubeBuildPerfSettingsString(const char* phase)
 #endif
   {
     NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
-    if ([ud objectForKey:@"icube_vertex_loader_mode"] == nil)
-      line("icube_vertex_loader_mode", "default(NEON)");
+    if ([ud objectForKey:@"iridia_vertex_loader_mode"] == nil)
+      line("iridia_vertex_loader_mode", "default(NEON)");
     else
-      lineI("icube_vertex_loader_mode", [ud integerForKey:@"icube_vertex_loader_mode"]);
+      lineI("iridia_vertex_loader_mode", [ud integerForKey:@"iridia_vertex_loader_mode"]);
     const VertexLoaderType vlt = Config::Get(Config::GFX_VERTEX_LOADER_TYPE);
     line("GFX_VERTEX_LOADER_TYPE(runtime)", vlt == VertexLoaderType::Software ? "Software"
                                          : vlt == VertexLoaderType::NEON    ? "NEON"
@@ -190,9 +190,9 @@ static std::string _ICubeBuildPerfSettingsString(const char* phase)
 
 // Dump the perf-relevant settings once at game START and once at game EXIT, to both NSLog (device
 // console) and INFO_LOG_FMT(CORE, ...) (Dolphin log file) so Joe can copy-paste it into a bug report.
-static void _ICubeDumpPerfSettings(const char* phase)
+static void _IridiaDumpPerfSettings(const char* phase)
 {
-  const std::string b = _ICubeBuildPerfSettingsString(phase);
+  const std::string b = _IridiaBuildPerfSettingsString(phase);
   NSLog(@"%s", b.c_str());
   INFO_LOG_FMT(CORE, "{}", b);
 }
@@ -222,18 +222,18 @@ static void _ICubeDumpPerfSettings(const char* phase)
 - (void)setPixelFormat:(MTLPixelFormat)pixelFormat { if ([NSThread isMainThread]) { [super setPixelFormat:pixelFormat]; } else { dispatch_async(dispatch_get_main_queue(), ^{ [super setPixelFormat:pixelFormat]; }); } }
 @end
 
-// iCube: the jitless vertex loader is user-selectable from Settings via the NSUserDefaults
-// key "icube_vertex_loader_mode": 0 = Software, 1 = NEON (default), 2 = Compare
+// Iridia: the jitless vertex loader is user-selectable from Settings via the NSUserDefaults
+// key "iridia_vertex_loader_mode": 0 = Software, 1 = NEON (default), 2 = Compare
 // (bit-validate NEON vs Software through Dolphin's VertexLoaderTester).
 // Native is JIT codegen, so it stays on the acquiredJit non-fallback path only and is
 // never returned here.
-static VertexLoaderType ICubeJitlessVertexLoaderType()
+static VertexLoaderType IridiaJitlessVertexLoaderType()
 {
   NSUserDefaults* d = [NSUserDefaults standardUserDefaults];
   // Default to NEON when the user hasn't picked (matches ConfigAdvancedView @AppStorage default).
-  if ([d objectForKey:@"icube_vertex_loader_mode"] == nil)
+  if ([d objectForKey:@"iridia_vertex_loader_mode"] == nil)
     return VertexLoaderType::NEON;
-  switch ([d integerForKey:@"icube_vertex_loader_mode"])
+  switch ([d integerForKey:@"iridia_vertex_loader_mode"])
   {
     case 0:  return VertexLoaderType::Software;
     case 2:  return VertexLoaderType::Compare;
@@ -614,7 +614,7 @@ static NSString* const kGfxOverscanFullscreenKey = @"gfx_overscan_fullscreen";
 }
 
 - (void)runEmulationWithBootParameter:(EmulationBootParameter*)bootParameter {
-  // iCube: pre-detect the "boot to GameCube menu but no BIOS/IPL installed" dead launch.
+  // Iridia: pre-detect the "boot to GameCube menu but no BIOS/IPL installed" dead launch.
   // A GameCube disc boot is silently re-routed through the GC IPL by BootManager::BootCore exactly
   // when (!Wii && !MAIN_SKIP_IPL && Disc); if no IPL dump is present that boot fails with a generic
   // "Cannot find the GC IPL" panic and the game just never starts. Catch it here at the single launch
@@ -681,7 +681,7 @@ static NSString* const kGfxOverscanFullscreenKey = @"gfx_overscan_fullscreen";
   });
 }
 
-// iCube: alert shown when a launch would boot through the GameCube menu/IPL but no IPL/BIOS dump is
+// Iridia: alert shown when a launch would boot through the GameCube menu/IPL but no IPL/BIOS dump is
 // installed. "Boot Game Directly" flips skip-IPL on and retries the launch (so the game boots without
 // the menu); "Learn More" opens the GameCube BIOS help page; "Cancel" abandons the launch. Presented
 // via the MainSceneCoordinator scene so it works on both iOS and tvOS (same pattern as MsgAlertManager).
@@ -1374,7 +1374,7 @@ static NSString* const kGfxOverscanFullscreenKey = @"gfx_overscan_fullscreen";
 }
 
 // Build a chat-ready plaintext state block and place it on the general pasteboard. Sections:
-// GAME / HARDWARE / LIVE PERF / SETTINGS (SETTINGS reuses _ICubeBuildPerfSettingsString).
+// GAME / HARDWARE / LIVE PERF / SETTINGS (SETTINGS reuses _IridiaBuildPerfSettingsString).
 + (void)copyStateToClipboard {
   std::string b;
   b.reserve(2048);
@@ -1454,7 +1454,7 @@ static NSString* const kGfxOverscanFullscreenKey = @"gfx_overscan_fullscreen";
     }
   }
 
-  // --- STALL REPORT --- (iCube stall instrumentation; FormatReport() emits the full
+  // --- STALL REPORT --- (Iridia stall instrumentation; FormatReport() emits the full
   // "=== STALL REPORT ===" block itself — header included — so we just append it.)
   b += StallMetrics::FormatReport();
 
@@ -1485,22 +1485,22 @@ static NSString* const kGfxOverscanFullscreenKey = @"gfx_overscan_fullscreen";
 
   // --- SETTINGS ---
   b += "=== SETTINGS ===\n";
-  b += _ICubeBuildPerfSettingsString("COPY");
+  b += _IridiaBuildPerfSettingsString("COPY");
 
-  // --- CIR HOT BLOCKS --- (iCube hot-block profiler; only populated when MAIN_CIR_PROFILE is on)
+  // --- CIR HOT BLOCKS --- (Iridia hot-block profiler; only populated when MAIN_CIR_PROFILE is on)
   {
     const std::string cir = CIRProfiler::BuildHotBlocksReport(40);
     b += "=== CIR HOT BLOCKS ===\n";
     b += cir;
     // Also emit the hot-block report to the log on BOTH platforms (Copy State on iOS only puts the
     // full dump on the clipboard; this guarantees the profiler output is grep-able in the device log).
-    NSLog(@"[iCube CIR hotblocks]\n%s", cir.c_str());
+    NSLog(@"[Iridia CIR hotblocks]\n%s", cir.c_str());
   }
 
   NSString* text = [NSString stringWithUTF8String:b.c_str()];
 #if TARGET_OS_TV
   // tvOS has no UIPasteboard; the perf-state dump still goes to the log/OSD.
-  NSLog(@"[iCube perf-state]\n%@", text);
+  NSLog(@"[Iridia perf-state]\n%@", text);
 #else
   dispatch_async(dispatch_get_main_queue(), ^{
     [UIPasteboard generalPasteboard].string = text;
@@ -1529,7 +1529,7 @@ static NSString* const kGfxOverscanFullscreenKey = @"gfx_overscan_fullscreen";
   }
 }
 
-// iCube: the iOS backend registers EIGHT "Touchscreen" devices (iOS.mm PopulateDevices): ids 0-3
+// Iridia: the iOS backend registers EIGHT "Touchscreen" devices (iOS.mm PopulateDevices): ids 0-3
 // carry the GameCube pad inputs, ids 4-7 the Wii Remote inputs (Touchscreen.mm). They share the
 // name, so "the first device called Touchscreen" is always the GC instance for Pad 1 — binding a
 // Wii Remote to it leaves every on-screen Wii control unbound (observed: WiimoteNew.ini
@@ -1550,7 +1550,7 @@ static bool FindTouchscreenQualifier(int controller_id, ciface::Core::DeviceQual
   return false;
 }
 
-// iCube: the emulated Wiimote's own IMU pointer ("IMUIR", enabled by default upstream) folds the
+// Iridia: the emulated Wiimote's own IMU pointer ("IMUIR", enabled by default upstream) folds the
 // gyro/accelerometer it receives into the IR camera transform. That is right for a physical
 // motion controller, wrong for the touchscreen: the app synthesizes the pointer itself (drag /
 // follow from touches, gyro mode from device attitude) and only feeds raw IMU so games can read
@@ -1644,7 +1644,7 @@ static void BindTouchscreen(InputConfig* config, int index, const ciface::Core::
   // `IR/` keys; this turns the former off and re-binds the IR directions for the latter.
   if (config == Wiimote::GetConfig())
     [TVControllerMappingBridge enforceTouchscreenPointerForWiimote:index + 1];
-  NSLog(@"[iCube][Input] %s %d -> %s (%s)", config->GetGUIName().c_str(), index + 1,
+  NSLog(@"[Iridia][Input] %s %d -> %s (%s)", config->GetGUIName().c_str(), index + 1,
         dq_touch.ToString().c_str(), what.c_str());
 }
 
@@ -1690,7 +1690,7 @@ static bool IsWiiBoot(const BootParameters& boot)
   EnforceTouchscreenPointerOnWiimotes();
 }
 
-// iCube: block (bounded) until the previous emulation session has fully shut down.
+// Iridia: block (bounded) until the previous emulation session has fully shut down.
 //
 // The run loop below leaves its `while (Core::IsRunning(...))` wait as soon as the state becomes
 // Stopping, so exiting a game and quickly launching another can reach BootManager::BootCore while
@@ -1768,7 +1768,7 @@ static bool DOLWaitForCoreUninitialized(NSTimeInterval timeoutSeconds)
     // gc-emu: App Store build. No JIT, no debugger/StikDebug/TXM handshake, no executable
     // memory. The CPU always runs an interpreter core and vertices use the NEON loader.
     NSString* jitMode = @"none";
-    Config::SetBase(Config::GFX_VERTEX_LOADER_TYPE, ICubeJitlessVertexLoaderType());
+    Config::SetBase(Config::GFX_VERTEX_LOADER_TYPE, IridiaJitlessVertexLoaderType());
     if (Config::GetLayer(Config::LayerType::CurrentRun)) {
       Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_CPU_CORE);
     }
@@ -1871,12 +1871,12 @@ static bool DOLWaitForCoreUninitialized(NSTimeInterval timeoutSeconds)
       }
 
       Config::SetBase(Config::GFX_VERTEX_LOADER_TYPE,
-                      txmInterpreterFallback ? ICubeJitlessVertexLoaderType()
+                      txmInterpreterFallback ? IridiaJitlessVertexLoaderType()
                                              : VertexLoaderType::Native);
     }
     else
     {
-      Config::SetBase(Config::GFX_VERTEX_LOADER_TYPE, ICubeJitlessVertexLoaderType());
+      Config::SetBase(Config::GFX_VERTEX_LOADER_TYPE, IridiaJitlessVertexLoaderType());
     }
 
     // Clear any lingering per-run CPU core override so we honor current availability/config
@@ -1897,7 +1897,7 @@ static bool DOLWaitForCoreUninitialized(NSTimeInterval timeoutSeconds)
 #endif  // GCEMU_NO_JIT
 
     // gc-emu: homebrew (.dol/.elf) often has the CPU draw straight into the XFB in RAM. Three
-    // display shortcuts iCube enables by default then show a black screen: Immediate XFB (only
+    // display shortcuts Iridia enables by default then show a black screen: Immediate XFB (only
     // presents EFB copies, which CPU-drawn frames never make), XFB-to-texture-only (never reads
     // the XFB back from RAM) and VBI skip. Verified on device with fb-consoletest. Turn them off
     // for this run for homebrew only; game discs keep the faster defaults.
@@ -1948,13 +1948,13 @@ static bool DOLWaitForCoreUninitialized(NSTimeInterval timeoutSeconds)
       // it binds through the mechanical helpers above.
       [[ControllerManager shared] prepareForBootWithIsWii:local_boot && IsWiiBoot(*local_boot)];
       EnforceTouchscreenPointerOnWiimotes();
-      // iCube: bridge the hot-block profiler toggle from an NSUserDefault into the Dolphin config
+      // Iridia: bridge the hot-block profiler toggle from an NSUserDefault into the Dolphin config
       // BEFORE boot, so CachedInterpreter::Init() reads MAIN_CIR_PROFILE for this run. Default OFF
-      // (absent key => false). Set `defaults write <bundleid> icube.cirProfile -bool YES` (or via the
+      // (absent key => false). Set `defaults write <bundleid> iridia.cirProfile -bool YES` (or via the
       // debug API) and reboot the game to profile; grab the report from Copy State.
       {
         const bool cirProfile =
-            [[NSUserDefaults standardUserDefaults] boolForKey:@"icube.cirProfile"];
+            [[NSUserDefaults standardUserDefaults] boolForKey:@"iridia.cirProfile"];
         Config::SetCurrent(Config::MAIN_CIR_PROFILE, cirProfile);
       }
       if (!BootManager::BootCore(system, std::move(local_boot), wsi)) {
@@ -1980,7 +1980,7 @@ static bool DOLWaitForCoreUninitialized(NSTimeInterval timeoutSeconds)
   // Perf test-bench: start the loopback HTTP/JSON server once emulation is live
   // (System::GetPerfMetrics() meaningful). DebugServerManager self-gates — it always starts
   // in DEBUG, and in Release only when the user has flipped the "Perf Test Bench
-  // (HTTP)" toggle (UserDefaults "ICubeBenchServerEnabled", default OFF). It is
+  // (HTTP)" toggle (UserDefaults "IridiaBenchServerEnabled", default OFF). It is
   // @MainActor and idempotent (guards !isRunning). We are on the emulation
   // background queue here, so hop to main.
   // App Store safety: default-off + loopback-only (NativeWebServer binds 127.0.0.1)
@@ -1993,13 +1993,13 @@ static bool DOLWaitForCoreUninitialized(NSTimeInterval timeoutSeconds)
   [self startAdaptiveClockIfEnabled];
   [self startInputPump];
 
-  _ICubeDumpPerfSettings("START");
+  _IridiaDumpPerfSettings("START");
 
   while (Core::IsRunning(Core::System::GetInstance())) {
     dispatch_semaphore_wait(stateSemaphore, DISPATCH_TIME_FOREVER);
   }
 
-  _ICubeDumpPerfSettings("EXIT");
+  _IridiaDumpPerfSettings("EXIT");
 
   callbackHandle.reset();
 

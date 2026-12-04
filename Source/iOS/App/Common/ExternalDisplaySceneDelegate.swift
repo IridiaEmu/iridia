@@ -28,6 +28,7 @@ class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
       let storyboard = UIStoryboard(name: "ExternalDisplay", bundle: nil)
       if let externalVC = storyboard.instantiateInitialViewController() {
         window.rootViewController = externalVC
+        addWiiUOverlay(to: externalVC)
       } else {
         window.rootViewController = UIHostingController(rootView: Color.black)
       }
@@ -50,7 +51,31 @@ class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func sceneDidDisconnect(_ scene: UIScene) {
     EmulationCoordinator.shared().isExternalDisplayConnected = false
+#if os(iOS)
+#if canImport(IridiaCafeCore)
+    if let window { SecondScreenHost.release(in: window) }
+#endif
+    ExternalScreen.shared.setConnected(false)
+    window?.rootViewController = nil
+    window = nil
+#endif
   }
+
+#if os(iOS)
+  /// Wii U draws through its own layer, laid over the GameCube and Wii view.
+  private func addWiiUOverlay(to parent: UIViewController) {
+#if canImport(IridiaCafeCore)
+    let host = UIHostingController(rootView: WiiUExternalScreenView())
+    host.view.backgroundColor = .clear
+    host.view.frame = parent.view.bounds
+    host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    parent.addChild(host)
+    parent.view.addSubview(host.view)
+    host.didMove(toParent: parent)
+#endif
+    ExternalScreen.shared.setConnected(true)
+  }
+#endif
 
   func sceneDidBecomeActive(_ scene: UIScene) {
     //

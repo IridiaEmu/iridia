@@ -1389,7 +1389,7 @@ const Info<bool> MAIN_CIR_STORE_LOOP_FF_VALIDATE{
 // fires when it is bit-identical to scalar (round-to-nearest, inputs normal or +/-0, results +/-0 or at least
 // the smallest normal single, no FMA even-tie; see Interpreter_Paired.cpp), else the whole op runs scalar.
 // Defaulted on 2026-10-08 once exact zeros were admitted: 97-99.6 % of ops take the fast path on ten
-// games, NFS Underground +4.3 %, Wind Waker / Chibi-Robo neutral within noise; Tools/psneon-fuzz guards it.
+// games, NFS Underground +4.3 %, Wind Waker / Chibi-Robo neutral within noise.
 const Info<bool> MAIN_CIR_PS_NEON{{System::Main, "Core", "CIRPsNeon"}, true};
 // Iridia: self-validation for CIRPsNeon. EXACT analogue of the other CIR double-run validators. When ON, for
 // every ps_* op that takes the NEON path, ALSO run the original scalar computation and ASSERT_MSG the two FD

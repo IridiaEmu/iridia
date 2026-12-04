@@ -25,7 +25,7 @@
 }
 @end
 
-// Iridia study: IRIDIA_BG_WINDOW=1 keeps Mac test runs out of the owner's way: the main window is fully transparent,
+// Iridia study: IRIDIA_BG_WINDOW=1 keeps Mac test runs out of the way: the main window is fully transparent,
 // sits behind every other window and never takes focus (if the app gets activated, the app that was in front is
 // activated again). App Nap is turned off so a hidden window renders at full speed. Rendering and Cemu's own
 // screenshots are unaffected (they read the render textures).

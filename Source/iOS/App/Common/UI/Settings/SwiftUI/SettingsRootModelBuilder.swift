@@ -164,30 +164,23 @@ enum BugReportEntry {
 
 /// gc-emu: the Report a Bug page in the iPad and tvOS sidebar, and from search.
 struct BugReportView: View {
-  @State private var showCopied = false
-
+  #if os(iOS)
+  var body: some View {
+    BugReportForm(onClose: nil)
+  }
+  #else
   var body: some View {
     VStack(spacing: 16) {
-      Image(systemName: "envelope")
-        .font(.system(size: 44))
-        .foregroundStyle(.secondary)
       Text(L("Found a bug? Tell us what happened and we will look into it."))
         .multilineTextAlignment(.center)
       Button {
-        BugReport.compose { showCopied = true }
+        BugReport.compose {}
       } label: {
         Label(String(format: L("Email %@"), BugReport.email), systemImage: "envelope")
       }
-      .buttonStyle(.borderedProminent)
-      .tint(Color("DolphinTint"))
     }
     .padding(24)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .navigationTitle(L("Report a Bug"))
-    .alert(L("Email Address Copied"), isPresented: $showCopied) {
-      Button(L("OK"), role: .cancel) {}
-    } message: {
-      Text(String(format: L("Send your bug report to %@."), BugReport.email))
-    }
   }
+  #endif
 }

@@ -111,8 +111,7 @@ extension EmulationScreen {
     /// re-ran every pad's lifecycle hooks).
     var irMode: Int = Int(DOLConfigBridge.mainTouchPadIRMode())
 
-    /// Phase 2 of the programmatic touch overlay (docs/superpowers/specs/
-    /// 2026-09-24-programmatic-touch-overlay-design.md), on by default since 2026-10-01. When on, this
+    /// Phase 2 of the programmatic touch overlay, on by default since 2026-10-01. When on, this
     /// container mounts a `UIHostingController`-hosted `TouchOverlayView` instead of the xib pad;
     /// every other path in this file (opacity, IR-mode passthrough, port resolution) is untouched.
     /// A chosen skin also mounts the hosted overlay, whatever the flag says.

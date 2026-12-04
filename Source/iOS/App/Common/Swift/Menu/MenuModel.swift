@@ -3,7 +3,7 @@
 
 import SwiftUI
 
-/// D18 (`docs/superpowers/specs/2026-09-24-data-driven-menus-design.md`): a
+/// Data-driven menus: a
 /// data-driven description of one menu screen, rendered by `MenuScreen`.
 ///
 /// Builders take a plain snapshot struct + an actions struct and return a

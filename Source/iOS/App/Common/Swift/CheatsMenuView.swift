@@ -22,8 +22,7 @@ struct CheatsMenuView: View {
   /// Holds the cheat the user attempted to toggle before enabling cheats
   @State private var pendingCheat: CheatItem? = nil
 
-  /// D18 (`docs/superpowers/specs/2026-09-24-data-driven-menus-design.md`
-  /// §4 "Cheats"): the SAME `MenuModel` for both platforms, rendered by
+  /// Data-driven menus, Cheats: the SAME `MenuModel` for both platforms, rendered by
   /// `MenuScreen` — iOS and tvOS previously had two separate bodies (a plain
   /// touch-only `List` on iOS, a bespoke two-column layout on tvOS). Search
   /// stays a host concern (`.searchable` below, iOS-only), matching the

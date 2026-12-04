@@ -2,10 +2,21 @@
 
 #if os(iOS)
 import SwiftUI
+import UIKit
 
 /// Outline icons for the three systems, drawn on SF Symbols' 24-unit grid with round caps and joins so they
 /// sit with the symbols beside them in the tab bar.
 struct SystemIcon: View {
+  /// The icon as a template image for the system tab bar, which takes only images.
+  static func tabImage(_ system: HomeSystem) -> UIImage {
+    let size = CGSize(width: 26, height: 26)
+    let path = SystemIconShape(system: system, weight: 1.9).path(in: CGRect(origin: .zero, size: size))
+    return UIGraphicsImageRenderer(size: size).image { _ in
+      UIColor.black.setFill()
+      UIBezierPath(cgPath: path.cgPath).fill()
+    }.withRenderingMode(.alwaysTemplate)
+  }
+
   let system: HomeSystem
   var bold = false
   var size: CGFloat = 24

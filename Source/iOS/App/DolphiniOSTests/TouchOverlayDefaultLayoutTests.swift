@@ -22,9 +22,14 @@ final class TouchOverlayDefaultLayoutTests: XCTestCase {
     }
   }
 
+  /// An iPhone SE with Display Zoom: the narrowest screen the app runs on.
+  private static let zoomedSE = TouchOverlayPreviewDevice(
+    name: "iPhone SE zoomed", portraitSize: CGSize(width: 320, height: 568),
+    portraitInsets: UIEdgeInsets(top: 20, left: 0, bottom: 0, right: 0), landscapeInsets: .zero)
+
   private func cases(_ kinds: [TouchOverlayPadKind] = TouchOverlayPadKind.allCases) -> [Case] {
     kinds.flatMap { kind in
-      TouchOverlayPreviewDevice.all.flatMap { device in
+      (TouchOverlayPreviewDevice.all + [Self.zoomedSE]).flatMap { device in
         TouchOverlayOrientation.allCases.map { Case(kind: kind, device: device, orientation: $0) }
       }
     }
@@ -89,9 +94,11 @@ final class TouchOverlayDefaultLayoutTests: XCTestCase {
 
   func testComputedLayoutControlsAreFingerSized() {
     for c in cases(Self.computedKinds) {
+      // Under Display Zoom a point is larger, so the same finger needs fewer of them.
+      let zoom = min(1, min(c.bounds.width, c.bounds.height) / 375)
       for layout in c.layouts where !Self.isIRSurface(layout) {
         for control in layout.controls {
-          XCTAssertGreaterThanOrEqual(min(control.frame.width, control.frame.height), 44, "\(c.label): \(control.id) is too small")
+          XCTAssertGreaterThanOrEqual(min(control.frame.width, control.frame.height), 44 * zoom - 0.01, "\(c.label): \(control.id) is too small")
         }
       }
     }

@@ -20,7 +20,7 @@ not affiliated with or endorsed by Nintendo, the Dolphin Team or the Cemu projec
 
 ## What's different from iCube
 - No JIT anywhere. GameCube and Wii, plus experimental Wii U from Cemu.
-- Performance work measured on device: see `BENCHMARKS.md` and `PERFORMANCE_EVAL.md`.
+- Performance work measured on device, change by change.
 - New iOS app shell: the "Glass Shelf" library, glass pause sheet, our own touch controls and
   controller mapping (`Packages/GCControls`), a real 3D glass-cube logo (`Common/Swift/Branding`).
 - No telemetry (iCube's Sentry reporting removed).
@@ -29,5 +29,4 @@ not affiliated with or endorsed by Nintendo, the Dolphin Team or the Cemu projec
 See `BUILDING.md` (Xcode 27, Tuist, the core xcframework, and on-device signing).
 
 ## Project docs
-`PLAN.md` (phases), `PROGRESS.md` (log), `STATUS.md`, `RESEARCH.md`, `ASSETS.md` (where our art comes
-from), `Store/` (App Store paperwork). Dolphin's and DolphiniOS's original readmes are in `docs/`.
+`ASSETS.md` (where our art comes from). Dolphin's and DolphiniOS's original readmes are in `docs/`.

@@ -14,7 +14,7 @@ enum IridiaUnlock {
 
   /// Developer override for builds without App Store Connect (free-team installs):
   /// `-iridiaUnlocked YES` / `NO`. Never compiled into App Store builds. A build made with the
-  /// IRIDIA_DEV_UNLOCKED compilation condition starts unlocked (the owner's own phone builds).
+  /// IRIDIA_DEV_UNLOCKED compilation condition starts unlocked (developer builds).
   private static var devOverride: Bool? {
     #if APPSTORE
     return nil

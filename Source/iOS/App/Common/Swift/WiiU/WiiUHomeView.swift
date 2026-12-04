@@ -63,7 +63,7 @@ struct WiiUHomeView: View {
         }
       } else {
         VStack(spacing: 0) {
-          Color.clear.frame(height: HomeMetrics.headerHeight(u))
+          Color.clear.frame(height: HomeMetrics.headerHeight(u) + HomeMetrics.tallPhoneOffset(screen, regular: horizontalSizeClass == .regular))
           shelfCaption
           shelfOrEmpty
             .frame(height: 300 * caseScale + 40)

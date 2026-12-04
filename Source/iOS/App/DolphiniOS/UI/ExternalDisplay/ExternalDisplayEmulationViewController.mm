@@ -7,6 +7,7 @@
 #import "Core/System.h"
 
 #import "EmulationCoordinator.h"
+#import "LocalizationUtil.h"
 
 @interface ExternalDisplayEmulationViewController ()
 
@@ -18,10 +19,21 @@
   [super viewDidLoad];
   
   [[EmulationCoordinator shared] registerExternalDisplayView:self.rendererView];
+  [self localizeLabelsIn:self.waitView];
   
   if (Core::IsRunning(Core::System::GetInstance())) {
     self.rendererView.alpha = 1.0f;
     self.waitView.alpha = 0.0f;
+  }
+}
+
+- (void)localizeLabelsIn:(UIView*)view {
+  for (UIView* subview in view.subviews) {
+    if ([subview isKindOfClass:[UILabel class]]) {
+      UILabel* label = (UILabel*)subview;
+      label.text = DOLCoreLocalizedString(label.text);
+    }
+    [self localizeLabelsIn:subview];
   }
 }
 

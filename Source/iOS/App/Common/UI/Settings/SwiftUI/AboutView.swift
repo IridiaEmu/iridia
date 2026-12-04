@@ -29,7 +29,7 @@ struct AboutView: View {
   @State private var logoScale: CGFloat = 1.0
   @State private var orbitAngle: Double = 0.0
   @State private var sparkleOpacity: Double = 0.3
-  @State private var showBugEmailCopied = false
+  @State private var showBugForm = false
 
   var body: some View {
     ScrollView {
@@ -141,15 +141,19 @@ struct AboutView: View {
       .frame(maxWidth: .infinity)
     }
     .navigationTitle(L("About Iridia"))
-    .alert(L("Email Address Copied"), isPresented: $showBugEmailCopied) {
-      Button(L("OK"), role: .cancel) {}
-    } message: {
-      Text(String(format: L("Send your bug report to %@."), BugReport.email))
+    #if os(iOS)
+    .sheet(isPresented: $showBugForm) {
+      NavigationStack { BugReportForm { showBugForm = false } }
     }
+    #endif
   }
 
   private func reportBug() {
-    BugReport.compose { showBugEmailCopied = true }
+    #if os(iOS)
+    showBugForm = true
+    #else
+    BugReport.compose {}
+    #endif
   }
 
   private func startAboutAnimation() {
@@ -177,29 +181,64 @@ enum BugReport {
   /// Shown once, the first time the app opens.
   static let noticeSeenKey = "bug_report_notice_seen_v1"
 
-  /// A new email to `email` with the version and device filled in.
-  static var mailURL: URL? {
+  enum Console: String, CaseIterable, Identifiable {
+    case none, gameCube, wii, wiiU
+    var id: String { rawValue }
+    var title: String {
+      switch self {
+      case .none: return L("Not about a game")
+      case .gameCube: return "GameCube"
+      case .wii: return "Wii"
+      case .wiiU: return "Wii U"
+      }
+    }
+  }
+
+  /// The version and device lines every report ends with.
+  static var deviceLines: String {
     var system = utsname()
     uname(&system)
     let model = withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self) }
-    let body = "\n\n\n" + [
+    return [
       "\(L("Version")) \(VersionManager.shared().appVersion.userFacing)",
       "\(L("Core")) \(VersionManager.shared().coreVersion)",
       "\(model), \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)",
     ].joined(separator: "\n")
+  }
+
+  static func report(what: String, console: Console, game: String) -> String {
+    var lines = [L("What happened?"), what, ""]
+    if console != .none { lines.append("\(L("Console")): \(console.title)") }
+    if !game.isEmpty { lines.append("\(L("Game")): \(game)") }
+    return (lines + ["", deviceLines]).joined(separator: "\n")
+  }
+
+  /// A new email to `email`; without a body, an empty one with the version and device filled in.
+  static func mailURL(body: String? = nil) -> URL? {
     var components = URLComponents()
     components.scheme = "mailto"
     components.path = email
     components.queryItems = [
       URLQueryItem(name: "subject", value: L("Iridia bug report")),
-      URLQueryItem(name: "body", value: body),
+      URLQueryItem(name: "body", value: body ?? "\n\n\n" + deviceLines),
     ]
     return components.url
   }
 
+  /// Opens the report in a mail app. Without one, copies the report and calls `done(false)`.
+  static func send(_ body: String, done: @escaping (Bool) -> Void) {
+    guard let url = mailURL(body: body) else { return }
+    UIApplication.shared.open(url) { opened in
+      #if os(iOS)
+      if !opened { UIPasteboard.general.string = body }
+      #endif
+      done(opened)
+    }
+  }
+
   /// Opens the email. Without a mail app to take it, copies the address and calls `onCopied`.
   static func compose(onCopied: @escaping () -> Void) {
-    guard let url = mailURL else { return }
+    guard let url = mailURL() else { return }
     UIApplication.shared.open(url) { opened in
       guard !opened else { return }
       #if os(iOS)
@@ -209,3 +248,77 @@ enum BugReport {
     }
   }
 }
+
+#if os(iOS)
+/// The bug report: what happened (required), the console and the game, sent as an email with the version and device.
+struct BugReportForm: View {
+  var onClose: (() -> Void)?
+  @State private var what = ""
+  @State private var console = BugReport.Console.none
+  @State private var game = ""
+  @State private var showCopied = false
+
+  private var text: String { what.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  var body: some View {
+    Form {
+      Section {
+        TextEditor(text: $what)
+          .frame(minHeight: 140)
+          .overlay(alignment: .topLeading) {
+            if what.isEmpty {
+              Text(L("Describe what you did and what went wrong."))
+                .foregroundStyle(.tertiary)
+                .padding(.top, 8)
+                .padding(.leading, 5)
+                .allowsHitTesting(false)
+            }
+          }
+      } header: {
+        Text(L("What happened?"))
+      }
+      Section {
+        Picker(L("Console"), selection: $console) {
+          ForEach(BugReport.Console.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.navigationLink)
+        TextField(L("Name of the game, if any"), text: $game)
+          .textInputAutocapitalization(.words)
+      } footer: {
+        Text(L("The email also includes the app version and your device model."))
+      }
+    }
+    .fittedNavigationTitle(L("Report a Bug"))
+    .toolbar {
+      if let onClose {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(role: .cancel) { onClose() } label: { Label(L("Cancel"), systemImage: "xmark") }
+        }
+      }
+      ToolbarItem(placement: .confirmationAction) {
+        Button { send() } label: { Label(L("Send"), systemImage: "paperplane") }
+          .disabled(text.isEmpty)
+      }
+    }
+    .alert(L("Report Copied"), isPresented: $showCopied) {
+      Button(L("OK"), role: .cancel) { onClose?() }
+    } message: {
+      Text(String(format: L("No mail app is set up. The report was copied, so you can paste it into an email to %@."), BugReport.email))
+    }
+  }
+
+  private func send() {
+    let body = BugReport.report(what: text, console: console, game: game.trimmingCharacters(in: .whitespacesAndNewlines))
+    BugReport.send(body) { opened in
+      guard opened else { showCopied = true; return }
+      if let onClose {
+        onClose()
+      } else {
+        what = ""
+        console = .none
+        game = ""
+      }
+    }
+  }
+}
+#endif

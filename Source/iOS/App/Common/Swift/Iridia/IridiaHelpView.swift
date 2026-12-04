@@ -33,6 +33,7 @@ struct IridiaHelpView: View {
           section(L("Controls"), [
             L("The on-screen controller has every GameCube button. Drag the sticks for analog movement."),
             L("Tap ☰ at the bottom of the controller to pause. From there you can save, load, change settings or quit."),
+            L("L and R press in like real GameCube triggers: hold one, then slide your finger down to press it all the way. To make a tap press all the way, go to Edit Layout > Triggers."),
             L("To move or resize buttons, go to Settings > Controllers > Edit Layout."),
             L("To use a game controller, pair it in the iPhone or iPad Settings app under Bluetooth. The on-screen controller hides while it's connected."),
           ])

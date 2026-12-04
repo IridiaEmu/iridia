@@ -333,6 +333,7 @@ bool ImGui_ImplMetal_CreateFontsTexture(id<MTLDevice> device)
 #endif
     id <MTLTexture> texture = [device newTextureWithDescriptor:textureDescriptor];
     [texture replaceRegion:MTLRegionMake2D(0, 0, (NSUInteger)width, (NSUInteger)height) mipmapLevel:0 withBytes:pixels bytesPerRow:(NSUInteger)width * 4];
+    io.Fonts->ClearTexData(); // the GPU has its copy; the atlas rebuilds the pixels if a font is added
     bd->SharedMetalContext.fontTexture = texture;
     io.Fonts->SetTexID((__bridge void*)bd->SharedMetalContext.fontTexture); // ImTextureID == void*
 

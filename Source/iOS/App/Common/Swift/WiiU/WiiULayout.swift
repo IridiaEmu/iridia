@@ -164,9 +164,13 @@ struct WiiUScreenLayout: Equatable {
     return CGRect(x: box.midX - w / 2, y: box.midY - h / 2, width: w, height: h).integral(keepingSize: true)
   }
 
-  /// `expanded`: the small GamePad window is shown large for precise touch.
+  /// `expanded`: the small GamePad window is shown large for precise touch. `division`: the hinge of a foldable
+  /// (an active division region, in these coordinates); two pictures then go on either side of it.
   static func compute(prefs: WiiUScreenPrefs, size: CGSize, safe: (top: CGFloat, left: CGFloat, bottom: CGFloat, right: CGFloat),
-                      isPad: Bool, expanded: Bool = false) -> WiiUScreenLayout {
+                      isPad: Bool, expanded: Bool = false, division: CGRect? = nil) -> WiiUScreenLayout {
+    if let division, let folded = hingeSplit(prefs: prefs, size: size, safe: safe, isPad: isPad, division: division) {
+      return folded
+    }
     let portrait = size.height > size.width
     var mode = prefs.layout
     if mode == .split && !WiiULayoutMode.splitOffered(isPad: isPad, portrait: portrait) { mode = .pip }
@@ -243,6 +247,33 @@ struct WiiUScreenLayout: Equatable {
     }
     return WiiUScreenLayout(main: main, mainShows: big, second: second, secondShows: small ?? .gamePad,
                             secondIsWindow: secondIsWindow, shown: mode, picturesBottom: bottom, topBar: topBar)
+  }
+
+  /// Two pictures on a foldable: one on each side of the hinge (left and right of an upright hinge, above and below
+  /// a sideways one), each as large as its side allows. Nil when only one picture is shown or the hinge is outside.
+  static func hingeSplit(prefs: WiiUScreenPrefs, size: CGSize, safe: (top: CGFloat, left: CGFloat, bottom: CGFloat, right: CGFloat),
+                         isPad: Bool, division: CGRect) -> WiiUScreenLayout? {
+    let screen = CGRect(origin: .zero, size: size)
+    guard prefs.layout != .tvOnly, !division.isEmpty, screen.intersects(division) else { return nil }
+    let first: WiiUScreen = prefs.swap ? .gamePad : .tv, other: WiiUScreen = prefs.swap ? .tv : .gamePad
+    let big: WiiUScreen = prefs.layout == .gamePad ? other : first, small: WiiUScreen = big == .tv ? .gamePad : .tv
+    let side = max(safe.left, safe.right)
+    let barY = safe.top
+    let topBar = CGRect(x: side, y: barY, width: size.width - side * 2, height: barHeight)
+    let area = CGRect(x: side, y: topBar.maxY, width: size.width - side * 2,
+                      height: size.height - topBar.maxY - max(safe.bottom, margin))
+    let a: CGRect, b: CGRect
+    if division.height >= division.width {
+      a = CGRect(x: area.minX, y: area.minY, width: max(0, division.minX - area.minX - margin), height: area.height)
+      b = CGRect(x: division.maxX + margin, y: area.minY, width: max(0, area.maxX - division.maxX - margin), height: area.height)
+    } else {
+      a = CGRect(x: area.minX, y: area.minY, width: area.width, height: max(0, division.minY - area.minY - margin))
+      b = CGRect(x: area.minX, y: division.maxY + margin, width: area.width, height: max(0, area.maxY - division.maxY - margin))
+    }
+    let main = fit(aspect(big), in: a), second = fit(aspect(small), in: b)
+    guard main.width > 0, second.width > 0 else { return nil }
+    return WiiUScreenLayout(main: main, mainShows: big, second: second, secondShows: small, secondIsWindow: false,
+                            shown: .split, picturesBottom: max(main.maxY, second.maxY), topBar: topBar)
   }
 
   /// The small window: at its anchor, inside the safe area and below the top bar. Portrait: over the picture.

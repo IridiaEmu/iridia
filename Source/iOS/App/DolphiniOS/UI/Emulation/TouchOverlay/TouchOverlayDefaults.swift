@@ -56,6 +56,20 @@ enum TouchOverlayDefaults {
   /// `safeArea`. `canvas` is the overlay's full size, safe area included.
   static func layout(for kind: TouchOverlayPadKind, orientation: TouchOverlayOrientation,
                      canvas: CGSize, safeArea: UIEdgeInsets) -> [TouchOverlayGroupLayout] {
+    // Display Zoom draws a small phone as 320 points wide. Laying out at the unzoomed width and
+    // scaling down keeps every control the same physical size as without zoom.
+    let f = min(canvas.width, canvas.height) / Spacing.narrowestShortSide
+    guard f > 0, f < 1 else {
+      return computed(kind, orientation: orientation, canvas: canvas, safeArea: safeArea)
+    }
+    let wide = CGSize(width: canvas.width / f, height: canvas.height / f)
+    let insets = UIEdgeInsets(top: safeArea.top / f, left: safeArea.left / f,
+                              bottom: safeArea.bottom / f, right: safeArea.right / f)
+    return computed(kind, orientation: orientation, canvas: wide, safeArea: insets).map { $0.scaled(by: f) }
+  }
+
+  private static func computed(_ kind: TouchOverlayPadKind, orientation: TouchOverlayOrientation,
+                               canvas: CGSize, safeArea: UIEdgeInsets) -> [TouchOverlayGroupLayout] {
     switch kind {
     case .gameCube: return gameCube(canvas: canvas, safeArea: safeArea, orientation: orientation)
     case .wiiRemote: return wiiRemote(canvas: canvas, safeArea: safeArea, orientation: orientation)
@@ -83,6 +97,7 @@ enum TouchOverlayDefaults {
     /// controllers' own diagonal); portrait stacks them straight down to fit the width.
     static let landscapeDiagonal: CGFloat = 70
     static let referenceShortSide: CGFloat = 390
+    static let narrowestShortSide: CGFloat = 375
     static let maxScale: CGFloat = 1.35
     /// Round "system" buttons (Wii −/HOME/+): the smallest comfortable touch target.
     static let systemButton: CGFloat = 44
@@ -452,3 +467,19 @@ enum TouchOverlayDefaults {
   }
 }
 #endif
+
+private extension TouchOverlayGroupLayout {
+  func scaled(by f: CGFloat) -> TouchOverlayGroupLayout {
+    let p = placement
+    return TouchOverlayGroupLayout(
+      group: group,
+      placement: TouchOverlayPlacement(p.anchor, inset: CGPoint(x: p.inset.x * f, y: p.inset.y * f),
+                                       size: CGSize(width: p.size.width * f, height: p.size.height * f),
+                                       margin: p.margin * f),
+      controls: controls.map {
+        TouchOverlayControl(id: $0.id, kind: $0.kind,
+                            frame: CGRect(x: $0.frame.minX * f, y: $0.frame.minY * f,
+                                          width: $0.frame.width * f, height: $0.frame.height * f))
+      })
+  }
+}

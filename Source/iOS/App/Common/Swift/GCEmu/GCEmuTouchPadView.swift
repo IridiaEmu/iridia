@@ -69,6 +69,7 @@ final class GCEmuTouchPadView: UIView {
 
   var currentOverrides: LayoutOverrides { pad.overrides }
   private var last = PadState.neutralPacked
+  private var slideTip: [Int: DispatchWorkItem] = [:]
   private var current = PadState.neutralPacked
   private var loadedOrientation: SkinOrientation?
 
@@ -239,6 +240,35 @@ final class GCEmuTouchPadView: UIView {
   private func sendTrigger(_ id: Int, _ v: UInt8, _ old: UInt8, click: Bool, wasClick: Bool) {
     if v != old { TCManagerInterface.setAxisValueFor(id, controller: port, value: Float(v) / 255) }
     if click != wasClick { TCManagerInterface.setButtonStateFor(id, controller: port, state: click) }
+    if v > 0 && !click {
+      if slideTip[id] == nil && GCTriggerSlideTip.wanted {
+        let work = DispatchWorkItem { [weak self] in
+          guard let self, self.window != nil else { return }
+          self.slideTip[id] = nil
+          GCTriggerSlideTip.show(left: id == TCButtonType.gcTriggerL.rawValue)
+        }
+        slideTip[id] = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + GCTriggerSlideTip.holdDelay, execute: work)
+      }
+    } else if let work = slideTip.removeValue(forKey: id) {
+      work.cancel()
+    }
+  }
+}
+
+/// A trigger held at a light press never clicks, and some games need the click (to stand and aim, for example).
+/// The first couple of times that happens, say how to press it all the way.
+enum GCTriggerSlideTip {
+  static let holdDelay: TimeInterval = 1.5
+  private static let countKey = "gc_trigger_slide_tip_count"
+  private static let maxShows = 2
+
+  static var wanted: Bool { UserDefaults.standard.integer(forKey: countKey) < maxShows }
+
+  static func show(left: Bool) {
+    guard wanted else { return }
+    UserDefaults.standard.set(UserDefaults.standard.integer(forKey: countKey) + 1, forKey: countKey)
+    EmulationToast.post(left ? L("Slide down while holding L to press it all the way") : L("Slide down while holding R to press it all the way"))
   }
 }
 #endif

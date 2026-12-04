@@ -30,7 +30,6 @@ struct GCEmuLayoutEditorView: View {
   private var toolbar: some View {
     VStack(spacing: 10) {
       HStack(spacing: 8) {
-        if let accessory { accessory }
         Button {
           resetToken += 1
         } label: {
@@ -44,9 +43,19 @@ struct GCEmuLayoutEditorView: View {
       }
       .padding(10)
       .background(.ultraThinMaterial, in: Capsule())
-      triggerTapMenu
-        .padding(8)
-        .background(.ultraThinMaterial, in: Capsule())
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 8) {
+          if let accessory { accessory }
+          triggerTapMenu
+        }
+        VStack(spacing: 8) {
+          if let accessory { accessory }
+          triggerTapMenu
+        }
+      }
+      .lineLimit(1)
+      .padding(8)
+      .background(.ultraThinMaterial, in: Capsule())
       Text(L("Drag a control to move it. Pinch to resize it."))
         .font(.caption)
         .foregroundStyle(.secondary)

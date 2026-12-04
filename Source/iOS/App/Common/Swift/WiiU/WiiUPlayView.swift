@@ -106,6 +106,13 @@ struct SecondScreenHost: UIViewRepresentable {
 
   func updateUIView(_ uiView: WiiUMetalView, context: Context) {}
 
+  /// A window going away (an external display disconnecting): stop drawing into a layer inside it.
+  @MainActor static func release(in window: UIWindow) {
+    guard let view = current, view.window === window else { return }
+    current = nil
+    if CemuBridge.isRunning() { _ = CemuBridge.setGamePadLayer(nil, width: 0, height: 0) }
+  }
+
   static func dismantleUIView(_ view: WiiUMetalView, coordinator: Coordinator) {
     coordinator.gone = true
     guard coordinator.attached, current === view else { return }
@@ -120,9 +127,16 @@ struct WiiUPlayView: View {
   @StateObject private var input = PadInput.shared
   @StateObject private var freePlay = WiiUFreePlaySession()
   @StateObject private var screens: WiiUScreenModel
+  @ObservedObject private var external = ExternalScreen.shared
   @State private var error: String?
   @State private var showPause = false
   @State private var fps: Float = 0
+  @State private var shaderProgress: Float = -1
+  @State private var compileTicks = 0
+  @State private var loadingUntil: Date?
+  /// The game's own start-up (black loading screens, notices) until its first real scene; at most 90 s.
+  @State private var startingUp = true
+  @State private var appearedAt = Date()
   @State private var windowDrag = CGSize.zero
   @State private var showTip = false
   @State private var testControlsHidden = false
@@ -135,6 +149,7 @@ struct WiiUPlayView: View {
   @AppStorage("cafeLayoutTipShown") private var tipShown = false
 
   private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+  private let loadTick = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
   private let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
   init(game: WiiUGame) {
@@ -144,6 +159,15 @@ struct WiiUPlayView: View {
 
   /// The game is held while the pause menu, the purchase screen or another app is in front.
   private var shouldPause: Bool { showPause || freePlay.showUnlock || !appActive }
+
+  /// Set while an external display is connected: the TV picture goes there.
+  private var externalPlan: WiiUExternalPlan? { external.connected ? WiiUExternalPlan(prefs: screens.prefs) : nil }
+
+  /// What the core's second layer shows: the TV after Swap screens on the phone, or the external screen's picture.
+  private func secondLayerShowsTV(_ layout: WiiUScreenLayout) -> Bool {
+    if let plan = externalPlan { return plan.externalShows == .tv }
+    return layout.second != nil && layout.secondShows == .tv
+  }
 
   private func applyPause() {
     if CemuBridge.isRunning() { CemuBridge.setPaused(shouldPause) }
@@ -155,9 +179,9 @@ struct WiiUPlayView: View {
       let size = CGSize(width: outer.size.width + insets.leading + insets.trailing,
                         height: outer.size.height + insets.top + insets.bottom)
       let portrait = size.height > size.width
-      let layout = WiiUScreenLayout.compute(prefs: screens.prefs, size: size,
+      let layout = WiiUScreenLayout.compute(prefs: externalPlan?.phonePrefs ?? screens.prefs, size: size,
                                             safe: (insets.top, insets.leading, insets.bottom, insets.trailing),
-                                            isPad: isPad, expanded: screens.expanded)
+                                            isPad: isPad, expanded: screens.expanded, division: hinge(outer, insets))
       ZStack(alignment: .topLeading) {
         Color.black
         pictures(layout, size: size)
@@ -191,33 +215,17 @@ struct WiiUPlayView: View {
           .transition(.opacity)
         }
         banner(size: size)
-        if let toast = freePlay.toast {
-          Text(toast)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(WiiUTheme.ink)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .wiiUSurface(radius: 18)
-            .padding(.horizontal, 24)
-            .frame(width: size.width)
-            .position(x: size.width / 2, y: size.height - (portrait ? 60 : 90))
-            .transition(.opacity)
-            .allowsHitTesting(false)
-        }
-        if let error {
-          errorCard(error).position(x: size.width / 2, y: size.height / 2)
-        }
+        toastView(size: size, portrait: portrait)
+        loadingPill(size: size, portrait: portrait)
+        centerCard(size: size)
       }
       .frame(width: size.width, height: size.height)
       .ignoresSafeArea()
       .onChange(of: layout.mainShows) { _, shows in CemuBridge.setGamePadOnMainScreen(shows == .gamePad) }
-      .onChange(of: layout.second == nil ? nil : layout.secondShows) { _, shows in
-        CemuBridge.setGamePadLayerShowsTV(shows == .tv)
-      }
+      .onChange(of: secondLayerShowsTV(layout)) { _, tv in CemuBridge.setGamePadLayerShowsTV(tv) }
       .onChange(of: portrait, initial: true) { _, _ in updateMotionOrientation() }
       .onAppear {
-        CemuBridge.setGamePadLayerShowsTV(layout.second != nil && layout.secondShows == .tv)
+        CemuBridge.setGamePadLayerShowsTV(secondLayerShowsTV(layout))
         initialMainShowsGamePad = layout.mainShows == .gamePad
       }
     }
@@ -226,6 +234,9 @@ struct WiiUPlayView: View {
     .claimsController()
     .onAppear {
       UIApplication.shared.isIdleTimerDisabled = true
+      appearedAt = Date()
+      external.wiiUPlaying = true
+      external.wiiUPictureReady = false
       input.start()
       input.onShortcut = { [weak screens] shortcut in
         guard let screens else { return }
@@ -239,6 +250,8 @@ struct WiiUPlayView: View {
     }
     .onDisappear {
       UIApplication.shared.isIdleTimerDisabled = false
+      external.wiiUPlaying = false
+      external.wiiUPictureReady = false
       input.onShortcut = nil
       input.stop()
       WiiUMotion.shared.stop()
@@ -250,8 +263,14 @@ struct WiiUPlayView: View {
     .onChange(of: appActive) { _, _ in applyPause() }
     .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in appActive = true }
     .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in appActive = false }
+    .onReceive(loadTick) { _ in updateLoading() }
     .onReceive(tick) { _ in
       fps = CemuBridge.perf().fps
+      shaderProgress = CemuBridge.shaderLoadProgress()
+      if !external.wiiUPictureReady && fps > 0 && !CemuBridge.isLoadingAtBoot() { external.wiiUPictureReady = true }
+      if startingUp && ((fps > 0 && CemuBridge.perf().drawsPerFrame >= 50) || Date().timeIntervalSince(appearedAt) > 90) {
+        withAnimation(.easeIn(duration: 0.3)) { startingUp = false }
+      }
       // The game ended by itself (its own exit): back to the library.
       if CemuBridge.hasGameEnded() { quit(); return }
       testHooks()
@@ -278,11 +297,14 @@ struct WiiUPlayView: View {
   // MARK: Pictures
 
   @ViewBuilder private func pictures(_ layout: WiiUScreenLayout, size: CGSize) -> some View {
-    let main = layout.main
+    // TV only on an external display: the phone shows no picture, so the main view shrinks to a point
+    let hidden = externalPlan?.phoneShowsPicture == false
+    let main = hidden ? CGRect(x: 0, y: 0, width: 1, height: 1) : layout.main
     // the main view is never rebuilt (the game draws into it); only its frame changes
     WiiUMetalHost(game: game, showsGamePad: initialMainShowsGamePad ?? (layout.mainShows == .gamePad),
                   onLaunched: { freePlay.begin() }, error: $error)
-      .overlay { if layout.mainShows == .gamePad { GamePadTouchArea() } }
+      .overlay { if !external.wiiUPictureReady { Color.black.allowsHitTesting(false) } }
+      .overlay { if layout.mainShows == .gamePad && !hidden { GamePadTouchArea() } }
       .frame(width: main.width, height: main.height)
       .position(x: main.midX, y: main.midY)
       .accessibilityElement(children: .contain)
@@ -291,6 +313,7 @@ struct WiiUPlayView: View {
       let small = layout.secondIsWindow && !screens.expanded
       let moving = layout.secondIsWindow ? windowDrag : .zero
       SecondScreenHost()
+        .overlay { if !external.wiiUPictureReady { Color.black.allowsHitTesting(false) } }
         .overlay {
           if layout.secondShows == .gamePad {
             GamePadTouchArea(onBegin: {
@@ -319,7 +342,9 @@ struct WiiUPlayView: View {
   /// The small window's handle (or, when hidden, the button that brings it back), and the shrink button of an
   /// enlarged GamePad window.
   @ViewBuilder private func windowChrome(_ layout: WiiUScreenLayout, size: CGSize, insets: EdgeInsets) -> some View {
-    if let second = layout.second, layout.secondIsWindow {
+    if externalPlan != nil {
+      EmptyView()
+    } else if let second = layout.second, layout.secondIsWindow {
       if screens.expanded {
         Button { screens.collapse() } label: {
           Image(systemName: "arrow.down.right.and.arrow.up.left")
@@ -348,6 +373,88 @@ struct WiiUPlayView: View {
     if input.controllerConnected || testControlsHidden { return false }
     if layout.mainShows == .gamePad && screens.prefs.controlsStyle == .hidden { return false }
     return true
+  }
+
+  /// The hinge of a foldable while it divides the screen, in the full-screen coordinates the layout uses.
+  private func hinge(_ proxy: GeometryProxy, _ insets: EdgeInsets) -> CGRect? {
+    guard #available(iOS 27.1, *),
+          let region = proxy.reservedRegions(kind: .division).first(where: \.isActive) else { return nil }
+    return region.frame.offsetBy(dx: insets.leading, dy: insets.top)
+  }
+
+  @ViewBuilder private func toastView(size: CGSize, portrait: Bool) -> some View {
+    if let toast = freePlay.toast {
+      Text(toast)
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundStyle(WiiUTheme.ink)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .wiiUSurface(radius: 18)
+        .padding(.horizontal, 24)
+        .frame(width: size.width)
+        .position(x: size.width / 2, y: size.height - (portrait ? 60 : 90))
+        .transition(.opacity)
+        .allowsHitTesting(false)
+    }
+  }
+
+  @ViewBuilder private func centerCard(size: CGSize) -> some View {
+    if let error {
+      errorCard(error).position(x: size.width / 2, y: size.height / 2)
+    } else if shaderProgress >= 0 {
+      shaderCard.position(x: size.width / 2, y: size.height / 2)
+    }
+  }
+
+  /// Shown while shaders compile during play (a short stutter is likely), so a slowdown has a reason on screen.
+  /// It needs half a second of compiling to appear and stays a second after, so single compiles don't blink it.
+  private func updateLoading() {
+    let compiling = CemuBridge.pendingShaderCompiles() > 0 || (CemuBridge.isLoadingAtBoot() && shaderProgress < 0)
+    compileTicks = compiling ? compileTicks + 1 : 0
+    if compileTicks >= 2 {
+      if loadingUntil == nil { withAnimation(.easeOut(duration: 0.2)) { loadingUntil = Date().addingTimeInterval(1) } }
+      else { loadingUntil = Date().addingTimeInterval(1) }
+    } else if let until = loadingUntil, Date() > until {
+      withAnimation(.easeIn(duration: 0.3)) { loadingUntil = nil }
+    }
+  }
+
+  @ViewBuilder private func loadingPill(size: CGSize, portrait: Bool) -> some View {
+    let shaders = loadingUntil != nil
+    if (shaders || (startingUp && fps > 0)) && shaderProgress < 0 && error == nil && !showPause {
+      HStack(spacing: 8) {
+        WiiULoadingDots()
+        Text(shaders ? L("Loading shaders") : L("Loading"))
+          .font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(WiiUTheme.ink)
+      }
+      .padding(.horizontal, 14)
+      .padding(.vertical, 8)
+      .wiiUSurface(radius: 16)
+      .position(x: size.width / 2, y: portrait ? 70 : 34)
+      .transition(.opacity)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+    }
+  }
+
+  /// After an install or update the system compiles every shader again; the game waits for that.
+  private var shaderCard: some View {
+    VStack(spacing: 10) {
+      Text(L("Preparing shaders"))
+        .font(.system(size: 15, weight: .semibold))
+      WiiUProgressBar(value: CGFloat(shaderProgress))
+      Text(L("This happens once per game after an install or update."))
+        .font(.system(size: 12))
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .foregroundStyle(WiiUTheme.ink)
+    .padding(16)
+    .frame(width: 280)
+    .wiiUSurface(radius: 18)
+    .allowsHitTesting(false)
   }
 
   // MARK: Top bar
@@ -651,3 +758,38 @@ final class WiiUFreePlaySession: ObservableObject {
   }
 }
 #endif
+
+struct WiiUProgressBar: View {
+  let value: CGFloat
+
+  var body: some View {
+    GeometryReader { geo in
+      ZStack(alignment: .leading) {
+        Capsule().fill(WiiUTheme.dim.opacity(0.25))
+        Capsule()
+          .fill(LinearGradient(colors: [WiiUTheme.accentTop, WiiUTheme.accent], startPoint: .top, endPoint: .bottom))
+          .frame(width: max(8, geo.size.width * min(1, max(0, value))))
+          .animation(.easeOut(duration: 0.4), value: value)
+      }
+    }
+    .frame(height: 8)
+  }
+}
+
+struct WiiULoadingDots: View {
+  @State private var phase = false
+
+  var body: some View {
+    HStack(spacing: 4) {
+      ForEach(0..<3) { i in
+        Circle()
+          .fill(LinearGradient(colors: [WiiUTheme.accentTop, WiiUTheme.accent], startPoint: .top, endPoint: .bottom))
+          .frame(width: 7, height: 7)
+          .scaleEffect(phase ? 1 : 0.55)
+          .opacity(phase ? 1 : 0.45)
+          .animation(.easeInOut(duration: 0.5).repeatForever().delay(Double(i) * 0.16), value: phase)
+      }
+    }
+    .onAppear { phase = true }
+  }
+}

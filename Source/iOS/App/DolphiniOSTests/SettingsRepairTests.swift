@@ -154,7 +154,7 @@ final class SettingsRepairTests: XCTestCase {
     XCTAssertEqual(plan([clock: "2.0", enable: "True"]), [])
   }
 
-  /// Choices the owner wants kept, even with values the rules above would otherwise care about.
+  /// Choices that are kept as set, even with values the rules above would otherwise care about.
   func testUserChoicesAreNeverTouched() {
     let base = [
       "Dolphin.Core.CPUThread": "True",

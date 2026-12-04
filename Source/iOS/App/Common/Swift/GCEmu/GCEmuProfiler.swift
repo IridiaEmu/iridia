@@ -3,7 +3,7 @@
 // gc-emu: a tiny in-app sampling profiler for when Instruments can't reach the device. Test hook
 // only: `-gcemuProfile <seconds>` (with a -gcemuBench run) samples one thread's program counter about
 // 1,000 times a second and writes "<image> <offset> <count>" lines to Benchmarks/profile-<label>.txt.
-// scripts/symbolize_profile.py turns the offsets into function names with atos on the Mac.
+// atos on the Mac turns the offsets into function names.
 
 import Darwin
 import Foundation

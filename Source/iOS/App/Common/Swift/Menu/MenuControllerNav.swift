@@ -3,7 +3,7 @@
 
 import Foundation
 
-/// D18 (`docs/superpowers/specs/2026-09-24-data-driven-menus-design.md`) engine:
+/// Data-driven menu engine:
 /// iOS-only controller navigation for `MenuScreen`. This began as the old
 /// button-remap screen's controller navigation, plus the
 /// shoulder/section-jump addition the design doc's §2 asks for. Nothing here

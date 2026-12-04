@@ -71,6 +71,39 @@ final class WiiULayoutTests: XCTestCase {
     }
   }
 
+  func testFoldableHingeSplitsThePictures() {
+    // an unfolded book-style screen with an upright hinge, and the same held as a laptop (sideways hinge)
+    let upright = (size: CGSize(width: 760, height: 700), hinge: CGRect(x: 370, y: 0, width: 20, height: 700))
+    let sideways = (size: CGSize(width: 700, height: 760), hinge: CGRect(x: 0, y: 370, width: 700, height: 20))
+    for (size, hinge) in [upright, sideways] {
+      for mode in WiiULayoutMode.allCases {
+        var p = WiiUScreenPrefs(); p.layout = mode
+        let l = WiiUScreenLayout.compute(prefs: p, size: size, safe: (24, 0, 20, 0), isPad: false, division: hinge)
+        if mode == .tvOnly {
+          XCTAssertNil(l.second, "\(mode): one picture")
+          continue
+        }
+        let second = try! XCTUnwrap(l.second)
+        XCTAssertFalse(l.main.intersects(hinge), "\(mode): \(l.main) crosses the hinge")
+        XCTAssertFalse(second.intersects(hinge), "\(mode): \(second) crosses the hinge")
+        XCTAssertFalse(l.main.intersects(second), "\(mode): pictures overlap")
+        XCTAssertNotEqual(l.mainShows, l.secondShows)
+        XCTAssertFalse(l.secondIsWindow)
+        XCTAssertFalse(l.main.intersects(l.topBar) || second.intersects(l.topBar), "\(mode): under the top bar")
+        for (r, shows) in [(l.main, l.mainShows), (second, l.secondShows)] {
+          XCTAssertTrue(CGRect(origin: .zero, size: size).contains(r))
+          XCTAssertEqual(r.width / r.height, WiiUScreenLayout.aspect(shows), accuracy: 0.02)
+        }
+      }
+    }
+    // no hinge on screen: the usual layout
+    var p = WiiUScreenPrefs(); p.layout = .pip
+    let plain = WiiUScreenLayout.compute(prefs: p, size: upright.size, safe: (24, 0, 20, 0), isPad: false)
+    let off = WiiUScreenLayout.compute(prefs: p, size: upright.size, safe: (24, 0, 20, 0), isPad: false,
+                                       division: CGRect(x: 900, y: 0, width: 20, height: 700))
+    XCTAssertEqual(plain, off)
+  }
+
   func testGamePadPictureClearOfTopBarButtons() {
     for d in Self.devices {
       for p in allPrefs() {

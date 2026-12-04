@@ -59,6 +59,10 @@ NS_ASSUME_NONNULL_BEGIN
 + (BOOL)isPaused;
 /// The game is held at boot while the shader cache loads.
 + (BOOL)isLoadingAtBoot;
+/// Share of the shader cache prepared while the game is held for it (after an install or update), or -1.
++ (float)shaderLoadProgress;
+/// Shaders and pipelines queued or compiling; the game can stutter while this is above zero.
++ (int)pendingShaderCompiles;
 
 + (void)resizeWidth:(int)width height:(int)height;
 + (BOOL)isRunning;

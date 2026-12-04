@@ -150,38 +150,71 @@ struct HomeTheme {
 
 enum HomeMetrics {
   static func headerHeight(_ u: CGFloat) -> CGFloat { 52 * u }
-  static func tabBarHeight(_ u: CGFloat) -> CGFloat { 78 * u }
+  /// Space kept above the system tab bar, which the safe area already leaves out.
+  static func tabBarHeight(_ u: CGFloat) -> CGFloat { 8 * u }
   static let landscapeColumn: CGFloat = 380
+  /// Portrait is laid out for 6.3-inch phones; taller ones move the shelf down by part of the extra height.
+  static func tallPhoneOffset(_ screen: CGSize, regular: Bool) -> CGFloat {
+    regular ? 0 : max(0, (screen.height - 780) * 0.45)
+  }
 }
 
-/// The three shelves stacked in one place. Each stays alive once shown, so switching back shows its art and
-/// scroll position as they were; the header and tab bar are drawn once on top and never reload.
+/// The consoles as system tabs. Each shelf stays alive once shown, so switching back shows its art and scroll
+/// position as they were. Saves, Controllers and Help sit in the same bar but open their screen instead of a tab.
 struct IridiaHomeView<GameCube: View, Wii: View, WiiU: View>: View {
   @ViewBuilder let gameCube: () -> GameCube
   @ViewBuilder let wii: () -> Wii
   @ViewBuilder let wiiU: () -> WiiU
 
   @ObservedObject private var router = HomeRouter.shared
-  @State private var shown: Set<HomeSystem> = []
   @Environment(\.homeScreenSize) private var screen
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var colorScheme
 
   private var isLandscapePhone: Bool { verticalSizeClass == .compact }
   private var u: CGFloat { isLandscapePhone ? 1 : ShelfScale.value(screen, regular: horizontalSizeClass == .regular) }
 
+  @State private var pressedAction: HomeTab?
+
+  private var selection: Binding<HomeTab> {
+    Binding {
+      pressedAction ?? .system(router.system)
+    } set: { tab in
+      switch tab {
+      case .system(let system):
+        pressedAction = nil
+        router.select(system, animated: false)
+      case .action(let action):
+        // The bar has already moved to the action tab. Move it back first, so the page that
+        // opens the screen is on screen again when the action arrives.
+        pressedAction = tab
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+          pressedAction = nil
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { router.send(action) }
+        }
+      }
+    }
+  }
+
   var body: some View {
     ZStack {
-      ForEach(HomeSystem.available) { system in
-        stage(system).opacity(router.system == system ? 1 : 0)
+      TabView(selection: selection) {
+        ForEach(HomeSystem.available) { system in
+          Tab(value: HomeTab.system(system)) {
+            page(system)
+          } label: {
+            Label { Text(system.tabTitle) } icon: { Image(uiImage: SystemIcon.tabImage(system)) }
+          }
+        }
+        ForEach(HomeTab.actions(for: router.system), id: \.self) { tab in
+          Tab(tab.title, systemImage: tab.symbol, value: tab) { Color.clear }
+        }
       }
-      Group {
-        if shown.contains(.gameCube) { layer(.gameCube, gameCube()) }
-        if shown.contains(.wii) { layer(.wii, wii()) }
-        if shown.contains(.wiiU) { layer(.wiiU, wiiU()) }
-        HomeChrome(u: u, isLandscapePhone: isLandscapePhone)
-      }
+      .tint(router.system == .wii ? HomeTheme.of(.wii).ink : HomeTheme.of(router.system).prominent)
+      // the GameCube shelf is dark in both modes; the bar has to match it to stay readable
+      .environment(\.colorScheme, router.system == .gameCube ? .dark : colorScheme)
       .scaleEffect(router.curtain && !reduceMotion ? 1.06 : 1)
       Color.black
         .ignoresSafeArea()
@@ -190,12 +223,26 @@ struct IridiaHomeView<GameCube: View, Wii: View, WiiU: View>: View {
     }
     .toolbar(.hidden, for: .navigationBar)
     .onAppear {
-      shown.insert(router.system)
       router.homeCovered = false
       router.lift()
     }
     .onDisappear { router.homeCovered = true }
-    .onChange(of: router.system) { _, system in shown.insert(system) }
+  }
+
+  @ViewBuilder private func page(_ system: HomeSystem) -> some View {
+    ZStack(alignment: .top) {
+      stage(system)
+      shelf(system)
+      HomeHeader(system: system, u: u)
+    }
+  }
+
+  @ViewBuilder private func shelf(_ system: HomeSystem) -> some View {
+    switch system {
+    case .gameCube: gameCube()
+    case .wii: wii()
+    case .wiiU: wiiU()
+    }
   }
 
   @ViewBuilder private func stage(_ system: HomeSystem) -> some View {
@@ -208,49 +255,58 @@ struct IridiaHomeView<GameCube: View, Wii: View, WiiU: View>: View {
       #endif
     }
   }
+}
 
-  private func layer(_ system: HomeSystem, _ content: some View) -> some View {
-    let active = router.system == system
-    let slide = reduceMotion ? 0 : CGFloat(system.rawValue - router.system.rawValue) * 28
-    return content
-      .opacity(active ? 1 : 0)
-      .offset(x: slide)
-      .allowsHitTesting(active)
-      .accessibilityHidden(!active)
+enum HomeTab: Hashable {
+  case system(HomeSystem)
+  case action(HomeAction)
+
+  static func actions(for system: HomeSystem) -> [HomeTab] {
+    system == .wiiU ? [.action(.controllers), .action(.help)] : [.action(.saves), .action(.controllers)]
+  }
+
+  var title: String {
+    switch self {
+    case .system(let system): return system.tabTitle
+    case .action(.saves): return L("Saves")
+    case .action(.help): return L("Help")
+    default: return L("Controllers")
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .action(.saves): return "square.stack.3d.up"
+    case .action(.help): return "questionmark.circle"
+    default: return "gamecontroller"
+    }
   }
 }
 
-private struct HomeChrome: View {
+extension HomeSystem {
+  var tabTitle: String {
+    switch self {
+    case .gameCube: return L("GameCube")
+    case .wii: return L("Wii")
+    case .wiiU: return L("Wii U")
+    }
+  }
+}
+
+private struct HomeHeader: View {
+  let system: HomeSystem
   let u: CGFloat
-  let isLandscapePhone: Bool
 
   @ObservedObject private var router = HomeRouter.shared
   @ObservedObject private var store = IridiaUnlock.store
   @AppStorage("downloadsFolderName") private var downloadsName: String?
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Namespace private var glass
-  @State private var drag: TabDrag?
-  /// The button a drag began on also gets a tap when the finger lifts near it; a drag's release isn't a tap.
-  @State private var ignoreTapsUntil = Date.distantPast
-  @State private var tabFrames: [Int: CGRect] = [:]
   @State private var headerWidth: CGFloat = 0
 
-  private var system: HomeSystem { router.system }
   private var theme: HomeTheme { .of(system) }
 
-  var body: some View {
-    VStack(spacing: 0) {
-      header
-      Spacer(minLength: 0)
-      HStack {
-        if isLandscapePhone { Spacer(minLength: 0) }
-        tabBar
-          .frame(maxWidth: isLandscapePhone ? HomeMetrics.landscapeColumn : 480 * u)
-      }
-    }
-  }
+  var body: some View { header }
 
   private var title: String {
     switch system {
@@ -388,175 +444,6 @@ private struct HomeChrome: View {
       Button { router.send(.chooseDownloads) } label: {
         Label(L("Check Downloads for Games"), systemImage: "arrow.down.circle")
       }
-    }
-  }
-
-  private var extraTabs: [(title: String, symbol: String, action: HomeAction)] {
-    system == .wiiU
-      ? [(L("Controllers"), "gamecontroller", .controllers), (L("Help"), "questionmark.circle", .help)]
-      : [(L("Saves"), "square.stack.3d.up", .saves), (L("Controllers"), "gamecontroller", .controllers)]
-  }
-
-  /// A press on the selected tab that is being dragged along the bar.
-  private struct TabDrag {
-    let began: Date
-    var x: CGFloat
-    var lifted = false
-    /// The tab under the finger, by frame key; nil above or below the bar.
-    var hover: Int?
-    var onBar = true
-  }
-
-  private static let barSpace = "homeTabBar"
-
-  /// The tab drawn as selected: while a lifted pill is dragged, the one under the finger, if any.
-  private var highlighted: Int? {
-    guard let drag, drag.lifted else { return system.rawValue }
-    return drag.hover
-  }
-
-  private var tabBar: some View {
-    HStack(spacing: 2 * u) {
-      ForEach(HomeSystem.available) { item in
-        let selected = item.rawValue == highlighted
-        tab(systemTitle(item), selected: selected, frameKey: item.rawValue) {
-          SystemIcon(system: item, bold: selected, size: iconSize)
-        } action: { router.select(item) }
-      }
-      ForEach(extraTabs.indices, id: \.self) { slot in
-        let extra = extraTabs[slot]
-        tab(extra.title, selected: highlighted == 10 + slot, frameKey: 10 + slot) {
-          Image(systemName: extra.symbol)
-            .font(.system(size: iconSize * 0.8, weight: .semibold))
-            .frame(width: iconSize, height: iconSize)
-        } action: { router.send(extra.action) }
-      }
-    }
-    // One pill behind every tab, so it never slides over an icon.
-    .background { if !reduceMotion { movingPill } }
-    .coordinateSpace(.named(Self.barSpace))
-    .simultaneousGesture(pillDrag)
-    .sensoryFeedback(.selection, trigger: drag?.lifted == true ? drag?.hover : nil) { _, new in
-      new != nil && IridiaHaptics.enabled
-    }
-    .padding(6 * u)
-    .homeGlass(theme.glassTint, solid: theme.solid, in: RoundedRectangle(cornerRadius: 30 * u, style: .continuous),
-               reduce: reduceTransparency)
-    .padding(.horizontal, 20 * u)
-    .padding(.bottom, 8 * u)
-  }
-
-  private func systemTitle(_ system: HomeSystem) -> String {
-    switch system {
-    case .gameCube: return L("GameCube")
-    case .wii: return L("Wii")
-    case .wiiU: return L("Wii U")
-    }
-  }
-
-  private var iconSize: CGFloat { min(24 * u * textScale, 30 * u) }
-
-  /// Sits on the selected tab, and while held stays under the finger anywhere along the bar. It glides only
-  /// when let go; above or below the bar it drops back to its normal size, since letting go there cancels.
-  @ViewBuilder private var movingPill: some View {
-    if let home = tabFrames[system.rawValue] {
-      let lifted = drag?.lifted == true
-      let x = lifted ? fingerPillX(width: home.width) : home.midX
-      selectionPill
-        .frame(width: home.width, height: home.height)
-        .scaleEffect(lifted && drag?.onBar == true ? 1.12 : 1)
-        .position(x: x, y: home.midY)
-        .animation(lifted ? nil : HomeRouter.switchAnimation, value: x)
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: lifted && drag?.onBar == true)
-    }
-  }
-
-  private func fingerPillX(width: CGFloat) -> CGFloat {
-    let frames = tabFrames.values
-    guard let x = drag?.x, let lo = frames.map(\.minX).min(), let hi = frames.map(\.maxX).max() else { return 0 }
-    return min(max(x, lo + width / 2), hi - width / 2)
-  }
-
-  private func isOnBar(_ point: CGPoint) -> Bool {
-    guard let f = tabFrames[system.rawValue] else { return false }
-    return point.y >= f.minY - 44 * u && point.y <= f.maxY + 44 * u
-  }
-
-  private func tabKey(at point: CGPoint) -> Int? {
-    guard isOnBar(point) else { return nil }
-    return tabFrames.first { point.x >= $0.value.minX && point.x <= $0.value.maxX }?.key
-  }
-
-  /// Press on the pill, hold or move, and drag along the bar; letting go over a tab picks it.
-  private var pillDrag: some Gesture {
-    DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.barSpace))
-      .onChanged { value in
-        if drag == nil {
-          guard let home = tabFrames[system.rawValue], home.contains(value.startLocation) else { return }
-          let began = Date()
-          drag = TabDrag(began: began, x: value.location.x, hover: system.rawValue)
-          DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            if drag?.began == began { drag?.lifted = true }
-          }
-        }
-        guard var current = drag else { return }
-        current.x = value.location.x
-        if abs(value.translation.width) > 6 { current.lifted = true }
-        current.hover = tabKey(at: value.location)
-        current.onBar = isOnBar(value.location)
-        drag = current
-      }
-      .onEnded { value in
-        let lifted = drag?.lifted == true
-        let target = lifted ? tabKey(at: value.location) : nil
-        if lifted { ignoreTapsUntil = Date().addingTimeInterval(0.3) }
-        drag = nil
-        guard let target else { return }
-        if let picked = HomeSystem(rawValue: target), HomeSystem.available.contains(picked) {
-          if picked != system { router.select(picked) }
-        } else if (10..<10 + extraTabs.count).contains(target) {
-          router.send(extraTabs[target - 10].action)
-        }
-      }
-  }
-
-  private func tab<Icon: View>(_ title: String, selected: Bool, frameKey: Int?, @ViewBuilder icon: () -> Icon,
-                               action: @escaping () -> Void) -> some View {
-    Button {
-      guard drag?.lifted != true, Date() > ignoreTapsUntil else { return }
-      action()
-    } label: {
-      VStack(spacing: 3 * u) {
-        icon()
-          .foregroundStyle(selected ? theme.onSelection : (system == .gameCube ? theme.soft : theme.ink))
-        Text(title)
-          .font(.system(size: min(11 * u * textScale, 15 * u), weight: .semibold))
-          .lineLimit(1)
-          .minimumScaleFactor(0.55)
-          .contentTransition(.opacity)
-      }
-      .foregroundStyle(selected ? theme.onSelection : theme.soft)
-      .frame(maxWidth: .infinity, minHeight: 48 * u)
-      .background {
-        if selected && reduceMotion { selectionPill.transition(.opacity) }
-      }
-      .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.barSpace)) } action: { frame in
-        if let frameKey { tabFrames[frameKey] = frame }
-      }
-      .contentShape(selectionShape)
-    }
-    .buttonStyle(SpringPressStyle())
-    .accessibilityAddTraits(selected ? .isSelected : [])
-  }
-
-  private var selectionShape: RoundedRectangle { RoundedRectangle(cornerRadius: 24 * u, style: .continuous) }
-
-  @ViewBuilder private var selectionPill: some View {
-    if reduceTransparency {
-      selectionShape.fill(theme.selection)
-    } else {
-      selectionShape.fill(.clear).glassEffect(.regular.tint(theme.selection), in: selectionShape)
-        .overlay(selectionShape.strokeBorder(.white.opacity(0.3), lineWidth: 1))
     }
   }
 }

@@ -356,8 +356,9 @@ std::atomic<int> g_iridiaPendingCompiles{0}; // shaders and pipelines queued or 
 
 #ifdef ENABLE_METAL
 // With Metal the cache loads on the GPU thread for shaders, then pipelines compile on worker threads (user-initiated
-// until gameplay, utility after). The game is held at boot until it's done (up to 15 s): after an install the system
-// compiles every shader again, and a game that started meanwhile played its music over a black screen. After boot the
+// until gameplay, utility after). The game is held at boot until it's done (up to 45 s while shaders load, 15 s
+// otherwise): after an install the system compiles every shader again, and a game that started meanwhile ran in slow
+// motion and played its music over a black screen. After boot the
 // step runs 3 ms per frame.
 extern std::atomic<bool> g_iridiaBootHold; // PPCScheduler.cpp
 static int s_bgPhase = 0; // 0 off, 1 shaders, 2 pipelines
@@ -369,6 +370,9 @@ static bool s_bootSceneSeen = false;
 static uint64 s_compileHoldMs = 0;
 static std::chrono::steady_clock::time_point s_compileHoldSince;
 static bool s_compileHold = false;
+
+// shown by the app while the game is held for a cold shader cache: -1 none, else 0...1
+std::atomic<float> g_iridiaBootProgress{-1.0f};
 
 static void LatteShaderCache_BackgroundStart(uint64 titleId)
 {
@@ -398,7 +402,7 @@ void LatteShaderCache_BackgroundStep(uint32 drawsThisFrame)
 static void LatteShaderCache_UpdateBootHold()
 {
 	const auto now = std::chrono::steady_clock::now();
-	if (s_cacheHold && (s_bgPhase == 0 || now - s_bgHoldStart > std::chrono::seconds(15)))
+	if (s_cacheHold && (s_bgPhase == 0 || now - s_bgHoldStart > std::chrono::seconds(s_bgPhase == 1 ? 45 : 15)))
 	{
 		cemuLog_log(LogType::Force, "Shader cache: game held for {} ms at boot",
 			std::chrono::duration_cast<std::chrono::milliseconds>(now - s_bgHoldStart).count());
@@ -412,6 +416,13 @@ static void LatteShaderCache_UpdateBootHold()
 		s_compileHoldMs += std::chrono::duration_cast<std::chrono::milliseconds>(now - s_compileHoldSince).count();
 	s_compileHold = compiling;
 	g_iridiaBootHold = s_cacheHold || s_compileHold;
+	float progress = -1.0f;
+	if (s_cacheHold && now - s_bgHoldStart > std::chrono::seconds(2))
+	{
+		const sint32 total = s_bgPhase == 1 && s_shaderCacheGeneric ? s_shaderCacheGeneric->GetMaximumFileIndex() : 0;
+		progress = total > 0 ? std::min(1.0f, (float)s_bgIndex / total) : 1.0f;
+	}
+	g_iridiaBootProgress.store(progress, std::memory_order_relaxed);
 }
 
 // GPU thread, while it waits for commands: loads the cache and checks the compiles while the game is held at boot.
@@ -430,7 +441,10 @@ static void LatteShaderCache_BootFrame(uint32 drawsThisFrame)
 	static int s_fullFrames = 0;
 	if (!s_bootSceneSeen)
 	{
-		s_fullFrames = drawsThisFrame > 200 ? s_fullFrames + 1 : 0;
+		// A full frame counts only once nothing it asked for is still compiling: on a fresh install the title's
+		// first frames are full of skipped draws.
+		const bool complete = drawsThisFrame > 200 && g_iridiaPendingCompiles.load(std::memory_order_relaxed) == 0;
+		s_fullFrames = complete ? s_fullFrames + 1 : 0;
 		if (s_fullFrames >= 3)
 		{
 			s_bootSceneSeen = true;
@@ -449,11 +463,30 @@ static void LatteShaderCache_BackgroundStepBudget(uint32 drawsThisFrame, double 
 	auto elapsedMs = [&] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(); };
 	if (s_bgPhase == 1)
 	{
+		// once the game runs, never wait for a compile here: a cold system cache takes ~100 ms per shader
+		if (!s_cacheHold)
+		{
+			while (shaderCompileQueue.count > 0)
+			{
+				auto shader = shaderCompileQueue.entry[0].shader;
+				if (shader && !shader->hasError && !shader->shader->IsCompiled())
+					break;
+				if (shader)
+					LatteShader_FinishCompilation(shader);
+				LatteShaderCache_removeFromCompileQueue(0);
+			}
+			if (shaderCompileQueue.count >= SHADER_CACHE_COMPILE_QUEUE_SIZE - 2)
+				return;
+		}
 		s_bgSkipExisting = true;
 		while (elapsedMs() < s_budgetMs)
 		{
+			if (!s_cacheHold && shaderCompileQueue.count >= SHADER_CACHE_COMPILE_QUEUE_SIZE - 2)
+				break;
 			if (s_bgIndex >= (uint32)s_shaderCacheGeneric->GetMaximumFileIndex())
 			{
+				if (!s_cacheHold && shaderCompileQueue.count > 0)
+					break;
 				LatteShaderCache_updateCompileQueue(0);
 				LatteShaderCache_finish();
 				MetalPipelineCache::GetInstance().BackgroundBegin(s_bgTitle);

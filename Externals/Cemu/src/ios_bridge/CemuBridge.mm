@@ -28,6 +28,8 @@ std::string IridiaNoJitSelfCheck(); // NoJitCheckIOS.mm
 extern std::string g_iridiaLastCoreError; // WindowSystemIOS.mm
 extern std::atomic<bool> g_iridiaPaused; // PPCScheduler.cpp
 extern std::atomic<bool> g_iridiaBootHold; // PPCScheduler.cpp
+extern std::atomic<float> g_iridiaBootProgress; // LatteShaderCache.cpp
+extern std::atomic<int> g_iridiaPendingCompiles; // LatteShaderCache.cpp
 
 static NSString * const kDiscKeyMissing = @"This disc can't be read with the saved keys.";
 
@@ -144,6 +146,7 @@ static std::string FormatName(const TitleInfo& info)
 	config.mlc_path = _pathToUtf8(user / "mlc01");
 	config.audio_api = 3; // IAudioAPI::Cubeb slot = iOS RemoteIO output (audio/IOSAudioAPI.mm)
 	config.tv_device = L"default";
+	config.notification.shader_compiling = false; // the app shows its own shader pills
 	// Sound queued ahead, in 12 ms blocks: 6 (72 ms) rides through the short hitches that made 2 (24 ms, Cemu's
 	// default) crackle on the phone.
 	config.audio_delay = 6;
@@ -319,6 +322,16 @@ static std::string FormatName(const TitleInfo& info)
 + (BOOL)isLoadingAtBoot
 {
 	return g_iridiaBootHold.load();
+}
+
++ (float)shaderLoadProgress
+{
+	return g_iridiaBootHold.load() ? g_iridiaBootProgress.load() : -1.0f;
+}
+
++ (int)pendingShaderCompiles
+{
+	return std::max(0, g_iridiaPendingCompiles.load(std::memory_order_relaxed));
 }
 
 + (void)resizeWidth:(int)width height:(int)height

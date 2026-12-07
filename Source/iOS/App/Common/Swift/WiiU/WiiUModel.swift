@@ -18,6 +18,8 @@ struct WiiUGame: Identifiable, Hashable {
   var needsKey: Bool { title.format == WiiUModel.needsKeyFormat }
   /// An installed game folder without its title.tik. Play explains what's missing.
   var missingTicket: Bool { title.format == WiiUModel.missingTicketFormat }
+  /// A file or folder the core couldn't open. Play explains why.
+  var unreadable: Bool { title.format == WiiUModel.unreadableFormat }
 }
 
 @MainActor
@@ -40,10 +42,14 @@ final class WiiUModel: ObservableObject {
   @Published var lowMemoryNote: WiiUGame?
   /// A game folder the player tried to play without its title.tik; shows what's missing.
   @Published var ticketMissing: WiiUGame?
+  /// A game the core couldn't open that the player tried to play; shows why.
+  @Published var unreadable: WiiUGame?
   /// The shelf label of a disc image that needs its key.
   nonisolated static let needsKeyFormat = L("Needs a key")
   /// The shelf label of a game folder without its title.tik.
   nonisolated static let missingTicketFormat = L("Missing title.tik")
+  /// The shelf label of a game file or folder the core couldn't open (damaged, incomplete or not a Wii U game).
+  nonisolated static let unreadableFormat = L("Can't be read")
 
   /// Documents/Wii U: the folder players see in Files ("On My iPhone > Iridia > Wii U").
   let gamesDir: URL
@@ -121,6 +127,7 @@ final class WiiUModel: ObservableObject {
     let dir = gamesDir
     Task.detached(priority: .userInitiated) {
       let found = CemuBridge.scanGames()
+      WiiUArtwork.cacheIcons(found)
       var titles = found + Self.homebrew(in: dir) + Self.gamesThatCantOpen(in: dir, found: found)
       // Test hook (not in App Store builds): -wiiuShowOnly <name part> lists only matching games (store screenshots).
       #if !APPSTORE
@@ -148,6 +155,7 @@ final class WiiUModel: ObservableObject {
     guard phase == .ready, playing == nil else { return }
     if game.needsKey { keyNeeded = game; return }
     if game.missingTicket { ticketMissing = game; return }
+    if game.unreadable { unreadable = game; return }
     if Self.memoryTier == .fourGB, !UserDefaults.standard.bool(forKey: Self.lowMemoryNoteKey) {
       lowMemoryNote = game
       return
@@ -183,7 +191,10 @@ final class WiiUModel: ObservableObject {
   /// Homebrew programs (.rpx) in the Wii U folder and the folders in it (not inside games). Installed titles
   /// come from the core's scan.
   nonisolated private static func homebrew(in dir: URL) -> [CemuTitle] {
-    WiiUFileTypes.walk(dir, maxDepth: 3).filter { $0.pathExtension.lowercased() == "rpx" }.map { url in
+    WiiUFileTypes.walk(dir, maxDepth: 3).filter { url in
+      let ext = url.pathExtension.lowercased()
+      return ext == "rpx" || (ext == "elf" && GameDetect.isWiiU(url))
+    }.map { url in
       let t = CemuTitle()
       t.name = url.deletingPathExtension().lastPathComponent
       t.path = url.path
@@ -200,12 +211,18 @@ final class WiiUModel: ObservableObject {
       guard !opened.contains(url.resolvingSymlinksInPath().path) else { return nil }
       let format: String
       if WiiUFileTypes.isDirectory(url) {
-        guard WiiUFileTypes.isMissingTicket(url),
+        guard WiiUFileTypes.isTitleFolder(url),
               WiiUFileTypes.titleID(ofFolder: url).map({ WiiUFileTypes.kind(ofTitleID: $0) == .game }) ?? true else { return nil }
-        format = missingTicketFormat
+        format = WiiUFileTypes.isMissingTicket(url) ? missingTicketFormat : unreadableFormat
       } else {
-        guard ["wux", "wud", "iso"].contains(url.pathExtension.lowercased()), GameDetect.isWiiU(url) else { return nil }
-        format = needsKeyFormat
+        let ext = url.pathExtension.lowercased()
+        if ["wux", "wud", "iso"].contains(ext), GameDetect.isWiiU(url) {
+          format = needsKeyFormat
+        } else if ["wua", "wuhb"].contains(ext) {
+          format = unreadableFormat
+        } else {
+          return nil
+        }
       }
       let t = CemuTitle()
       t.name = url.deletingPathExtension().lastPathComponent

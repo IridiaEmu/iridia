@@ -37,6 +37,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Rescans the games folder and returns the base games found (updates and DLC are used automatically).
 + (NSArray<CemuTitle *> *)scanGames;
+/// The game's own icon (meta/iconTex.tga, a 128x128 TGA) read from its files, or nil. Not while a game runs.
++ (nullable NSData *)iconForTitleAtPath:(NSString *)path;
 /// What launch returns when no saved key unlocks the disc.
 + (NSString *)discKeyMissingMessage;
 /// True if hex (32 characters) is the console's common key, which players sometimes enter instead of a disc key.

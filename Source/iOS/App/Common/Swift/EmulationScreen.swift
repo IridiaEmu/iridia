@@ -830,6 +830,7 @@ struct EmulationScreen: View {
         }
       }
 
+      DolphinLoadingOverlay(game: game, isWii: game.isWiiTitle, aspect: stableAR)
       // Centered "Paused" HUD pill (tap pill or x resumes). Hidden when the full
       // pause menu is open; the disconnect banner (zIndex 5) sits above it.
       if isPaused && !showPauseMenu && controllerManager.disconnectPause == nil {

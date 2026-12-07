@@ -37,6 +37,54 @@ enum HomeAction {
     UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.88)
   }
 
+  #if !APPSTORE
+  /// Test hooks: -homeTab 0|1|2 opens GameCube, Wii or Wii U. -removeTestGames YES deletes the made-up test games
+  /// (names starting "GC Test", "Wii Test", "WiiU Test") from the game folders before the shelves load.
+  private init() {
+    if UserDefaults.standard.bool(forKey: "removeTestGames") { Self.removeTestGames() }
+    if UserDefaults.standard.bool(forKey: "formatReport") {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 12) { Self.writeFormatReport() }
+    }
+    let raw = UserDefaults.standard.integer(forKey: "homeTab")
+    if raw > 0, let tab = HomeSystem(rawValue: raw), HomeSystem.available.contains(tab) {
+      DispatchQueue.main.async { self.select(tab, animated: false) }
+    }
+  }
+
+  /// -formatReport YES: Documents/format-report.txt lists every GameCube and Wii file the library read (title, ID,
+  /// system, what it needs), and every Wii U game, so a run can check each format without opening each one.
+  private static func writeFormatReport() {
+    var lines: [String] = []
+    for item in TVLibraryBridge.currentGames() {
+      let name = URL(fileURLWithPath: item.filePath).lastPathComponent
+      let needs = item.isWiiWAD ? "WAD (not supported)" : (item.isWiiTitle && item.needsWiiKey() ? "needs key file" : "ok")
+      lines.append("\(item.isWiiTitle ? "Wii" : "GameCube") | \(name) | \(item.title) | \(item.gameID) | \(needs)")
+    }
+    #if canImport(IridiaCafeCore)
+    for game in WiiUModel.shared.games {
+      let name = URL(fileURLWithPath: game.id).lastPathComponent
+      let art = WiiUArtwork.image(game.title) != nil ? "icon" : "no icon"
+      lines.append("Wii U | \(name) | \(game.name) | \(String(format: "%016llx", game.title.titleId)) | \(game.title.format) | \(art)")
+    }
+    #endif
+    let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("format-report.txt")
+    try? lines.sorted().joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+  }
+
+  private static func removeTestGames() {
+    let fm = FileManager.default
+    let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    try? fm.removeItem(at: docs.appendingPathComponent("format-report.txt"))
+    for folder in ["GameCube", "Games", "Wii", "Wii U"] {
+      let dir = docs.appendingPathComponent(folder)
+      for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
+      where ["GC Test", "Wii Test", "WiiU Test"].contains(where: name.hasPrefix) {
+        try? fm.removeItem(at: dir.appendingPathComponent(name))
+      }
+    }
+  }
+  #endif
+
   func select(_ system: HomeSystem, animated: Bool = true) {
     guard system != self.system else { return }
     switch system {

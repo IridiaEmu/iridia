@@ -92,8 +92,7 @@ struct IridiaShelfView: View {
 
   @ObservedObject private var router = HomeRouter.shared
   @State private var centred: String?
-  @State private var coverTarget: TVGameItem?
-  @State private var coverPick: PhotosPickerItem?
+  @State private var artworkRequest: ArtworkRequest<TVGameItem>?
   @State private var coverVersion = 0
   @State private var showHelpHook = false
   @State private var controllerScope = UUID()
@@ -344,6 +343,16 @@ struct IridiaShelfView: View {
     }
   }
 
+  /// The "..." menu, also the end of the long-press menu.
+  @ViewBuilder private func gameMenu(_ item: TVGameItem) -> some View {
+    ArtworkMenuItems(hasCustom: item.hasCoverArt,
+                     choose: { artworkRequest = ArtworkRequest(target: item, source: $0) },
+                     reset: { IridiaCovers.remove(for: item) })
+    Button { onProperties(item) } label: { Label(L("Properties"), systemImage: "info.circle") }
+    Divider()
+    Button(role: .destructive) { onDelete(item) } label: { Label(L("Delete"), systemImage: "trash") }
+  }
+
   private var shelf: some View {
     GeometryReader { geo in
     ScrollViewReader { proxy in
@@ -353,12 +362,6 @@ struct IridiaShelfView: View {
           gameCase(item)
             .scaleEffect(caseScale)
             .frame(width: 214 * caseScale, height: 300 * caseScale)
-            .scrollTransition(.interactive, axis: .horizontal) { view, phase in
-              view
-                .rotation3DEffect(.degrees(phase.value * -38), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-                .scaleEffect(1 - abs(phase.value) * 0.22)
-                .opacity(1 - abs(phase.value) * 0.35)
-            }
             .onTapGesture {
               if item.filePath == current?.filePath {
                 play(item, fresh: false)
@@ -369,12 +372,18 @@ struct IridiaShelfView: View {
             .contextMenu {
               Button { play(item, fresh: true) } label: { Label(L("Start at Title Screen"), systemImage: "arrow.counterclockwise") }
               Button { onSaves(item) } label: { Label(L("Save States"), systemImage: "square.stack.3d.up") }
-              Button { onProperties(item) } label: { Label(L("Properties"), systemImage: "info.circle") }
-              Button { coverTarget = item } label: { Label(L("Choose Cover Image…"), systemImage: "photo") }
-              if item.hasCoverArt {
-                Button { IridiaCovers.remove(for: item) } label: { Label(L("Use Iridia Cover"), systemImage: "rectangle.portrait") }
-              }
-              Button(role: .destructive) { onDelete(item) } label: { Label(L("Delete"), systemImage: "trash") }
+              gameMenu(item)
+            }
+            // Outside the case's tap and long press, so a tap on it never starts the game.
+            .overlay(alignment: .topTrailing) {
+              ShelfMoreButton(title: isWii ? WiiGameCase.displayTitle(item) : item.title,
+                              ink: style.title, scale: max(1, u)) { gameMenu(item) }
+            }
+            .scrollTransition(.interactive, axis: .horizontal) { view, phase in
+              view
+                .rotation3DEffect(.degrees(phase.value * -38), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+                .scaleEffect(1 - abs(phase.value) * 0.22)
+                .opacity(1 - abs(phase.value) * 0.35)
             }
         }
       }
@@ -390,16 +399,7 @@ struct IridiaShelfView: View {
       DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) }
     }
     .sensoryFeedback(.selection, trigger: centred) { _, _ in IridiaHaptics.enabled && isActive }
-    .photosPicker(isPresented: Binding(get: { coverTarget != nil }, set: { if !$0 { coverTarget = nil } }),
-                  selection: $coverPick, matching: .images)
-    .onChange(of: coverPick) { _, pick in
-      guard let pick, let item = coverTarget else { return }
-      Task {
-        if let data = try? await pick.loadTransferable(type: Data.self) { IridiaCovers.set(data, for: item) }
-        coverPick = nil
-        coverTarget = nil
-      }
-    }
+    .artworkPicker($artworkRequest) { item, data in IridiaCovers.set(data, for: item) }
     .onReceive(NotificationCenter.default.publisher(for: IridiaCovers.changed)) { _ in coverVersion &+= 1 }
     }
     }

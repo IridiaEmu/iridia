@@ -217,7 +217,7 @@ struct WiiUPlayView: View {
         banner(size: size)
         toastView(size: size, portrait: portrait)
         loadingPill(size: size, portrait: portrait)
-        centerCard(size: size)
+        centerCard(size: size, picture: layout.main)
       }
       .frame(width: size.width, height: size.height)
       .ignoresSafeArea()
@@ -399,9 +399,19 @@ struct WiiUPlayView: View {
     }
   }
 
-  @ViewBuilder private func centerCard(size: CGSize) -> some View {
+  @ViewBuilder private func centerCard(size: CGSize, picture: CGRect) -> some View {
     if let error {
       errorCard(error).position(x: size.width / 2, y: size.height / 2)
+    } else if !external.wiiUPictureReady && !showPause {
+      let preparing = shaderProgress >= 0
+      GameLoadingCard(title: game.name, artwork: WiiUArtwork.image(game.title), symbol: "tv",
+                      status: preparing ? L("Preparing shaders") : L("Loading"),
+                      progress: preparing ? Double(shaderProgress) : nil,
+                      note: preparing ? L("This happens once per game after an install or update.") : nil,
+                      accent: WiiUTheme.accent)
+        .scaleEffect(min(1, max(0.72, picture.height / 260)))
+        .position(x: picture.width > 0 ? picture.midX : size.width / 2, y: picture.height > 0 ? picture.midY : size.height / 2)
+        .transition(.opacity)
     } else if shaderProgress >= 0 {
       shaderCard.position(x: size.width / 2, y: size.height / 2)
     }
@@ -422,7 +432,7 @@ struct WiiUPlayView: View {
 
   @ViewBuilder private func loadingPill(size: CGSize, portrait: Bool) -> some View {
     let shaders = loadingUntil != nil
-    if (shaders || (startingUp && fps > 0)) && shaderProgress < 0 && error == nil && !showPause {
+    if (shaders || (startingUp && fps > 0)) && shaderProgress < 0 && error == nil && !showPause && external.wiiUPictureReady {
       HStack(spacing: 8) {
         WiiULoadingDots()
         Text(shaders ? L("Loading shaders") : L("Loading"))

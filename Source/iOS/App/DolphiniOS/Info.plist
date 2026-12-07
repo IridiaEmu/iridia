@@ -51,6 +51,8 @@
 				<string>me.oatmealdome.dolphinios.rvz-image</string>
 				<string>me.oatmealdome.dolphinios.dol-executable</string>
 				<string>me.oatmealdome.dolphinios.elf-executable</string>
+				<string>me.oatmealdome.dolphinios.wia-image</string>
+				<string>me.oatmealdome.dolphinios.nkit-image</string>
 			</array>
 		</dict>
 		<dict>
@@ -93,6 +95,20 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>me.oatmealdome.dolphinios.skylander-dumps</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Game Archive</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>me.oatmealdome.dolphinios.zip-archive</string>
+				<string>me.oatmealdome.dolphinios.7z-archive</string>
+				<string>public.zip-archive</string>
 			</array>
 		</dict>
 	</array>

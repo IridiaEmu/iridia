@@ -108,6 +108,34 @@ final class GameImportTests: XCTestCase {
     }
   }
 
+  /// Names players use that aren't in the fixture set: NKit discs (.nkit.iso), GameCube demo discs (.tgc) and Wii U
+  /// programs named .elf are sorted by their contents too.
+  func testOtherNamesAreDetected() throws {
+    let cases: [(String, String, GameSystem)] = [("GameCube/GC Test.iso", "Game.nkit.iso", .gameCube),
+                                                 ("Wii/Wii Test.iso", "Game.nkit.iso", .wii),
+                                                 ("GameCube/GC Test.iso", "Demo.tgc", .gameCube),
+                                                 ("Wii U/WiiU Test.rpx", "Program.elf", .wiiU),
+                                                 ("GameCube/GC Test.elf", "Program.elf", .gameCube)]
+    for (source, name, system) in cases {
+      let copy = root.appendingPathComponent(name)
+      try FileManager.default.copyItem(at: fixture(source), to: copy)
+      XCTAssertEqual(GameDetect.kind(of: copy), .game(system), "\(source) as \(name)")
+      try FileManager.default.removeItem(at: copy)
+    }
+  }
+
+  /// A file named like a game that can't be read is called damaged; anything else isn't a game.
+  func testUnreadableGameFilesAreCalledDamaged() {
+    XCTAssertTrue(GameImport.looksLikeGameFile("zeros.dol"))
+    XCTAssertTrue(GameImport.looksLikeGameFile("Broken.WUA"))
+    XCTAssertFalse(GameImport.looksLikeGameFile("notes.txt"))
+    let damaged = GameImport.notGamesNote(["zeros.dol"])
+    let other = GameImport.notGamesNote(["notes.txt"])
+    XCTAssertNotEqual(damaged, other)
+    XCTAssertTrue(damaged.contains("zeros.dol") && other.contains("notes.txt"))
+    XCTAssertTrue(GameImport.notGamesNote(["zeros.dol", "notes.txt"]).contains("\n\n"))
+  }
+
   // MARK: - Where games land
 
   func testEveryFileLandsOnItsTab() throws {

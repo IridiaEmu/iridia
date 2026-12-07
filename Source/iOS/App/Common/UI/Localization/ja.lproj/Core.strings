@@ -5499,3 +5499,16 @@ Further errors will be sent to the Video Backend log and Dolphin will now likely
 "L and R press in like real GameCube triggers: hold one, then slide your finger down to press it all the way. To make a tap press all the way, go to Edit Layout > Triggers." = "L と R は本物のゲームキューブのトリガーのように押し込めます。押したまま指を下にスライドすると奥まで押し込めます。タップだけで奥まで押すには、レイアウトを編集 > トリガーで設定します。";
 "External Display" = "外部ディスプレイ";
 "Iridia is waiting for a game to start." = "Iridia はゲームの開始を待っています。";
+"Choose Cover File…" = "カバーのファイルを選択…";
+"Reset Cover" = "カバーを元に戻す";
+"%@ couldn't be read. It may be damaged or not fully copied: copy it again from your own dump." = "%@ を読み込めませんでした。ファイルが壊れているか、コピーが完了していない可能性があります。ご自身のダンプからもう一度コピーしてください。";
+"%@ couldn't be read. They may be damaged or not fully copied: copy them again from your own dumps." = "%@ を読み込めませんでした。ファイルが壊れているか、コピーが完了していない可能性があります。ご自身のダンプからもう一度コピーしてください。";
+"Can't be read" = "読み込めません";
+"Iridia couldn't read %@. The file may be damaged or not fully copied, or it isn't a Wii U game. Copy it again from your own dump." = "Iridia は %@ を読み込めませんでした。ファイルが壊れているか、コピーが完了していないか、Wii U のゲームではない可能性があります。ご自身のダンプからもう一度コピーしてください。";
+"This game couldn't be started. The file may be missing, damaged or not fully copied. Copy it again from your own dump." = "このゲームを開始できませんでした。ファイルが見つからないか、壊れているか、コピーが完了していない可能性があります。ご自身のダンプからもう一度コピーしてください。";
+"This is taking longer than usual. If nothing appears, the file may be damaged or not fully copied." = "いつもより時間がかかっています。何も表示されない場合は、ファイルが壊れているか、コピーが完了していない可能性があります。";
+"Change Artwork" = "カバーを変更";
+"Choose from Photos" = "写真から選択";
+"Choose from Files" = "ファイルから選択";
+"Reset Artwork" = "カバーを元に戻す";
+"More Options for %@" = "%@ のその他のオプション";

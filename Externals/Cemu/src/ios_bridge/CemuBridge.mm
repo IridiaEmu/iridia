@@ -193,6 +193,33 @@ static std::string FormatName(const TitleInfo& info)
 	return out;
 }
 
++ (nullable NSData *)iconForTitleAtPath:(NSString *)path
+{
+	if (s_running)
+		return nil;
+	const fs::path wanted = _utf8ToPath(path.UTF8String);
+	NSData *out = nil;
+	auto list = CafeTitleList::AcquireInternalList();
+	for (TitleInfo* info : list)
+	{
+		if (!info || !info->IsValid() || info->GetPath() != wanted)
+			continue;
+		if (info->GetTitleType() != TitleIdParser::TITLE_TYPE::BASE_TITLE)
+			continue;
+		std::string mountPath = TitleInfo::GetUniqueTempMountingPath();
+		if (info->Mount(mountPath, "", FSC_PRIORITY_BASE))
+		{
+			auto data = fsc_extractFile(fmt::format("{}meta/iconTex.tga", mountPath).c_str());
+			if (data && !data->empty())
+				out = [NSData dataWithBytes:data->data() length:data->size()];
+			info->Unmount(mountPath);
+		}
+		break;
+	}
+	CafeTitleList::ReleaseInternalList();
+	return out;
+}
+
 + (NSString *)discKeyMissingMessage
 {
 	return kDiscKeyMissing;

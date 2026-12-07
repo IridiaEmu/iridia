@@ -5586,3 +5586,16 @@ Se enviará más información de los errores al registro del motor de vídeo y e
 "L and R press in like real GameCube triggers: hold one, then slide your finger down to press it all the way. To make a tap press all the way, go to Edit Layout > Triggers." = "L y R se presionan como los gatillos de un GameCube real: mantén uno y desliza el dedo hacia abajo para pulsarlo a fondo. Para que un toque lo pulse a fondo, ve a Editar diseño > Gatillos.";
 "External Display" = "Pantalla externa";
 "Iridia is waiting for a game to start." = "Iridia está esperando a que empiece un juego.";
+"Choose Cover File…" = "Elegir archivo de portada…";
+"Reset Cover" = "Restablecer portada";
+"%@ couldn't be read. It may be damaged or not fully copied: copy it again from your own dump." = "No se pudo leer %@. Puede estar dañado o no haberse copiado por completo: cópialo de nuevo desde tu propio volcado.";
+"%@ couldn't be read. They may be damaged or not fully copied: copy them again from your own dumps." = "No se pudieron leer %@. Pueden estar dañados o no haberse copiado por completo: cópialos de nuevo desde tus propios volcados.";
+"Can't be read" = "No se puede leer";
+"Iridia couldn't read %@. The file may be damaged or not fully copied, or it isn't a Wii U game. Copy it again from your own dump." = "Iridia no pudo leer %@. El archivo puede estar dañado o no haberse copiado por completo, o no es un juego de Wii U. Cópialo de nuevo desde tu propio volcado.";
+"This game couldn't be started. The file may be missing, damaged or not fully copied. Copy it again from your own dump." = "No se pudo iniciar este juego. Puede que falte el archivo, esté dañado o no se haya copiado por completo. Cópialo de nuevo desde tu propio volcado.";
+"This is taking longer than usual. If nothing appears, the file may be damaged or not fully copied." = "Esto está tardando más de lo normal. Si no aparece nada, puede que el archivo esté dañado o no se haya copiado por completo.";
+"Change Artwork" = "Cambiar portada";
+"Choose from Photos" = "Elegir de Fotos";
+"Choose from Files" = "Elegir de Archivos";
+"Reset Artwork" = "Restablecer portada";
+"More Options for %@" = "Más opciones para %@";

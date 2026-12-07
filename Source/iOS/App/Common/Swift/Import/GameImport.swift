@@ -568,8 +568,29 @@ extension GameImport {
     return (news, problems)
   }
 
+  /// Names with a game file's extension that couldn't be read are called damaged; the rest aren't games.
   static func notGamesNote(_ names: [String]) -> String {
-    String(format: names.count == 1 ? L("%@ isn't a game Iridia can play.") : L("%@ aren't games Iridia can play."), shortList(names))
+    let damaged = names.filter { looksLikeGameFile($0) }
+    let others = names.filter { !looksLikeGameFile($0) }
+    var parts: [String] = []
+    if !damaged.isEmpty {
+      parts.append(String(format: damaged.count == 1
+        ? L("%@ couldn't be read. It may be damaged or not fully copied: copy it again from your own dump.")
+        : L("%@ couldn't be read. They may be damaged or not fully copied: copy them again from your own dumps."),
+        shortList(damaged)))
+    }
+    if !others.isEmpty {
+      parts.append(String(format: others.count == 1 ? L("%@ isn't a game Iridia can play.") : L("%@ aren't games Iridia can play."),
+                          shortList(others)))
+    }
+    return parts.joined(separator: "\n\n")
+  }
+
+  static let gameFileExtensions: Set<String> = ImportableFileTypes.softwareExtensions.subtracting(["img", "bin"])
+    .union(WiiUFileTypes.extensions)
+
+  static func looksLikeGameFile(_ name: String) -> Bool {
+    gameFileExtensions.contains((name as NSString).pathExtension.lowercased())
   }
 
   static func noTicketNote(_ names: [String]) -> String {

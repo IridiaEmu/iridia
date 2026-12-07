@@ -5588,3 +5588,16 @@ Further errors will be sent to the Video Backend log and Dolphin will now likely
 "L and R press in like real GameCube triggers: hold one, then slide your finger down to press it all the way. To make a tap press all the way, go to Edit Layout > Triggers." = "L und R lassen sich wie echte GameCube-Schultertasten drücken: Halte eine gedrückt und schiebe den Finger nach unten, um sie ganz durchzudrücken. Damit schon ein Tippen ganz durchdrückt, gehe zu Layout bearbeiten > Schultertasten.";
 "External Display" = "Externer Bildschirm";
 "Iridia is waiting for a game to start." = "Iridia wartet darauf, dass ein Spiel startet.";
+"Choose Cover File…" = "Coverdatei wählen …";
+"Reset Cover" = "Cover zurücksetzen";
+"%@ couldn't be read. It may be damaged or not fully copied: copy it again from your own dump." = "%@ konnte nicht gelesen werden. Die Datei ist vielleicht beschädigt oder nicht vollständig kopiert: Kopieren Sie sie erneut von Ihrem eigenen Dump.";
+"%@ couldn't be read. They may be damaged or not fully copied: copy them again from your own dumps." = "%@ konnten nicht gelesen werden. Die Dateien sind vielleicht beschädigt oder nicht vollständig kopiert: Kopieren Sie sie erneut von Ihren eigenen Dumps.";
+"Can't be read" = "Nicht lesbar";
+"Iridia couldn't read %@. The file may be damaged or not fully copied, or it isn't a Wii U game. Copy it again from your own dump." = "Iridia konnte %@ nicht lesen. Die Datei ist vielleicht beschädigt oder nicht vollständig kopiert, oder sie ist kein Wii U-Spiel. Kopieren Sie sie erneut von Ihrem eigenen Dump.";
+"This game couldn't be started. The file may be missing, damaged or not fully copied. Copy it again from your own dump." = "Dieses Spiel konnte nicht gestartet werden. Die Datei fehlt vielleicht, ist beschädigt oder nicht vollständig kopiert. Kopieren Sie sie erneut von Ihrem eigenen Dump.";
+"This is taking longer than usual. If nothing appears, the file may be damaged or not fully copied." = "Das dauert länger als gewöhnlich. Wenn nichts erscheint, ist die Datei vielleicht beschädigt oder nicht vollständig kopiert.";
+"Change Artwork" = "Cover ändern";
+"Choose from Photos" = "Aus Fotos wählen";
+"Choose from Files" = "Aus Dateien wählen";
+"Reset Artwork" = "Cover zurücksetzen";
+"More Options for %@" = "Weitere Optionen für %@";

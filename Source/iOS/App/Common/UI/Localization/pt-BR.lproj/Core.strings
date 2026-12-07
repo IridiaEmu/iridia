@@ -5590,3 +5590,16 @@ Erros subsequentes serão encaminhados ao log 'Video Backend' e o Dolphin provav
 "L and R press in like real GameCube triggers: hold one, then slide your finger down to press it all the way. To make a tap press all the way, go to Edit Layout > Triggers." = "L e R afundam como os gatilhos de um GameCube de verdade: segure um e deslize o dedo para baixo para apertar até o fim. Para um toque apertar até o fim, vá em Editar layout > Gatilhos.";
 "External Display" = "Tela externa";
 "Iridia is waiting for a game to start." = "O Iridia está esperando um jogo começar.";
+"Choose Cover File…" = "Escolher arquivo da capa…";
+"Reset Cover" = "Redefinir capa";
+"%@ couldn't be read. It may be damaged or not fully copied: copy it again from your own dump." = "Não foi possível ler %@. Ele pode estar danificado ou não ter sido copiado por completo: copie-o de novo do seu próprio dump.";
+"%@ couldn't be read. They may be damaged or not fully copied: copy them again from your own dumps." = "Não foi possível ler %@. Eles podem estar danificados ou não ter sido copiados por completo: copie-os de novo dos seus próprios dumps.";
+"Can't be read" = "Não pode ser lido";
+"Iridia couldn't read %@. The file may be damaged or not fully copied, or it isn't a Wii U game. Copy it again from your own dump." = "O Iridia não conseguiu ler %@. O arquivo pode estar danificado ou não ter sido copiado por completo, ou não é um jogo de Wii U. Copie-o de novo do seu próprio dump.";
+"This game couldn't be started. The file may be missing, damaged or not fully copied. Copy it again from your own dump." = "Não foi possível iniciar este jogo. O arquivo pode estar faltando, danificado ou não ter sido copiado por completo. Copie-o de novo do seu próprio dump.";
+"This is taking longer than usual. If nothing appears, the file may be damaged or not fully copied." = "Está demorando mais do que o normal. Se nada aparecer, o arquivo pode estar danificado ou não ter sido copiado por completo.";
+"Change Artwork" = "Alterar capa";
+"Choose from Photos" = "Escolher em Fotos";
+"Choose from Files" = "Escolher em Arquivos";
+"Reset Artwork" = "Redefinir capa";
+"More Options for %@" = "Mais opções para %@";

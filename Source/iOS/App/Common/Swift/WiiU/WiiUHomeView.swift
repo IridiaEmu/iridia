@@ -16,6 +16,8 @@ struct WiiUHomeView: View {
   @State private var sheet: Sheet?
   @State private var gameSettings: WiiUGame?
   @State private var pendingDelete: WiiUGame?
+  @State private var artworkRequest: ArtworkRequest<WiiUGame>?
+  @State private var artworkVersion = 0
   @State private var showUnlock = false
   @State private var controllerScope = UUID()
   @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -135,6 +137,8 @@ struct WiiUHomeView: View {
     }
     .iridiaAlert(item: $model.ticketMissing, look: .wiiU, title: { _ in L("Can't Open This Game") },
                  message: { WiiUModel.noTicketNote([$0.name]) })
+    .iridiaAlert(item: $model.unreadable, look: .wiiU, title: { _ in L("Can't Open This Game") },
+                 message: { String(format: L("Iridia couldn't read %@. The file may be damaged or not fully copied, or it isn't a Wii U game. Copy it again from your own dump."), $0.name) })
     .iridiaAlert(item: $model.lowMemoryNote, look: .wiiU, title: { _ in L("Before You Play") },
                  message: { _ in L("Wii U on this device is experimental. Lighter games may run; large games like Breath of the Wild may not run or may close.") },
                  buttons: { _ in [IridiaAlertButton(L("Continue")) { model.continueAfterLowMemoryNote() }, .cancel()] })
@@ -272,30 +276,44 @@ struct WiiUHomeView: View {
     .wiiUSurface(radius: 22 * u)
   }
 
+  /// The "..." menu, also the end of the long-press menu.
+  @ViewBuilder private func gameMenu(_ item: WiiUGame) -> some View {
+    let _ = artworkVersion
+    ArtworkMenuItems(hasCustom: WiiUArtwork.hasCustom(item.title),
+                     choose: { artworkRequest = ArtworkRequest(target: item, source: $0) },
+                     reset: { WiiUArtwork.removeCustom(for: item.title) })
+    Button { gameSettings = item } label: { Label(L("Game settings"), systemImage: "slider.horizontal.3") }
+    Divider()
+    Button(role: .destructive) { pendingDelete = item } label: { Label(L("Delete"), systemImage: "trash") }
+  }
+
   private var shelf: some View {
     GeometryReader { geo in
     ScrollViewReader { proxy in
     ScrollView(.horizontal, showsIndicators: false) {
       LazyHStack(spacing: 18 * u) {
         ForEach(ordered) { item in
-          WiiUGameCase(item: item, isCentred: item.id == current?.id)
+          WiiUGameCase(item: item, isCentred: item.id == current?.id, artworkVersion: artworkVersion)
             .frame(width: 214, height: 300)
             .scaleEffect(caseScale)
             .frame(width: 214 * caseScale, height: 300 * caseScale)
-            .scrollTransition(.interactive, axis: .horizontal) { view, phase in
-              view
-                .rotation3DEffect(.degrees(phase.value * -38), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-                .scaleEffect(1 - abs(phase.value) * 0.22)
-                .opacity(1 - abs(phase.value) * 0.35)
-            }
             .onTapGesture {
               if item.id == current?.id { play(item) }
               else { withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { centred = item.id } }
             }
             .contextMenu {
               Button { play(item) } label: { Label(L("Play"), systemImage: "play.fill") }
-              Button { gameSettings = item } label: { Label(L("Game settings"), systemImage: "slider.horizontal.3") }
-              Button(role: .destructive) { pendingDelete = item } label: { Label(L("Delete"), systemImage: "trash") }
+              gameMenu(item)
+            }
+            // Outside the case's tap and long press, so a tap on it never starts the game.
+            .overlay(alignment: .topTrailing) {
+              ShelfMoreButton(title: item.name, ink: WiiUTheme.ink, scale: max(1, u)) { gameMenu(item) }
+            }
+            .scrollTransition(.interactive, axis: .horizontal) { view, phase in
+              view
+                .rotation3DEffect(.degrees(phase.value * -38), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+                .scaleEffect(1 - abs(phase.value) * 0.22)
+                .opacity(1 - abs(phase.value) * 0.35)
             }
         }
       }
@@ -312,6 +330,8 @@ struct WiiUHomeView: View {
       DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) }
     }
     .sensoryFeedback(.selection, trigger: centred) { _, _ in IridiaHaptics.enabled }
+    .artworkPicker($artworkRequest) { game, data in WiiUArtwork.setCustom(data, for: game.title) }
+    .onReceive(NotificationCenter.default.publisher(for: WiiUArtwork.changed)) { _ in artworkVersion &+= 1 }
     }
     }
     .frame(height: 300 * caseScale + 24)
@@ -421,6 +441,7 @@ struct WiiUHomeView: View {
   private func lastPlayedText(_ item: WiiUGame) -> String {
     if item.needsKey { return L("Needs the key for your disc") }
     if item.missingTicket { return L("Missing its title.tik file") }
+    if item.unreadable { return L("Can't be read") }
     guard let date = WiiULastPlayed.date(item.id, in: WiiULastPlayed.all()) else { return L("Not played yet") }
     let f = RelativeDateTimeFormatter()
     f.unitsStyle = .full
@@ -452,8 +473,12 @@ struct WiiUHomeView: View {
 struct WiiUGameCase: View {
   let item: WiiUGame
   let isCentred: Bool
+  /// Redraws when a picture is chosen or reset.
+  var artworkVersion = 0
 
   var body: some View {
+    let art = WiiUArtwork.image(item.title)
+    let custom = art != nil && WiiUArtwork.hasCustom(item.title)
     ZStack(alignment: .leading) {
       RoundedRectangle(cornerRadius: 18, style: .continuous)
         .fill(LinearGradient(colors: [WiiUTheme.surfaceTop, WiiUTheme.surfaceBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -461,12 +486,34 @@ struct WiiUGameCase: View {
       RoundedRectangle(cornerRadius: 18, style: .continuous)
         .fill(LinearGradient(colors: [WiiUTheme.accentTop, WiiUTheme.deep], startPoint: .top, endPoint: .bottom))
         .frame(width: 16)
+      if custom, let art {
+        // The player's own picture fills the face of the case, right of the spine.
+        Image(uiImage: art)
+          .resizable()
+          .scaledToFill()
+          .frame(width: 190, height: 284)
+          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+          .padding(.leading, 20)
+      } else {
       VStack(alignment: .leading, spacing: 8) {
+        if let art {
+          // The game's own icon, from its files.
+          Image(uiImage: art)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: 150, height: 150)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.black.opacity(0.08), lineWidth: 1))
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+            .padding(.top, 22)
+        }
         Spacer()
         Text(item.name)
-          .font(.system(size: 20, weight: .bold))
+          .font(.system(size: art == nil ? 20 : 17, weight: .bold))
           .foregroundStyle(WiiUTheme.ink)
-          .lineLimit(4)
+          .lineLimit(art == nil ? 4 : 3)
+          .minimumScaleFactor(0.75)
         Text(item.title.format.uppercased())
           .font(.system(size: 11, weight: .semibold))
           .tracking(1.2)
@@ -475,6 +522,7 @@ struct WiiUGameCase: View {
       .padding(.leading, 34)
       .padding(.trailing, 18)
       .padding(.bottom, 24)
+      }
     }
     .overlay(
       RoundedRectangle(cornerRadius: 18, style: .continuous)

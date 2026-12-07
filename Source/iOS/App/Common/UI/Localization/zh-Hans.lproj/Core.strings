@@ -5592,3 +5592,16 @@ Further errors will be sent to the Video Backend log and Dolphin will now likely
 "L and R press in like real GameCube triggers: hold one, then slide your finger down to press it all the way. To make a tap press all the way, go to Edit Layout > Triggers." = "L 和 R 像真正的 GameCube 扳机一样可以按下：按住其中一个，再向下滑动手指即可按到底。若想轻点就按到底，请前往“编辑布局 > 扳机”。";
 "External Display" = "外接显示器";
 "Iridia is waiting for a game to start." = "Iridia 正在等待游戏开始。";
+"Choose Cover File…" = "选择封面文件…";
+"Reset Cover" = "还原封面";
+"%@ couldn't be read. It may be damaged or not fully copied: copy it again from your own dump." = "无法读取 %@。文件可能已损坏或未完整复制：请从你自己的转储重新复制。";
+"%@ couldn't be read. They may be damaged or not fully copied: copy them again from your own dumps." = "无法读取 %@。这些文件可能已损坏或未完整复制：请从你自己的转储重新复制。";
+"Can't be read" = "无法读取";
+"Iridia couldn't read %@. The file may be damaged or not fully copied, or it isn't a Wii U game. Copy it again from your own dump." = "Iridia 无法读取 %@。文件可能已损坏或未完整复制，或者它不是 Wii U 游戏。请从你自己的转储重新复制。";
+"This game couldn't be started. The file may be missing, damaged or not fully copied. Copy it again from your own dump." = "无法启动此游戏。文件可能缺失、已损坏或未完整复制。请从你自己的转储重新复制。";
+"This is taking longer than usual. If nothing appears, the file may be damaged or not fully copied." = "加载时间比平时长。如果一直没有画面，文件可能已损坏或未完整复制。";
+"Change Artwork" = "更改封面";
+"Choose from Photos" = "从照片中选取";
+"Choose from Files" = "从文件中选取";
+"Reset Artwork" = "还原封面";
+"More Options for %@" = "%@ 的更多选项";

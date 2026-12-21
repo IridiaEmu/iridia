@@ -18,6 +18,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) EmulationBootType bootType;
 @property (nonatomic) NSString* path;
 @property (nonatomic) NSString* secondPath;
+/// Every disc of the game, starting with `path`, for the drive to change between.
+@property (nonatomic, nullable) NSArray<NSString*>* discPaths;
 @property (nonatomic) bool isNKit;
 @property (nonatomic) DiscIO::Region iplRegion;
 

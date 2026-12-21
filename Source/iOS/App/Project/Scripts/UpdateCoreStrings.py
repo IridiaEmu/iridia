@@ -65,7 +65,8 @@ for language, entries in loaded_pos.items():
     # etc.); a plain overwrite stripped them on every build. Preserve any existing entry whose key the
     # .po does not provide (the .po still wins on overlap). The genstrings audit later folds these in.
     # Keys the Iridia UI uses with its own meaning (the shelf's Play button, help headers, tier names)
-    APP_WORDING = {"Play", "GameCube", "Help", "Mid", "High", "Adding games", "Saving", "Reset", "Delete"}
+    APP_WORDING = {"Play", "GameCube", "Help", "Mid", "High", "Adding games", "Saving", "Reset", "Delete",
+                   "Change Disc", "Change Discs Automatically"}
     po_keys_escaped = set(msgid.replace(r'"', r'\"') for msgid in entries)
     preserved = []
     existing = {}

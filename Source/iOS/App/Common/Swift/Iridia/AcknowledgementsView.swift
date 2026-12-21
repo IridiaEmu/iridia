@@ -119,6 +119,46 @@ struct AcknowledgementsView: View {
         }
       }
 
+      #if canImport(IridiaCtrCore)
+      Section(L("3DS core")) {
+        VStack(alignment: .leading, spacing: 8) {
+          Text(L("The 3DS core is built from Azahar, which comes from Citra, and is licensed under the GNU General Public License version 3. Because this version of Iridia includes it, Iridia as a whole is distributed under version 3 of the GPL. Its source code, with our changes, is part of Iridia's source code."))
+            .font(.subheadline)
+          if let url = IridiaLinks.sourceCode {
+            Link(L("Source code"), destination: url)
+          }
+        }
+        .padding(.vertical, 4)
+        VStack(alignment: .leading, spacing: 8) {
+          Text(L("For at least three years from the date you received this version of Iridia, we will give anyone who asks the complete corresponding source code of this version, including the 3DS core, under the terms of the GNU General Public License version 3 (section 6(b)), for no more than our cost of providing it. Ask at:"))
+            .font(.subheadline)
+          if let url = URL(string: "https://" + IridiaLinks.sourceRequestContact) {
+            Link(IridiaLinks.sourceRequestContact, destination: url)
+          }
+        }
+        .padding(.vertical, 4)
+        NavigationLink(L("GNU General Public License version 3")) {
+          ScrollView {
+            Text(Self.bundled("GPL-3.0", "txt"))
+              .font(.system(.footnote, design: .monospaced))
+              .textSelection(.enabled)
+              .padding()
+          }
+          .navigationTitle(L("GPL v3"))
+        }
+        NavigationLink(L("Libraries included with the 3DS core")) {
+          ScrollView {
+            Text(.init(Self.bundled("CtrThirdParty", "md")))
+              .font(.footnote)
+              .textSelection(.enabled)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .padding()
+          }
+          .navigationTitle(L("3DS Libraries"))
+        }
+      }
+      #endif
+
       Section(L("Wii U core")) {
         VStack(alignment: .leading, spacing: 8) {
           Text(L("The Wii U core is built from Cemu and is licensed under the Mozilla Public License 2.0. Its source code, with our changes, is part of Iridia's source code."))
@@ -159,7 +199,7 @@ struct AcknowledgementsView: View {
       }
 
       Section {
-        Text(L("GameCube, Wii and Wii U are trademarks of Nintendo. Iridia is not affiliated with, endorsed or sponsored by Nintendo, the Dolphin Team or the Cemu project. Only play games you own."))
+        Text(L("GameCube, Wii, Wii U and Nintendo 3DS are trademarks of Nintendo. Iridia is not affiliated with, endorsed or sponsored by Nintendo, the Dolphin Team, the Cemu project or the Azahar project. Only play games you own."))
           .font(.footnote)
           .foregroundStyle(.secondary)
       }

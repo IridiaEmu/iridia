@@ -136,3 +136,69 @@
 	path = Externals/wil
 	url = https://github.com/microsoft/wil.git
 	shallow = true
+[submodule "Externals/Azahar/externals/robin-map"]
+	path = Externals/Azahar/externals/robin-map
+	url = https://github.com/Tessil/robin-map.git
+[submodule "Externals/Azahar/externals/boost"]
+	path = Externals/Azahar/externals/boost
+	url = https://github.com/azahar-emu/ext-boost.git
+[submodule "Externals/Azahar/externals/nihstro"]
+	path = Externals/Azahar/externals/nihstro
+	url = https://github.com/neobrain/nihstro.git
+[submodule "Externals/Azahar/externals/soundtouch"]
+	path = Externals/Azahar/externals/soundtouch
+	url = https://github.com/azahar-emu/soundtouch.git
+[submodule "Externals/Azahar/externals/fmt"]
+	path = Externals/Azahar/externals/fmt
+	url = https://github.com/fmtlib/fmt.git
+[submodule "Externals/Azahar/externals/enet"]
+	path = Externals/Azahar/externals/enet
+	url = https://github.com/lsalzman/enet.git
+[submodule "Externals/Azahar/externals/inih/inih"]
+	path = Externals/Azahar/externals/inih/inih
+	url = https://github.com/benhoyt/inih.git
+[submodule "Externals/Azahar/externals/libressl"]
+	path = Externals/Azahar/externals/libressl
+	url = https://github.com/azahar-emu/ext-libressl-portable.git
+[submodule "Externals/Azahar/externals/teakra"]
+	path = Externals/Azahar/externals/teakra
+	url = https://github.com/wwylele/teakra.git
+[submodule "Externals/Azahar/externals/lodepng/lodepng"]
+	path = Externals/Azahar/externals/lodepng/lodepng
+	url = https://github.com/lvandeve/lodepng.git
+[submodule "Externals/Azahar/externals/zstd"]
+	path = Externals/Azahar/externals/zstd
+	url = https://github.com/facebook/zstd.git
+[submodule "Externals/Azahar/externals/dds-ktx"]
+	path = Externals/Azahar/externals/dds-ktx
+	url = https://github.com/septag/dds-ktx
+[submodule "Externals/Azahar/externals/glslang"]
+	path = Externals/Azahar/externals/glslang
+	url = https://github.com/KhronosGroup/glslang
+[submodule "Externals/Azahar/externals/vma"]
+	path = Externals/Azahar/externals/vma
+	url = https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
+[submodule "Externals/Azahar/externals/vulkan-headers"]
+	path = Externals/Azahar/externals/vulkan-headers
+	url = https://github.com/KhronosGroup/Vulkan-Headers
+[submodule "Externals/Azahar/externals/sirit/sirit"]
+	path = Externals/Azahar/externals/sirit/sirit
+	url = https://github.com/azahar-emu/sirit
+[submodule "Externals/Azahar/externals/faad2/faad2"]
+	path = Externals/Azahar/externals/faad2/faad2
+	url = https://github.com/knik0/faad2
+[submodule "Externals/Azahar/externals/spirv-tools"]
+	path = Externals/Azahar/externals/spirv-tools
+	url = https://github.com/KhronosGroup/SPIRV-Tools
+[submodule "Externals/Azahar/externals/spirv-headers"]
+	path = Externals/Azahar/externals/spirv-headers
+	url = https://github.com/KhronosGroup/SPIRV-Headers
+[submodule "Externals/Azahar/externals/xxHash"]
+	path = Externals/Azahar/externals/xxHash
+	url = https://github.com/Cyan4973/xxHash.git
+[submodule "Externals/Azahar/externals/cryptopp"]
+	path = Externals/Azahar/externals/cryptopp
+	url = https://github.com/cryptopp-modern/cryptopp-modern.git
+[submodule "Externals/Azahar/externals/microtar"]
+	path = Externals/Azahar/externals/microtar
+	url = https://github.com/azahar-emu/microtar

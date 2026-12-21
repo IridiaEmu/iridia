@@ -10,7 +10,7 @@ import IridiaStore
 enum UnlockText {
   /// What the one purchase does, on every unlock screen and settings page.
   static var summary: String {
-    L("One purchase unlocks unlimited play with no limits on GameCube, Wii and Wii U, and on every console Iridia adds later.")
+    L("One purchase unlocks unlimited play with no limits on GameCube, Wii, Wii U and 3DS, and on every console Iridia adds later.")
   }
 
   /// What free play is for and how much there is.

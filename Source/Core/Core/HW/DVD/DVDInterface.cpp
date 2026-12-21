@@ -20,6 +20,7 @@
 #include "Common/Logging/Log.h"
 
 #include "Core/AchievementManager.h"
+#include "Core/ConfigManager.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/Config/SessionSettings.h"
 #include "Core/Core.h"
@@ -524,6 +525,34 @@ bool DVDInterface::AutoChangeDisc(const Core::CPUThreadGuard& guard)
   m_auto_disc_change_index = (m_auto_disc_change_index + 1) % m_auto_disc_change_paths.size();
   ChangeDisc(guard, m_auto_disc_change_paths[m_auto_disc_change_index]);
   return true;
+}
+
+bool DVDInterface::SwapToDiscForState(const Core::CPUThreadGuard& guard, u8 disc_number)
+{
+  if (GetInsertedDiscNumber() == disc_number)
+    return true;
+
+  const std::string game_id = SConfig::GetInstance().GetGameID();
+  for (size_t i = 0; i < m_auto_disc_change_paths.size(); ++i)
+  {
+    std::unique_ptr<DiscIO::VolumeDisc> disc =
+        DiscIO::CreateDiscForCore(m_auto_disc_change_paths[i]);
+    if (!disc || disc->GetDiscNumber().value_or(0) != disc_number ||
+        disc->GetGameID() != game_id)
+    {
+      continue;
+    }
+    m_disc_end_offset = GetDiscEndOffset(*disc);
+    m_system.GetDVDThread().SetDisc(std::move(disc));
+    m_auto_disc_change_index = i;
+    return true;
+  }
+  return false;
+}
+
+std::optional<u8> DVDInterface::GetInsertedDiscNumber() const
+{
+  return m_system.GetDVDThread().GetDiscNumber();
 }
 
 void DVDInterface::SetLidOpen()

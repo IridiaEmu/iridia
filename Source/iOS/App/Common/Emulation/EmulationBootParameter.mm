@@ -18,6 +18,10 @@
     
     if (self.secondPath != nil) {
       paths.push_back(FoundationToCppString(self.secondPath));
+    } else if (self.discPaths.count > 1) {
+      paths.clear();
+      for (NSString* disc in self.discPaths)
+        paths.push_back(FoundationToCppString(disc));
     }
     
     boot = BootParameters::GenerateFromFile(paths, BootSessionData());

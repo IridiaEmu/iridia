@@ -783,7 +783,18 @@ internal struct PauseMenuView: View {
         onClose()
         #endif
       },
-      openPerformance: onShowPerformance.map { show in { PauseArbiter.shared.userResume(); onClose(); show() } })
+      openPerformance: onShowPerformance.map { show in { PauseArbiter.shared.userResume(); onClose(); show() } },
+      changeDisc: changeDiscAction)
+  }
+
+  private var changeDiscAction: (() -> Void)? {
+    #if os(iOS)
+    guard game.platform == 0 || game.platform == 2 else { return nil }
+    let game = game
+    return { DiscChangeMenu.showChooser(for: game, then: { PauseArbiter.shared.userResume(); onClose() }) }
+    #else
+    return nil
+    #endif
   }
 
   private var pauseMenuModel: MenuModel {
@@ -868,6 +879,8 @@ struct PauseMenuActions {
   var recenterPointer: () -> Void
   /// gc-emu: nil hides the Performance tile (hosts without the live panel).
   var openPerformance: (() -> Void)? = nil
+  /// nil hides Change Disc (homebrew, tvOS).
+  var changeDisc: (() -> Void)? = nil
 }
 
 /// Unified menu UX spec §5: Quick / Game / System. Shared by iOS and tvOS.
@@ -947,6 +960,10 @@ enum PauseMenuModelBuilder {
     if IridiaFeatures.networkSharing {
       game.append(MenuItem(id: "continuity", title: L("Continue Elsewhere"), icon: "arrow.triangle.branch", tint: .teal, role: .action(actions.openContinuity),
                            description: L("Hand this game to a nearby device.")))
+    }
+    if let changeDisc = actions.changeDisc {
+      game.append(MenuItem(id: "change-disc", title: L("Change Disc"), icon: "opticaldisc", tint: .indigo, role: .action(changeDisc),
+                           description: L("Put another disc of this game in the drive.")))
     }
     if state.showsRecenterPointer {
       game.append(MenuItem(id: "recenter-pointer", title: L("Recenter Pointer"), icon: "scope", tint: .green, role: .action(actions.recenterPointer),

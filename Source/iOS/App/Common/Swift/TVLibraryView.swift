@@ -1997,7 +1997,7 @@ struct TVLibraryView: View {
         queue: .main
       ) { note in
         guard let gameID = note.userInfo?["gameID"] as? String else { return }
-        spotlightLaunchByGameID(gameID, attempts: 10)
+        spotlightLaunchByGameID(gameID, disc: note.userInfo?["disc"] as? Int, attempts: 10)
       }
 
       // Quick actions
@@ -2804,13 +2804,17 @@ struct TVLibraryView: View {
     }
   }
 
-  private func spotlightLaunchByGameID(_ gameID: String, attempts: Int) {
-    let match = model.games.first { $0.gameID == gameID }
-    ?? TVLibraryBridge.currentGames().first { $0.gameID == gameID }
+  private func spotlightLaunchByGameID(_ gameID: String, disc: Int? = nil, attempts: Int) {
+    let games = model.games.isEmpty ? TVLibraryBridge.currentGames() : model.games
+    let match = games.first { $0.gameID == gameID }.map { first -> TVGameItem in
+      let discs = DiscSet.discs(of: first, in: games)
+      if let disc, let wanted = discs.first(where: { $0.discNumber == disc }) { return wanted }
+      return DiscSet.lastPlayedDisc(of: discs) ?? discs.first ?? first
+    }
     guard let item = match else {
       if attempts > 0 {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-          spotlightLaunchByGameID(gameID, attempts: attempts - 1)
+          spotlightLaunchByGameID(gameID, disc: disc, attempts: attempts - 1)
         }
       }
       return

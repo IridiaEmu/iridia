@@ -18,10 +18,15 @@ enum IridiaUnlock {
   private static var devOverride: Bool? {
     #if APPSTORE
     return nil
-    #elseif IRIDIA_DEV_UNLOCKED
-    return UserDefaults.standard.object(forKey: "iridiaUnlocked") as? Bool ?? true
     #else
-    return UserDefaults.standard.object(forKey: "iridiaUnlocked") as? Bool
+    // Launch arguments arrive as strings ("YES"), so read them with bool(forKey:) rather than as? Bool.
+    let d = UserDefaults.standard
+    if d.object(forKey: "iridiaUnlocked") != nil { return d.bool(forKey: "iridiaUnlocked") }
+    #if IRIDIA_DEV_UNLOCKED
+    return true
+    #else
+    return nil
+    #endif
     #endif
   }
 
@@ -35,7 +40,10 @@ enum IridiaUnlock {
     return isUnlocked
   }
 
-  static func start() { store.start() }
+  static func start() {
+    store.start()
+    ReviewPrompt.observe()
+  }
 
   /// Free play time for every console, kept in the Keychain.
   static let freePlay: FreePlayLedger = {

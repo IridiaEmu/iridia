@@ -13,12 +13,14 @@ public enum FreePlayConsole: String, CaseIterable, Codable, Sendable {
   case gameCube = "gamecube"
   case wii
   case wiiU = "wiiu"
+  case threeDS = "3ds"
 
   public var name: String {
     switch self {
     case .gameCube: "GameCube"
     case .wii: "Wii"
     case .wiiU: "Wii U"
+    case .threeDS: "3DS"
     }
   }
 }

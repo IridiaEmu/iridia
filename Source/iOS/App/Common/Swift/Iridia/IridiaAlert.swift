@@ -37,9 +37,13 @@ import UIKit
 }
 
 @objc(IridiaAlert) final class IridiaAlert: NSObject {
-  @objc enum Look: Int { case gameCube, wiiU, wii }
+  @objc enum Look: Int {
+    case gameCube, wiiU, wii, ctr
+    /// The Wii and Wii U popups are white cards; GameCube and 3DS ones are dark.
+    var isLight: Bool { self == .wiiU || self == .wii }
+  }
 
-  /// Used instead of .gameCube while the Wii tab is showing, so shared and in-game popups match it.
+  /// Used instead of .gameCube while another tab is showing, so shared and in-game popups match it.
   nonisolated(unsafe) static var tabLook: Look = .gameCube
 
   /// The optional text box: what it shows when empty and the text it starts with. What the player typed is in
@@ -137,7 +141,7 @@ private struct IridiaAlertView: View {
   @State private var typed = ""
   @FocusState private var typing: Bool
 
-  private var isWiiU: Bool { look != .gameCube }
+  private var isLight: Bool { look.isLight }
   private var ink: Color { Self.ink(look) }
   private var soft: Color { Self.soft(look) }
   private var accent: Color { Self.accent(look) }
@@ -148,7 +152,7 @@ private struct IridiaAlertView: View {
 
   var body: some View {
     ZStack {
-      Color.black.opacity(shown ? (isWiiU ? 0.32 : 0.5) : 0).ignoresSafeArea()
+      Color.black.opacity(shown ? (isLight ? 0.32 : 0.5) : 0).ignoresSafeArea()
       card
         .scaleEffect(shown ? 1 : 0.94)
         .opacity(shown ? 1 : 0)
@@ -183,7 +187,7 @@ private struct IridiaAlertView: View {
           .submitLabel(.done)
           .foregroundStyle(ink)
           .padding(.horizontal, 12).padding(.vertical, 10)
-          .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(isWiiU ? accent.opacity(0.08) : Color.white.opacity(0.12)))
+          .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(isLight ? accent.opacity(0.08) : Color.white.opacity(0.12)))
       }
       VStack(spacing: 10) {
         ForEach(Array(ordered.enumerated()), id: \.offset) { _, button in
@@ -229,10 +233,10 @@ private struct IridiaAlertView: View {
   }
 
   fileprivate static func ink(_ look: IridiaAlert.Look) -> Color {
-    look == .wii ? wiiInk : look == .wiiU ? wiiUInk : Color(red: 0.93, green: 0.91, blue: 1.0)
+    look == .wii ? wiiInk : look == .wiiU ? wiiUInk : look == .ctr ? ctrInk : Color(red: 0.93, green: 0.91, blue: 1.0)
   }
   fileprivate static func soft(_ look: IridiaAlert.Look) -> Color {
-    look == .wii ? wiiSoft : look == .wiiU ? wiiUSoft : Color(red: 0.76, green: 0.73, blue: 0.96)
+    look == .wii ? wiiSoft : look == .wiiU ? wiiUSoft : look == .ctr ? ctrSoft : Color(red: 0.76, green: 0.73, blue: 0.96)
   }
 
   // The Wii U tab's colors (WiiUTheme, light), kept here so the GameCube-only build has them too.
@@ -246,7 +250,13 @@ private struct IridiaAlertView: View {
   private static let wiiSoft = Color(red: 0.36, green: 0.38, blue: 0.41)
   fileprivate static let wiiCardBottom = Color(red: 0.945, green: 0.948, blue: 0.955)
   fileprivate static let wiiShadow = Color(red: 0.20, green: 0.22, blue: 0.26).opacity(0.22)
-  fileprivate static func accent(_ look: IridiaAlert.Look) -> Color { look == .wii ? wiiGrey : wiiUBlue }
+  // The 3DS tab's (CtrTheme, dark): warm charcoal and coral.
+  fileprivate static let ctrCoral = Color(red: 1.0, green: 0.45, blue: 0.40)
+  private static let ctrInk = Color(red: 0.96, green: 0.94, blue: 0.93)
+  private static let ctrSoft = Color(red: 0.78, green: 0.74, blue: 0.73)
+  fileprivate static func accent(_ look: IridiaAlert.Look) -> Color {
+    look == .wii ? wiiGrey : look == .ctr ? ctrCoral : wiiUBlue
+  }
   fileprivate static let wiiUShadow = Color(red: 0.10, green: 0.30, blue: 0.55).opacity(0.25)
 }
 
@@ -256,7 +266,7 @@ private struct IridiaCard: ViewModifier {
 
   func body(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-    let light = look != .gameCube
+    let light = look.isLight
     content
       .background(background(shape))
       .overlay(shape.strokeBorder(light ? AnyShapeStyle(IridiaAlertView.accent(look).opacity(0.22))
@@ -266,10 +276,16 @@ private struct IridiaCard: ViewModifier {
   }
 
   @ViewBuilder private func background(_ shape: RoundedRectangle) -> some View {
-    if look != .gameCube {
+    if look.isLight {
       shape.fill(LinearGradient(colors: [.white, look == .wii ? IridiaAlertView.wiiCardBottom : IridiaAlertView.wiiUCardBottom],
                                 startPoint: .top, endPoint: .bottom))
         .shadow(color: look == .wii ? IridiaAlertView.wiiShadow : IridiaAlertView.wiiUShadow, radius: 20, x: 0, y: 10)
+    } else if look == .ctr {
+      shape.fill(.ultraThinMaterial)
+        .overlay(shape.fill(LinearGradient(colors: [Color(red: 0.19, green: 0.15, blue: 0.15).opacity(0.92),
+                                                    Color(red: 0.09, green: 0.08, blue: 0.08).opacity(0.96)],
+                                           startPoint: .top, endPoint: .bottom)))
+        .shadow(color: IridiaAlertView.ctrCoral.opacity(0.28), radius: 26, x: 0, y: 12)
     } else {
       shape.fill(.ultraThinMaterial)
         .overlay(shape.fill(LinearGradient(colors: [Color(red: 0.20, green: 0.15, blue: 0.48).opacity(0.85),
@@ -444,13 +460,13 @@ private struct PopupButtonStyle: ButtonStyle {
       .contentShape(shape)
   }
 
-  private var wiiU: Bool { look != .gameCube }
+  private var light: Bool { look.isLight }
   private var accent: Color { IridiaAlertView.accent(look) }
 
   private var text: Color {
     switch kind {
-    case .main: return wiiU ? .white : Color(red: 0.07, green: 0.04, blue: 0.20)
-    case .plain: return wiiU ? accent : Color(red: 0.93, green: 0.91, blue: 1.0)
+    case .main: return light || look == .ctr ? .white : Color(red: 0.07, green: 0.04, blue: 0.20)
+    case .plain: return light ? accent : IridiaAlertView.ink(look)
     case .destructive: return .white
     }
   }
@@ -459,7 +475,9 @@ private struct PopupButtonStyle: ButtonStyle {
     func gradient(_ colors: [Color]) -> AnyShapeStyle {
       AnyShapeStyle(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
     }
-    switch (kind, wiiU) {
+    switch (kind, light) {
+    case (.main, false) where look == .ctr:
+      return gradient([Color(red: 1.0, green: 0.56, blue: 0.50), Color(red: 0.86, green: 0.27, blue: 0.24)])
     case (.main, false):
       return gradient([Color(red: 0.84, green: 0.80, blue: 1.0), Color(red: 0.61, green: 0.55, blue: 1.0), Color(red: 0.43, green: 0.36, blue: 0.90)])
     case (.main, true) where look == .wii:
@@ -478,14 +496,14 @@ private struct PopupButtonStyle: ButtonStyle {
   }
 
   private var rim: AnyShapeStyle {
-    if wiiU, kind == .plain { return AnyShapeStyle(accent.opacity(0.28)) }
+    if light, kind == .plain { return AnyShapeStyle(accent.opacity(0.28)) }
     return AnyShapeStyle(LinearGradient(colors: [.white.opacity(kind == .plain ? 0.45 : 0.80), .white.opacity(0.08)],
                                         startPoint: .top, endPoint: .bottom))
   }
 
   private var glow: Color {
     switch kind {
-    case .main: return wiiU ? accent.opacity(0.35) : Color(red: 0.49, green: 0.42, blue: 0.94).opacity(0.5)
+    case .main: return light || look == .ctr ? accent.opacity(0.35) : Color(red: 0.49, green: 0.42, blue: 0.94).opacity(0.5)
     case .plain: return .clear
     case .destructive: return Color(red: 0.82, green: 0.20, blue: 0.27).opacity(0.35)
     }

@@ -32,6 +32,12 @@ NS_ASSUME_NONNULL_BEGIN
 // Path should point to a GameCube/Wii image supported by Dolphin.
 // Returns immediately; emulation runs on background thread.
 + (void)launchGameAtPath:(NSString*)path;
+/// Opens the drive and puts in another disc of the running game, like swapping discs on the console.
++ (void)changeDiscToPath:(NSString*)path;
+/// The running game's disc number (0 for disc 1), or -1 when no disc is in.
++ (NSInteger)currentDiscNumber;
+/// The disc a save state was made on (0 for disc 1), or -1 when the state doesn't say.
++ (NSInteger)discNumberOfStateAtPath:(NSString*)path;
 // Register the main display UIView that will host the Metal surface.
 + (void)registerMainDisplayView:(UIView*)view;
 

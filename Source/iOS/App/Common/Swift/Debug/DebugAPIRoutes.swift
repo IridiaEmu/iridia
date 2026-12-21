@@ -656,10 +656,11 @@ final class DebugAPIRoutes {
       // "noJIT" (default true): answer the "Waiting for JIT" prompt with "Use No JIT Mode" so the
       // boot never blocks on a dialog nobody is there to tap.
       let noJIT = (dict["noJIT"] as? Bool) ?? true
+      var info: [String: Any] = ["gameID": gameID]
+      if let disc = asJSONInt(dict["disc"]) { info["disc"] = disc }
       DispatchQueue.main.async {
         DebugServerManager.skipJITPromptOnce = noJIT
-        NotificationCenter.default.post(name: NSNotification.Name("DOLLaunchGameByGameID"), object: nil,
-                                        userInfo: ["gameID": gameID])
+        NotificationCenter.default.post(name: NSNotification.Name("DOLLaunchGameByGameID"), object: nil, userInfo: info)
       }
       return ["ok": true, "data": ["gameID": gameID, "requested": true] as [String: Any]]
     }
@@ -819,6 +820,24 @@ final class DebugAPIRoutes {
         "addr": String(format: "0x%08x", addr), "len": Int(len), "nonzero_bytes": nonZero,
         "hex": data.map { String(format: "%02x", $0) }.joined(),
       ] as [String: Any]]
+    }
+
+    // GET /api/debug/disc -> the disc in the drive (0 = disc 1, -1 none) and the discs the game started with.
+    // POST /api/debug/disc  body {"disc":N} -> change to that disc of the running game, as the pause menu does.
+    server.addCustomHandler(forMethod: "GET", path: "/api/debug/disc") { _, _, _, _ in
+      let discs = DispatchQueue.main.sync { DiscSet.running.map(\.discNumber) }
+      return ["ok": true, "data": ["disc": TVEmulationBridge.currentDiscNumber(), "discs": discs] as [String: Any]]
+    }
+    server.addCustomHandler(forMethod: "POST", path: "/api/debug/disc") { _, _, _, body in
+      guard let dict = parseBody(body), let number = asJSONInt(dict["disc"]) else {
+        return ["ok": false, "status": 400, "error": "body must contain an integer 'disc'"]
+      }
+      let found: Bool = DispatchQueue.main.sync {
+        guard let disc = DiscSet.running.first(where: { $0.discNumber == number }) else { return false }
+        DiscSet.change(to: disc)
+        return true
+      }
+      return found ? ["ok": true, "data": ["disc": number]] : ["ok": false, "status": 404, "error": "no such disc in the running game"]
     }
 
     // GET /api/debug/memarena — arena mode + live alias matrix of the real guest RAM views.

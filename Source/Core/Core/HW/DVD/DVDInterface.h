@@ -146,6 +146,11 @@ public:
   void ChangeDisc(const Core::CPUThreadGuard& guard, const std::vector<std::string>& paths);
   void ChangeDisc(const Core::CPUThreadGuard& guard, const std::string& new_path);
   bool AutoChangeDisc(const Core::CPUThreadGuard& guard);
+  // Puts the disc with this number from the auto change list straight into the drive, with no
+  // eject, so a save state made on another disc of the game can be loaded on top of it.
+  bool SwapToDiscForState(const Core::CPUThreadGuard& guard, u8 disc_number);
+  std::optional<u8> GetInsertedDiscNumber() const;
+  bool IsDiscChangePending() const { return !m_disc_path_to_insert.empty(); }
 
   // This function returns true and calls SConfig::SetRunningGameMetadata(Volume&, Partition&)
   // if both of the following conditions are true:

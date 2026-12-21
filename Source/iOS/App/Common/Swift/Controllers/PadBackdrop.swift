@@ -10,13 +10,14 @@ enum PadBackdrop: String, CaseIterable, Identifiable {
   case white, black, purple
 
   enum Console: String, CaseIterable {
-    case gameCube, wii, wiiU
+    case gameCube, wii, wiiU, threeDS
 
     var key: String {
       switch self {
       case .gameCube: return "iridia_pad_backdrop_gamecube"
       case .wii: return "iridia_pad_backdrop_wii"
       case .wiiU: return "iridia_pad_backdrop_wiiu"
+      case .threeDS: return "iridia_pad_backdrop_3ds"
       }
     }
 
@@ -24,7 +25,7 @@ enum PadBackdrop: String, CaseIterable, Identifiable {
       switch self {
       case .gameCube: return .purple
       case .wii: return .white
-      case .wiiU: return .black
+      case .wiiU, .threeDS: return .black
       }
     }
   }

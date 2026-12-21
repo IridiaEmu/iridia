@@ -11,6 +11,9 @@ import IridiaCafeCore
 
 enum HomeSystem: Int, CaseIterable, Identifiable {
   case gameCube, wii, wiiU
+  #if canImport(IridiaCtrCore)
+  case ctr
+  #endif
   var id: Int { rawValue }
 
   static var available: [HomeSystem] {
@@ -39,7 +42,7 @@ enum HomeAction {
 
   #if !APPSTORE
   /// Test hooks: -homeTab 0|1|2 opens GameCube, Wii or Wii U. -removeTestGames YES deletes the made-up test games
-  /// (names starting "GC Test", "Wii Test", "WiiU Test") from the game folders before the shelves load.
+  /// (names starting "GC Test", "Wii Test", "WiiU Test", and the 3DS test files) from the game folders before the shelves load.
   private init() {
     if UserDefaults.standard.bool(forKey: "removeTestGames") { Self.removeTestGames() }
     if UserDefaults.standard.bool(forKey: "formatReport") {
@@ -49,6 +52,14 @@ enum HomeAction {
     if raw > 0, let tab = HomeSystem(rawValue: raw), HomeSystem.available.contains(tab) {
       DispatchQueue.main.async { self.select(tab, animated: false) }
     }
+    #if canImport(IridiaCtrCore)
+    // -ctrTab YES (or -ctrAutoplay <name>) opens on the 3DS tab.
+    let d = UserDefaults.standard
+    if d.bool(forKey: "ctrTab") || d.string(forKey: "ctrAutoplay") != nil {
+      system = .ctr
+      IridiaAlert.tabLook = .ctr
+    }
+    #endif
   }
 
   /// -formatReport YES: Documents/format-report.txt lists every GameCube and Wii file the library read (title, ID,
@@ -75,10 +86,10 @@ enum HomeAction {
     let fm = FileManager.default
     let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
     try? fm.removeItem(at: docs.appendingPathComponent("format-report.txt"))
-    for folder in ["GameCube", "Games", "Wii", "Wii U"] {
+    for folder in ["GameCube", "Games", "Wii", "Wii U", "3DS"] {
       let dir = docs.appendingPathComponent(folder)
       for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
-      where ["GC Test", "Wii Test", "WiiU Test"].contains(where: name.hasPrefix) {
+      where ["GC Test", "Wii Test", "WiiU Test", "CXI Test", "Damaged Test", "Encrypted Test"].contains(where: name.hasPrefix) {
         try? fm.removeItem(at: dir.appendingPathComponent(name))
       }
     }
@@ -91,6 +102,9 @@ enum HomeAction {
     case .gameCube: IridiaAlert.tabLook = .gameCube
     case .wii: IridiaAlert.tabLook = .wii
     case .wiiU: IridiaAlert.tabLook = .wiiU
+    #if canImport(IridiaCtrCore)
+    case .ctr: IridiaAlert.tabLook = .ctr
+    #endif
     }
     if animated {
       withAnimation(Self.switchAnimation) { self.system = system }
@@ -192,6 +206,13 @@ struct HomeTheme {
       #else
       return of(.wii)
       #endif
+    #if canImport(IridiaCtrCore)
+    case .ctr:
+      return HomeTheme(ink: CtrTheme.ink, soft: CtrTheme.soft, icon: CtrTheme.accent,
+                       prominent: CtrTheme.accent, onProminent: CtrTheme.onAccent,
+                       selection: CtrTheme.accent, onSelection: CtrTheme.onAccent,
+                       glassTint: CtrTheme.glassTint, solid: CtrTheme.solid)
+    #endif
     }
   }
 }
@@ -290,6 +311,9 @@ struct IridiaHomeView<GameCube: View, Wii: View, WiiU: View>: View {
     case .gameCube: gameCube()
     case .wii: wii()
     case .wiiU: wiiU()
+    #if canImport(IridiaCtrCore)
+    case .ctr: CtrHomeView()
+    #endif
     }
   }
 
@@ -301,6 +325,9 @@ struct IridiaHomeView<GameCube: View, Wii: View, WiiU: View>: View {
       #if canImport(IridiaCafeCore)
       WiiUTheme.stage
       #endif
+    #if canImport(IridiaCtrCore)
+    case .ctr: CtrTheme.stage
+    #endif
     }
   }
 }
@@ -310,7 +337,10 @@ enum HomeTab: Hashable {
   case action(HomeAction)
 
   static func actions(for system: HomeSystem) -> [HomeTab] {
-    system == .wiiU ? [.action(.controllers), .action(.help)] : [.action(.saves), .action(.controllers)]
+    #if canImport(IridiaCtrCore)
+    if system == .ctr { return [.action(.controllers), .action(.help)] }
+    #endif
+    return system == .wiiU ? [.action(.controllers), .action(.help)] : [.action(.saves), .action(.controllers)]
   }
 
   var title: String {
@@ -337,6 +367,9 @@ extension HomeSystem {
     case .gameCube: return L("GameCube")
     case .wii: return L("Wii")
     case .wiiU: return L("Wii U")
+    #if canImport(IridiaCtrCore)
+    case .ctr: return CL("3DS")
+    #endif
     }
   }
 }
@@ -361,6 +394,9 @@ private struct HomeHeader: View {
     case .gameCube: return "Iridia"
     case .wii: return L("Wii")
     case .wiiU: return L("Wii U (Experimental)")
+    #if canImport(IridiaCtrCore)
+    case .ctr: return CL("3DS (Experimental)")
+    #endif
     }
   }
 

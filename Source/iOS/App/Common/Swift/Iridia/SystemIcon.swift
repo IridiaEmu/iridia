@@ -55,9 +55,24 @@ struct SystemIconShape: Shape {
       let back = Self.tv.applying(place).strokedPath(style)
         .subtracting(Path(roundedRect: frontArea, cornerRadius: 2.6 * unit, style: .continuous))
       outline = back.union(front.strokedPath(style))
+    #if canImport(IridiaCtrCore)
+    case .ctr: outline = Self.clamshell.applying(place).strokedPath(style)
+    #endif
     }
     return outline
   }
+
+  #if canImport(IridiaCtrCore)
+  /// An open handheld: the upper half with its wide screen, the hinge, the lower half with the smaller screen.
+  private static let clamshell: Path = {
+    var p = Path()
+    p.addRoundedRect(in: CGRect(x: 3.6, y: 2.4, width: 16.8, height: 9.2), cornerSize: CGSize(width: 2.2, height: 2.2))
+    p.addRoundedRect(in: CGRect(x: 6.6, y: 4.9, width: 10.8, height: 4.2), cornerSize: CGSize(width: 0.8, height: 0.8))
+    p.addRoundedRect(in: CGRect(x: 3.6, y: 12.4, width: 16.8, height: 9.2), cornerSize: CGSize(width: 2.2, height: 2.2))
+    p.addRoundedRect(in: CGRect(x: 8.2, y: 14.6, width: 7.6, height: 4.8), cornerSize: CGSize(width: 0.8, height: 0.8))
+    return p
+  }()
+  #endif
 
   private static let cube: Path = {
     var p = Path()

@@ -52,6 +52,15 @@ final class FreePlayAllowanceTests: XCTestCase {
     for console in FreePlayConsole.allCases { XCTAssertEqual(left(ledger, console), 15 * 60) }
   }
 
+  func test3DSHasItsOwnMinutes() {
+    let ledger = self.ledger()
+    runOut(ledger, .threeDS)
+    XCTAssertNotNil(backIn(ledger, .threeDS))
+    for console in FreePlayConsole.allCases where console != .threeDS { XCTAssertEqual(left(ledger, console), 15 * 60) }
+    runOut(ledger, .wiiU)
+    XCTAssertNotNil(backIn(ledger, .threeDS))
+  }
+
   func testWarningOneMinuteBeforeTheEnd() {
     let ledger = self.ledger()
     XCTAssertNil(play(ledger, 13 * 60, on: .gameCube))

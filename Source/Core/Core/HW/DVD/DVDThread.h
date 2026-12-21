@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <map>
 #include <memory>
 #include <optional>
@@ -64,6 +65,8 @@ public:
 
   void SetDisc(std::unique_ptr<DiscIO::Volume> disc);
   bool HasDisc() const;
+  // The number in the inserted disc's header (0 for disc 1), or nullopt with no disc.
+  std::optional<u8> GetDiscNumber() const;
 
   bool HasWiiHashes() const;
   DiscIO::Platform GetDiscType() const;
@@ -132,6 +135,7 @@ private:
   std::map<u64, ReadResult> m_result_map;
 
   std::unique_ptr<DiscIO::Volume> m_disc;
+  std::atomic<int> m_disc_number{-1};
 
   FileMonitor::FileLogger m_file_logger;
 

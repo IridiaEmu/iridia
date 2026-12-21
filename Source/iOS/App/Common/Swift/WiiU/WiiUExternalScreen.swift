@@ -16,6 +16,9 @@ import UIKit
   @Published var wiiUPlaying = false
   /// The game has drawn its first frame. Before that the TV picture can be a solid magenta (3D World at boot).
   @Published var wiiUPictureReady = false
+  #if canImport(IridiaCtrCore)
+  @Published var ctrPlaying = false
+  #endif
 
   func setConnected(_ on: Bool) {
     if connected != on { connected = on }

@@ -17,10 +17,11 @@ import UniformTypeIdentifiers
 
   /// `types` and `directory` default to the GameCube shelf's: any file, opening on the Games folder.
   /// The Wii U tab also allows folders (installed games and updates are folders).
-  static func present(types: [UTType] = [.data], directory: URL? = nil, onPick: @escaping ([URL]) -> Void) {
+  static func present(types: [UTType] = [.data], directory: URL? = nil, allowsMultiple: Bool = true,
+                      onPick: @escaping ([URL]) -> Void) {
     guard active == nil, let presenter = topViewController() else { return }
     let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
-    picker.allowsMultipleSelection = true
+    picker.allowsMultipleSelection = allowsMultiple
     picker.shouldShowFileExtensions = true
     picker.directoryURL = directory ?? URL(fileURLWithPath: UserFolderUtil.getSoftwareFolder(), isDirectory: true)
     let delegate = GameFilePicker(onPick: onPick)

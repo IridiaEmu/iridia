@@ -100,6 +100,7 @@ struct IridiaPauseSheet: View {
       }
 
       if game.isWiiTitle { wiiControlsRow }
+      if discs.count > 1 { discRow }
 
       HStack(spacing: 12) {
         Button(action: actions.openSettings) {
@@ -182,6 +183,47 @@ struct IridiaPauseSheet: View {
       .background(surface(22))
     }
     .accessibilityLabel(String(format: L("Controls: %@"), choice.title))
+  }
+
+  private var discs: [TVGameItem] { DiscChangeMenu.discs(for: game) }
+
+  /// Games on more than one disc: pick the disc to put in, like opening the console's lid.
+  private var discRow: some View {
+    let current = TVEmulationBridge.currentDiscNumber()
+    let resume = actions.resume
+    return Menu {
+      ForEach(discs, id: \.filePath) { disc in
+        Button { DiscChangeMenu.change(to: disc, then: resume) } label: {
+          if disc.discNumber == current {
+            Label(DiscSet.discName(disc.discNumber), systemImage: "checkmark")
+          } else {
+            Text(DiscSet.discName(disc.discNumber))
+          }
+        }
+        .disabled(disc.discNumber == current)
+      }
+      Divider()
+      Button { DiscChangeMenu.chooseFile(for: game, then: resume) } label: {
+        Label(L("Choose a File…"), systemImage: "folder")
+      }
+    } label: {
+      HStack(spacing: 10) {
+        Image(systemName: "opticaldisc")
+          .font(.system(size: 18, weight: .semibold))
+          .foregroundStyle(iconTint)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(L("Change Disc")).font(.system(size: 12, weight: .medium)).foregroundStyle(soft)
+          Text(current >= 0 ? DiscSet.discName(current) : L("No disc")).font(.system(size: 15, weight: .semibold)).foregroundStyle(ink).lineLimit(1)
+        }
+        Spacer()
+        Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(soft)
+      }
+      .padding(.horizontal, 16)
+      .frame(maxWidth: .infinity, minHeight: 54)
+      .background(surface(22))
+    }
+    .menuOrder(.fixed)
+    .accessibilityLabel(L("Change Disc"))
   }
 
   private func tile(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {

@@ -11,6 +11,14 @@ enum IncomingFiles {
   @MainActor static func open(_ url: URL, inPlace: Bool) {
     // On a cold launch the library needs a moment to come up, so the import's alerts have somewhere to show.
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+      #if canImport(IridiaCtrCore)
+      if CtrModel.openExtensions.contains(url.pathExtension.lowercased()) {
+        HomeRouter.shared.select(.ctr)
+        CtrModel.shared.start()
+        CtrModel.shared.add([url])
+        return
+      }
+      #endif
       GameImport.add([url], from: .current, incoming: !inPlace)
     }
   }

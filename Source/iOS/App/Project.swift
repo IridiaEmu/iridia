@@ -22,6 +22,9 @@ let APP_EMBEDS_APPEX = false
 // gc-emu: the JIT acquisition layer (JitManager, StikDebug launcher, JitStreamer,
 // ptrace/debugger tricks) is not compiled into App Store builds at all.
 let gcemuNoJitExcluded: [Path] = ["Common/Jit/**", "Common/Services/JitAcquisitionService.swift"]
+// 3DS is on from 1.3. `TUIST_IRIDIA3DS=0 tuist generate` builds the app without the 3DS core and its screens.
+let iridia3DS = Environment.iridia3ds.getBoolean(default: true)
+let ctrExcluded: [Path] = iridia3DS ? [] : ["Common/Swift/CTR/**"]
 
 let projectBase: SettingsDictionary = [
     "CLANG_CXX_LANGUAGE_STANDARD": "c++23",  // 2603: Dolphin headers use std::to_underlying / C++23 string_view,
@@ -30,7 +33,7 @@ let projectBase: SettingsDictionary = [
     // architecture macros; the app's ObjC++ bridges include Dolphin headers without CMake.
     // gc-emu: GCEMU_NO_JIT compiles out every JIT / StikDebug / debugger path (App Store build).
     "GCC_PREPROCESSOR_DEFINITIONS": "$(inherited) _M_ARM_64=1 _ARCH_64=1 GCEMU_NO_JIT=1",
-    "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) GCEMU_NO_JIT",
+    "SWIFT_ACTIVE_COMPILATION_CONDITIONS": iridia3DS ? "$(inherited) GCEMU_NO_JIT IRIDIA_3DS" : "$(inherited) GCEMU_NO_JIT",
     "ENABLE_BITCODE": "NO",
     "EXCLUDED_ARCHS": "i386 armv7 x86_64",
     "GCC_C_LANGUAGE_STANDARD": "gnu11",
@@ -282,7 +285,8 @@ let Iridia = Target.target(
     product: .app,
     bundleId: "com.joemattiello.Iridia", // placeholder; real per-config ids set in appConfigs
     deploymentTargets: .multiplatform(iOS: "26.0", tvOS: "17.0"),  // gc-emu: our minimum is iOS 26
-    infoPlist: .file(path: "DolphiniOS/Info.plist"),
+    // The 3DS build adds the 3DS file types (scripts/make_3ds_plist.py writes Info-3DS.plist from Info.plist).
+    infoPlist: .file(path: iridia3DS ? "DolphiniOS/Info-3DS.plist" : "DolphiniOS/Info.plist"),
     sources: [
         // The legacy ObjC/UIKit settings view controllers under Common/UI/Settings/ are the
         // iOS-only settings UI. They use UIKit APIs that are unavailable on tvOS (UISlider,
@@ -298,7 +302,7 @@ let Iridia = Target.target(
         // the app (ControllerExtensions, EmulationScreen, PauseMenuView, PauseGestureTracker).
         // In the original pbxproj it is a membershipEXCEPTION on the appex's "Activity" synchronized
         // folder — i.e. EXCLUDED from the appex, kept in the app. So it stays in the app glob.
-        .glob("Common/**/*.{swift,h}", excluding: gcemuNoJitExcluded),
+        .glob("Common/**/*.{swift,h}", excluding: gcemuNoJitExcluded + ctrExcluded),
         // PGOFlush.c (the Iridia PGO profile-flush shim) is the only plain C source in the app.
         // The {m,mm} globs below don't match *.c, so include it explicitly. Unconditional: the
         // shim must build on both iOS and tvOS (its weak __llvm_profile_* refs no-op on a
@@ -311,14 +315,14 @@ let Iridia = Target.target(
         .glob("Common/**/*.metal"),
         .glob(
             "Common/**/*.{m,mm}",
-            excluding: ["Common/UI/Settings/**/*.{m,mm}"] + gcemuNoJitExcluded
+            excluding: ["Common/UI/Settings/**/*.{m,mm}"] + gcemuNoJitExcluded + ctrExcluded
         ),
         .glob(
             "Common/UI/Settings/**/*.{m,mm}",
             compilationCondition: .when([.ios, .catalyst])
         ),
     ],
-    resources: [
+    resources: .resources([
         "DolphiniOS/Assets.xcassets",
         "DolphiniOS/PrivacyInfo.xcprivacy",   // gc-emu: app privacy manifest (no tracking, no data collected)
         "Common/Assets.xcassets",
@@ -343,7 +347,7 @@ let Iridia = Target.target(
         "Project/Assets/cacert.pem",
         .folderReference(path: "../../../Data/Sys"),
         .folderReference(path: "Project/Assets/compiled_shaders"),
-    ],
+    ] + (iridia3DS ? ["Common/Swift/CTR/Localization/*.lproj/**"] : [])),
     entitlements: nil, // per-config via CODE_SIGN_ENTITLEMENTS in appConfigs
     scripts: preScripts + [],
     dependencies: [
@@ -358,6 +362,7 @@ let Iridia = Target.target(
         .xcframework(path: "../../../Externals/MoltenVK-iOS/MoltenVK.xcframework", condition: .when([.ios])),
         // gc-emu: the Wii U core (Cemu, interpreter only), built by Externals/Cemu/ios/build_core.sh. iPhone and iPad only.
         .xcframework(path: "../../../build/xcframework/IridiaCafeCore.xcframework", condition: .when([.ios])),
+    ] + (iridia3DS ? [.xcframework(path: "../../../build/xcframework/IridiaCtrCore.xcframework", condition: .when([.ios]))] : []) + [
         .package(product: "PVWebServer"),
         // WS-4 nearby sharing + continuity handoff. Depends on PVSyncRules (the
         // shared "what may leave the device" table) and on PVWebServer, whose route
@@ -412,7 +417,7 @@ let Iridia = Target.target(
             "ENABLE_STRICT_OBJC_MSGSEND": "NO",
             "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
             "GENERATE_INFOPLIST_FILE": "YES",
-            "INFOPLIST_FILE": "DolphiniOS/Info.plist",
+            "INFOPLIST_FILE": .string(iridia3DS ? "DolphiniOS/Info-3DS.plist" : "DolphiniOS/Info.plist"),
             "INFOPLIST_FILE[sdk=appletv*]": "DolphiniOS/Info-TV.plist",
             "INFOPLIST_KEY_GCSupportsControllerUserInteraction": "YES",
             "INFOPLIST_KEY_GCSupportsGameMode": "YES",
@@ -436,8 +441,8 @@ let Iridia = Target.target(
             // the quote-include search path. $(inherited) is load-bearing: it keeps
             // Common.xcconfig's Core/** + Library paths (target base outranks the xcconfig).
             "USER_HEADER_SEARCH_PATHS": ["$(inherited)", "$(SRCROOT)/Common/**", "$(SRCROOT)/DolphiniOS/**"],
-            "MARKETING_VERSION": "1.2.7",
-            "CURRENT_PROJECT_VERSION": "34",
+            "MARKETING_VERSION": "1.3",
+            "CURRENT_PROJECT_VERSION": "37",
             // Literal name (not $(TARGET_NAME)): Tuist resolves PRODUCT_NAME at generate time;
             // scheme-specific home-screen labels stay on DOL_APP_DISPLAY_NAME in preset xcconfigs.
             "PRODUCT_NAME": "Iridia",
@@ -611,8 +616,8 @@ func extensionTarget(
                 "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
                 "TARGETED_DEVICE_FAMILY": .string(deviceFamily),
                 "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"],
-                "MARKETING_VERSION": "1.2.7",
-                "CURRENT_PROJECT_VERSION": "34",
+                "MARKETING_VERSION": "1.3",
+                "CURRENT_PROJECT_VERSION": "37",
                 // DEVIATION from brief: without this, Tuist does NOT merge the partial
                 // Info.plist with generated CFBundleIdentifier/CFBundleExecutable/etc:
                 // it copies the .file() plist as-is (INFOPLIST_FILE alone, no

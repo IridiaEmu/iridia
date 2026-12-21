@@ -36,6 +36,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // once, here, instead of per-`EmulationScreen`-appearance so a navigation transition can
     // never leave two observers racing to consume the one-shot "Start Fresh" flag.
     SaveStateService.installDidStartObserver()
+    #if os(iOS)
+    DiscChangeMenu.installStateDiscObserver()
+    #endif
     PauseArbiter.shared.installObservers()
 
     #if os(iOS)

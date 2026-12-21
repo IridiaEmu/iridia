@@ -86,7 +86,7 @@ void DVDThread::DoState(PointerWrap& p)
     if (had_disc)
       PanicAlertFmtT("An inserted disc was expected but not found.");
     else
-      m_disc.reset();
+      SetDisc(nullptr);
   }
 
   // TODO: Savestates can be smaller if the buffers of results aren't saved,
@@ -104,11 +104,20 @@ void DVDThread::SetDisc(std::unique_ptr<DiscIO::Volume> disc)
 {
   WaitUntilIdle();
   m_disc = std::move(disc);
+  m_disc_number = m_disc ? m_disc->GetDiscNumber().value_or(0) : -1;
 }
 
 bool DVDThread::HasDisc() const
 {
   return m_disc != nullptr;
+}
+
+std::optional<u8> DVDThread::GetDiscNumber() const
+{
+  const int number = m_disc_number;
+  if (number < 0)
+    return std::nullopt;
+  return static_cast<u8>(number);
 }
 
 bool DVDThread::HasWiiHashes() const

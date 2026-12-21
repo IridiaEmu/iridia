@@ -73,6 +73,15 @@ class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
     parent.view.addSubview(host.view)
     host.didMove(toParent: parent)
 #endif
+#if canImport(IridiaCtrCore)
+    let ctr = UIHostingController(rootView: CtrExternalScreenView())
+    ctr.view.backgroundColor = .clear
+    ctr.view.frame = parent.view.bounds
+    ctr.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    parent.addChild(ctr)
+    parent.view.addSubview(ctr.view)
+    ctr.didMove(toParent: parent)
+#endif
     ExternalScreen.shared.setConnected(true)
   }
 #endif

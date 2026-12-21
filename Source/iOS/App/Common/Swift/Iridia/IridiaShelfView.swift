@@ -121,7 +121,9 @@ struct IridiaShelfView: View {
     let played = LastPlayedStore.all()
     return games.sorted {
       let a = played[$0.gameID] ?? .distantPast, b = played[$1.gameID] ?? .distantPast
-      return a != b ? a > b : $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+      if a != b { return a > b }
+      let byTitle = $0.title.localizedCaseInsensitiveCompare($1.title)
+      return byTitle != .orderedSame ? byTitle == .orderedAscending : $0.discNumber < $1.discNumber
     }
   }
 
@@ -339,7 +341,7 @@ struct IridiaShelfView: View {
       WiiGameCase(item: item, isCentred: item.filePath == current?.filePath, coverVersion: coverVersion)
         .frame(width: 214, height: 300)
     } else {
-      GlassCase(item: item, isCentred: item.filePath == current?.filePath, coverVersion: coverVersion)
+      GlassCase(item: item, disc: DiscSet.label(for: item, in: games), isCentred: item.filePath == current?.filePath, coverVersion: coverVersion)
     }
   }
 
@@ -376,7 +378,8 @@ struct IridiaShelfView: View {
             }
             // Outside the case's tap and long press, so a tap on it never starts the game.
             .overlay(alignment: .topTrailing) {
-              ShelfMoreButton(title: isWii ? WiiGameCase.displayTitle(item) : item.title,
+              ShelfMoreButton(title: [isWii ? WiiGameCase.displayTitle(item) : item.title, DiscSet.label(for: item, in: games)]
+                                .compactMap { $0 }.joined(separator: ", "),
                               ink: style.title, scale: max(1, u)) { gameMenu(item) }
             }
             .scrollTransition(.interactive, axis: .horizontal) { view, phase in
@@ -520,6 +523,7 @@ struct IridiaShelfView: View {
 
   private func subtitle(for item: TVGameItem) -> String {
     var parts: [String] = []
+    if let disc = DiscSet.label(for: item, in: games) { parts.append(disc) }
     if let date = LastPlayedStore.lastPlayed(gameID: item.gameID) {
       let f = RelativeDateTimeFormatter()
       f.unitsStyle = .full
@@ -569,6 +573,7 @@ extension View {
 /// One game on the shelf: a thick glass slab with the cover (or the Iridia cube) inside.
 private struct GlassCase: View {
   let item: TVGameItem
+  let disc: String?
   let isCentred: Bool
 
   /// Redraws when a cover is chosen or removed (the item's image changes in place).
@@ -606,6 +611,16 @@ private struct GlassCase: View {
             .padding(.horizontal, 14)
         }
       }
+      if let disc {
+        Text(disc)
+          .font(.system(size: 13, weight: .bold))
+          .foregroundStyle(.white)
+          .padding(.horizontal, 10).frame(height: 24)
+          .background(Capsule().fill(Color(red: 0.19, green: 0.14, blue: 0.47).opacity(0.85)))
+          .overlay(Capsule().strokeBorder(.white.opacity(0.5), lineWidth: 1))
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+          .padding(14)
+      }
       // Glass: a bright bevel on top, a sheen across the upper half.
       RoundedRectangle(cornerRadius: 22, style: .continuous)
         .strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.12), Color(red: 0.6, green: 0.5, blue: 1.0).opacity(0.35)],
@@ -618,7 +633,7 @@ private struct GlassCase: View {
     .shadow(color: .black.opacity(0.55), radius: 22, y: 18)
     .shadow(color: Color(red: 0.59, green: 0.51, blue: 1.0).opacity(isCentred ? 0.35 : 0), radius: 26)
     .accessibilityElement(children: .combine)
-    .accessibilityLabel(item.title)
+    .accessibilityLabel(disc.map { "\(item.title), \($0)" } ?? item.title)
     .accessibilityAddTraits(.isButton)
   }
 }

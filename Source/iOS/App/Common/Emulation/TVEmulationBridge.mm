@@ -16,6 +16,7 @@
 // C++ Core host messaging
 #include <atomic>
 #include <mutex>
+#include "Core/HW/DVD/DVDInterface.h"
 #include "Core/HW/ProcessorInterface.h"
 #include "Core/Host.h"
 #include "Core/Core.h"
@@ -126,6 +127,7 @@ static bool StateOperationAllowed(Core::System& system, const char* operation)
       State::SaveAs(Core::System::GetInstance(), std::string(autoPath.UTF8String));  // 2603: no wait flag
     }
   }
+  [DiscSet rememberRunningDisc:[self currentDiscNumber]];
   // A clean exit is proof the resume/boot-into-state load earlier this session (if
   // any) did not take the app down, so it is safe to auto-resume again next launch.
   [BootWatchdog clear];
@@ -211,14 +213,57 @@ static void RunPauseRequestAsync(Core::State from, Core::State to) {
   [[EmulationCoordinator shared] registerMainDisplayView:view];
 }
 
++ (void)initialize {
+  if (self != [TVEmulationBridge class])
+    return;
+  State::SetOnDiscMissingCallback([](u8 disc_number) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [[NSNotificationCenter defaultCenter] postNotificationName:@"IridiaStateNeedsDisc"
+                                                          object:nil
+                                                        userInfo:@{ @"disc": @(disc_number) }];
+    });
+  });
+}
+
 + (void)launchGameAtPath:(NSString*)path {
   if (path.length == 0) return;
   EmulationBootParameter* p = [EmulationBootParameter new];
   p.bootType = EmulationBootTypeFile;
   p.path = path;
+  p.discPaths = [DiscSet bootPathsFor:path];
   NSString* lower = path.lowercaseString;
   p.isNKit = [lower hasSuffix:@".nkit.iso"] || [lower hasSuffix:@".nkit.gcz"] || [lower hasSuffix:@".nkit"]; // best-effort
   [[EmulationCoordinator shared] runEmulationWithBootParameter:p];
+}
+
++ (void)changeDiscToPath:(NSString*)path {
+  if (path.length == 0)
+    return;
+  std::string p(path.UTF8String);
+  Core::QueueHostJob([p](Core::System& system) {
+    if (!Core::IsRunning(system))
+      return;
+    Core::RunOnCPUThread(system, [&system, p] {
+      auto& dvd = system.GetDVDInterface();
+      if (!dvd.IsDiscChangePending())
+        dvd.ChangeDisc(Core::CPUThreadGuard{system}, p);
+    });
+  });
+}
+
++ (NSInteger)currentDiscNumber {
+  auto& system = Core::System::GetInstance();
+  if (Core::IsUninitialized(system))
+    return -1;
+  const std::optional<u8> number = system.GetDVDInterface().GetInsertedDiscNumber();
+  return number ? *number : -1;
+}
+
++ (NSInteger)discNumberOfStateAtPath:(NSString*)path {
+  if (path.length == 0)
+    return -1;
+  const std::optional<u8> number = State::GetDiscNumberOfStateFile(path.UTF8String);
+  return number ? *number : -1;
 }
 
 + (BOOL)isRunning {

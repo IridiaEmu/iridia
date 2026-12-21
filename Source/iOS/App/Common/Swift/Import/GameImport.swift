@@ -33,6 +33,9 @@ enum GameSystem: CaseIterable {
     case .gameCube: return .gameCube
     case .wii: return .wii
     case .wiiU: return .wiiU
+    #if canImport(IridiaCtrCore)
+    case .ctr: return .gameCube
+    #endif
     }
   }
 }

@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
 #include <type_traits>
 
@@ -106,6 +107,15 @@ void UndoLoadState(Core::System& system);
 // for calling back into UI code without introducing a dependency on it in core
 using AfterLoadCallbackFunc = std::function<void()>;
 void SetOnAfterLoadCallback(AfterLoadCallbackFunc callback);
+
+// Which disc of the game the state was made on (0 for disc 1), or nullopt for states made
+// without a disc or before this was recorded.
+std::optional<u8> GetDiscNumberOfStateFile(const std::string& filename);
+std::optional<u8> GetDiscNumberFromHeader(const StateHeaderLegacy& header);
+
+// Called on the CPU thread when a state needs a disc that isn't in the auto change list.
+using DiscMissingCallbackFunc = std::function<void(u8 disc_number)>;
+void SetOnDiscMissingCallback(DiscMissingCallbackFunc callback);
 
 u32 GetVersion();
 }  // namespace State

@@ -256,6 +256,7 @@ struct WiiUPlayView: View {
       input.stop()
       WiiUMotion.shared.stop()
       freePlay.end()
+      ReviewPrompt.gameEnded()
     }
     .onChange(of: screens.prefs.motion) { _, _ in applyMotion() }
     .onChange(of: showPause) { _, _ in applyPause() }
@@ -302,7 +303,7 @@ struct WiiUPlayView: View {
     let main = hidden ? CGRect(x: 0, y: 0, width: 1, height: 1) : layout.main
     // the main view is never rebuilt (the game draws into it); only its frame changes
     WiiUMetalHost(game: game, showsGamePad: initialMainShowsGamePad ?? (layout.mainShows == .gamePad),
-                  onLaunched: { freePlay.begin() }, error: $error)
+                  onLaunched: { freePlay.begin(); ReviewPrompt.gameStarted() }, error: $error)
       .overlay { if !external.wiiUPictureReady { Color.black.allowsHitTesting(false) } }
       .overlay { if layout.mainShows == .gamePad && !hidden { GamePadTouchArea() } }
       .frame(width: main.width, height: main.height)

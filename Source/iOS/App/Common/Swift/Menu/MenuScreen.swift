@@ -1007,12 +1007,18 @@ private extension Array {
 /// (and everything pushed from them) match.
 enum MenuLook {
   case iridia, wii, wiiU
+  #if canImport(IridiaCtrCore)
+  case ctr
+  #endif
 
   var system: HomeSystem {
     switch self {
     case .iridia: return .gameCube
     case .wii: return .wii
     case .wiiU: return .wiiU
+    #if canImport(IridiaCtrCore)
+    case .ctr: return .ctr
+    #endif
     }
   }
 }
@@ -1052,6 +1058,13 @@ struct MenuLookStyle: ViewModifier {
       #else
       content.modifier(MenuLookStyle(look: .wii))
       #endif
+    #if canImport(IridiaCtrCore)
+    case .ctr:
+      content
+        .background(CtrTheme.stage)
+        .tint(CtrTheme.accent)
+        .foregroundStyle(CtrTheme.ink)
+    #endif
     }
   }
 }

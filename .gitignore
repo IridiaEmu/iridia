@@ -121,3 +121,8 @@ Tools/StoreTestHost/*.xcworkspace/
 /Externals/Cemu/ios/vcpkg_installed/
 /.trash/
 /Source/iOS/*/.build/
+/Externals/Azahar/build-*
+/3DS/phone/
+/build-3ds-*.log
+/build-app-3ds*
+/Tools/homebrew/iridia-discs/build/

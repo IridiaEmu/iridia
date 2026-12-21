@@ -41,6 +41,7 @@
 #include "Core/Core.h"
 #include "Core/CoreTiming.h"
 #include "Core/GeckoCode.h"
+#include "Core/HW/DVD/DVDInterface.h"
 #include "Core/HW/HW.h"
 #include "Core/HW/Memmap.h"
 #include "Core/HW/Wiimote.h"
@@ -71,6 +72,10 @@ static const u32 OUT_LEN = IN_LEN + (IN_LEN / 16) + 64 + 3;
 static unsigned char __LZO_MMODEL out[OUT_LEN];
 
 static AfterLoadCallbackFunc s_on_after_load_callback;
+static DiscMissingCallbackFunc s_on_disc_missing_callback;
+
+// Stored in the legacy header's spare bytes, so older builds still load these states.
+constexpr char DISC_NUMBER_MARK = 'D';
 
 static Common::EventHook s_flush_unsaved_data_hook;
 
@@ -92,6 +97,7 @@ struct CompressAndDumpStateArgs
   Common::UniqueBuffer<u8> buffer;
   std::string filename;
   std::shared_lock<decltype(s_state_saves_in_progress)> task_lock;
+  std::optional<u8> disc_number;
 };
 
 // Queue for compressing and writing savestates to disk.
@@ -410,11 +416,17 @@ static void CreateExtendedHeader(StateExtendedHeader& extended_header, size_t un
   // If more fields are added to StateExtendedHeader, set them here.
 }
 
-static void WriteHeadersToFile(size_t uncompressed_size, File::IOFile& f)
+static void WriteHeadersToFile(size_t uncompressed_size, std::optional<u8> disc_number,
+                               File::IOFile& f)
 {
   StateHeader header{};
   SConfig::GetInstance().GetGameID().copy(header.legacy_header.game_id,
                                           std::size(header.legacy_header.game_id));
+  if (disc_number)
+  {
+    header.legacy_header.reserved1[0] = DISC_NUMBER_MARK;
+    header.legacy_header.reserved1[1] = static_cast<char>(*disc_number);
+  }
   header.legacy_header.time = GetSystemTimeAsDouble();
 
   header.version_header.version_cookie = COOKIE_BASE + STATE_VERSION;
@@ -456,7 +468,7 @@ static void CompressAndDumpState(Core::System& system, const CompressAndDumpStat
     return;
   }
 
-  WriteHeadersToFile(buffer.size(), f);
+  WriteHeadersToFile(buffer.size(), save_args.disc_number, f);
 
   if (s_use_compression)
     CompressBufferToFile(buffer, f);
@@ -546,6 +558,7 @@ static void SaveAsFromCore(Core::System& system, std::string filename)
         .buffer = std::move(buffer),
         .filename = std::move(filename),
         .task_lock = GetStateSaveTaskLock(),
+        .disc_number = system.GetDVDInterface().GetInsertedDiscNumber(),
     };
     Core::DisplayMessage("Saving State...", 1000);
     s_compress_and_dump_thread.EmplaceItem(std::move(dump_args));
@@ -800,14 +813,36 @@ static bool ValidateHeaders(const StateHeader& header)
   return success;
 }
 
-static void LoadFileStateData(const std::string& filename, Common::UniqueBuffer<u8>& ret_data)
+static bool InsertDiscOfState(Core::System& system, const StateHeader& header)
+{
+  const std::optional<u8> needed = GetDiscNumberFromHeader(header.legacy_header);
+  auto& dvd_interface = system.GetDVDInterface();
+  if (!needed || !dvd_interface.GetInsertedDiscNumber() ||
+      dvd_interface.GetInsertedDiscNumber() == needed)
+  {
+    return true;
+  }
+  if (dvd_interface.SwapToDiscForState(Core::CPUThreadGuard{system}, *needed))
+    return true;
+
+  Core::DisplayMessage(fmt::format("This state needs disc {}", *needed + 1), 4000);
+  if (s_on_disc_missing_callback)
+    s_on_disc_missing_callback(*needed);
+  return false;
+}
+
+static void LoadFileStateData(Core::System& system, const std::string& filename,
+                              Common::UniqueBuffer<u8>& ret_data)
 {
   File::IOFile f;
   f.Open(filename, "rb");
 
   StateHeader header;
-  if (!ReadStateHeaderFromFile(header, f) || !ValidateHeaders(header))
+  if (!ReadStateHeaderFromFile(header, f) || !ValidateHeaders(header) ||
+      !InsertDiscOfState(system, header))
+  {
     return;
+  }
 
   StateExtendedHeader extended_header;
   if (!f.ReadArray(&extended_header.base_header, 1))
@@ -889,11 +924,12 @@ static void LoadAsFromCore(Core::System& system, std::string filename)
 
   bool was_file_read = false;
   bool loaded_successfully = false;
+  const std::optional<u8> disc_before = system.GetDVDInterface().GetInsertedDiscNumber();
 
   // brackets here are so buffer gets freed ASAP
   {
     Common::UniqueBuffer<u8> buffer;
-    LoadFileStateData(filename, buffer);
+    LoadFileStateData(system, filename, buffer);
 
     if (!buffer.empty())
     {
@@ -901,6 +937,9 @@ static void LoadAsFromCore(Core::System& system, std::string filename)
       loaded_successfully = LoadFromBuffer(system, buffer);
     }
   }
+
+  if (!loaded_successfully && disc_before)
+    system.GetDVDInterface().SwapToDiscForState(Core::CPUThreadGuard{system}, *disc_before);
 
   if (was_file_read)
   {
@@ -945,6 +984,26 @@ void LoadAs(Core::System& system, std::string filename)
 void SetOnAfterLoadCallback(AfterLoadCallbackFunc callback)
 {
   s_on_after_load_callback = std::move(callback);
+}
+
+void SetOnDiscMissingCallback(DiscMissingCallbackFunc callback)
+{
+  s_on_disc_missing_callback = std::move(callback);
+}
+
+std::optional<u8> GetDiscNumberFromHeader(const StateHeaderLegacy& header)
+{
+  if (header.reserved1[0] != DISC_NUMBER_MARK)
+    return std::nullopt;
+  return static_cast<u8>(header.reserved1[1]);
+}
+
+std::optional<u8> GetDiscNumberOfStateFile(const std::string& filename)
+{
+  StateHeader header;
+  if (!ReadHeader(filename, header))
+    return std::nullopt;
+  return GetDiscNumberFromHeader(header.legacy_header);
 }
 
 void Init(Core::System& system)

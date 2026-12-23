@@ -310,7 +310,6 @@ struct CtrGameCard: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(game.name)
     .accessibilityAddTraits(.isButton)
-    .id(artworkVersion)
   }
 }
 

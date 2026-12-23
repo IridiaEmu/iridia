@@ -50,7 +50,7 @@ final class PadBackdropTests: XCTestCase {
   }
 
   func testKeysAreDistinct() {
-    XCTAssertEqual(Set(PadBackdrop.Console.allCases.map(\.key)).count, 3)
+    XCTAssertEqual(Set(PadBackdrop.Console.allCases.map(\.key)).count, PadBackdrop.Console.allCases.count)
   }
 
   /// GameCube purple draws the skin's own shell, untouched; the other choices use the shared styles.

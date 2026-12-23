@@ -51,6 +51,7 @@ public enum BuiltinSkins {
     items: [
       SkinItem(id: "l", input: .l, shape: .roundedRect, frame: r(14, 10, 112, 40), color: "neutral", label: "L"),
       SkinItem(id: "r", input: .r, shape: .roundedRect, frame: r(274, 10, 112, 40), color: "neutral", label: "R"),
+      SkinItem(id: "rFull", input: .rFull, shape: .pill, frame: r(196, 14, 66, 32), color: "neutral", label: "R FULL"),
       SkinItem(id: "z", input: .z, shape: .pill, frame: r(292, 52, 88, 26), color: "buttonZ", label: "Z"),
       SkinItem(id: "mainStick", input: .mainStick, shape: .stick, frame: r(18, 78, 144, 144), color: "neutral"),
       SkinItem(id: "a", input: .a, shape: .circle, frame: r(262, 124, 78, 78), color: "buttonA", label: "A"),
@@ -72,6 +73,7 @@ public enum BuiltinSkins {
     items: [
       SkinItem(id: "l", input: .l, shape: .roundedRect, frame: r(22, 16, 120, 40), color: "neutral", label: "L"),
       SkinItem(id: "r", input: .r, shape: .roundedRect, frame: r(702, 16, 120, 40), color: "neutral", label: "R"),
+      SkinItem(id: "rFull", input: .rFull, shape: .pill, frame: r(616, 20, 70, 32), color: "neutral", label: "R FULL"),
       SkinItem(id: "z", input: .z, shape: .pill, frame: r(726, 62, 96, 28), color: "buttonZ", label: "Z"),
       SkinItem(id: "mainStick", input: .mainStick, shape: .stick, frame: r(30, 92, 144, 144), color: "neutral"),
       SkinItem(id: "dpad", input: .dpad, shape: .dpad, frame: r(150, 262, 104, 104), color: "neutral"),

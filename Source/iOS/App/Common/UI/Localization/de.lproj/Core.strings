@@ -5545,6 +5545,7 @@ Further errors will be sent to the Video Backend log and Dolphin will now likely
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "Für Schultertasten, die nur klicken: wie weit ein Druck geht. 0 schaltet es aus. Lege L oder R für den vollen Klick auf eine andere Taste.";
 "Tap on L" = "Tippen auf L";
 "Tap on R" = "Tippen auf R";
+"Show R Full Button" = "Taste „R FULL“ anzeigen";
 "Full Press" = "Voller Druck";
 "A light press clicks when you slide down or press harder." = "Ein leichter Druck klickt, wenn du nach unten wischst oder fester drückst.";
 "Trigger Test" = "Schultertasten testen";

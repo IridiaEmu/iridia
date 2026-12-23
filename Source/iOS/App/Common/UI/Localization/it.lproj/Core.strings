@@ -5552,6 +5552,7 @@ Ulteriori errori verranno inviati al log Video Backend e Dolphin ora probabilmen
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "Per i grilletti che fanno solo clic: quanto va a fondo una pressione. 0 la disattiva. Assegna L o R a un altro pulsante per il clic completo.";
 "Tap on L" = "Tocco su L";
 "Tap on R" = "Tocco su R";
+"Show R Full Button" = "Mostra pulsante R FULL";
 "Full Press" = "Pressione completa";
 "A light press clicks when you slide down or press harder." = "Una pressione leggera fa clic se scorri verso il basso o premi più forte.";
 "Trigger Test" = "Prova grilletti";

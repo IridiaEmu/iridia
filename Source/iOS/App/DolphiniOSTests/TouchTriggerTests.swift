@@ -1,6 +1,7 @@
 // Copyright 2026 DolphiniOS Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+import GCControlsCore
 import GCControlsUI
 import XCTest
 
@@ -81,5 +82,52 @@ final class TouchTriggerTests: XCTestCase {
     XCTAssertEqual(GCTouchTriggerTap.r, .light)
     GCTouchTriggerTap.r = .full
     XCTAssertEqual(GCTouchTriggerTap.r, .full)
+  }
+
+  // MARK: R FULL button
+
+  private final class FakeTouch: UITouch {
+    var point = CGPoint.zero
+    override func location(in view: UIView?) -> CGPoint { point }
+    override var timestamp: TimeInterval { 1 }
+  }
+
+  /// The center of an item in a pad that has room for its layout at full size.
+  private func pad(_ orientation: SkinOrientation, fullR: Bool) -> (Pad, CGPoint) {
+    let layout = BuiltinSkins.default.layout(orientation)
+    let view = Pad(frame: CGRect(x: 0, y: 0, width: layout.mappingSize.width, height: layout.mappingSize.height))
+    view.store = PadStateStore()
+    view.orientation = orientation
+    view.settings.hapticsEnabled = false
+    view.settings.showsFullR = fullR
+    view.layoutIfNeeded()
+    let frame = layout.items.first { $0.input == .rFull }!.frame
+    return (view, CGPoint(x: frame.midX, y: frame.midY))
+  }
+
+  func test_rFull_pressesRAllTheWayInOneTap_andLetsGo() {
+    for orientation in SkinOrientation.allCases {
+      let (view, center) = pad(orientation, fullR: true)
+      var state = PadState.neutral
+      view.onStateChange = { state = PadState(packed: $0) }
+      let touch = FakeTouch()
+      touch.point = center
+      view.touchesBegan([touch], with: nil)
+      XCTAssertEqual(state.triggerR, 255)
+      XCTAssertTrue(state.buttons.contains(.r))
+      view.touchesEnded([touch], with: nil)
+      XCTAssertEqual(state.triggerR, 0)
+      XCTAssertFalse(state.buttons.contains(.r))
+    }
+  }
+
+  func test_rFull_isHiddenUnlessChosen() {
+    for orientation in SkinOrientation.allCases {
+      let (view, center) = pad(orientation, fullR: false)
+      let shown = pad(orientation, fullR: true).0
+      XCTAssertEqual(view.controlFrames.count, shown.controlFrames.count - 1)
+      XCTAssertFalse(view.controlFrames.contains { $0.contains(center) })
+    }
+    XCTAssertFalse(TouchControllerSettings().showsFullR)
   }
 }

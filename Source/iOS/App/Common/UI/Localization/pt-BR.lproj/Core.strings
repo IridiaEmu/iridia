@@ -5547,6 +5547,7 @@ Erros subsequentes serão encaminhados ao log 'Video Backend' e o Dolphin provav
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "Para gatilhos que só clicam: quanto uma pressão vai fundo. 0 desliga. Atribua L ou R a outro botão para o clique completo.";
 "Tap on L" = "Toque no L";
 "Tap on R" = "Toque no R";
+"Show R Full Button" = "Mostrar botão R FULL";
 "Full Press" = "Pressão total";
 "A light press clicks when you slide down or press harder." = "Uma pressão leve clica quando você desliza para baixo ou pressiona mais forte.";
 "Trigger Test" = "Teste dos gatilhos";

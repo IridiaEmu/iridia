@@ -16,6 +16,7 @@ import UIKit
 enum GCTouchTriggerTap {
   static let lKey = "gc_touch_l_tap"
   static let rKey = "gc_touch_r_tap"
+  static let fullRKey = "gc_touch_r_full_button"
 
   static var l: TriggerTap {
     get { UserDefaults.standard.string(forKey: lKey).flatMap(TriggerTap.init(rawValue:)) ?? .full }
@@ -25,6 +26,12 @@ enum GCTouchTriggerTap {
   static var r: TriggerTap {
     get { UserDefaults.standard.string(forKey: rKey).flatMap(TriggerTap.init(rawValue:)) ?? .light }
     set { UserDefaults.standard.set(newValue.rawValue, forKey: rKey) }
+  }
+
+  /// Whether the extra R FULL button shows. Off unless chosen.
+  static var showsFullR: Bool {
+    get { UserDefaults.standard.bool(forKey: fullRKey) }
+    set { UserDefaults.standard.set(newValue, forKey: fullRKey) }
   }
 }
 
@@ -98,6 +105,7 @@ final class GCEmuTouchPadView: UIView {
     pad.settings.hapticsEnabled = IridiaHaptics.enabled
     pad.settings.lTap = GCTouchTriggerTap.l
     pad.settings.rTap = GCTouchTriggerTap.r
+    pad.settings.showsFullR = GCTouchTriggerTap.showsFullR
     pad.shellStyle = PadBackdrop.gameCubeShellStyle()
     addSubview(pad)
     observeLayoutChanges()
@@ -111,6 +119,7 @@ final class GCEmuTouchPadView: UIView {
         settings.hapticsEnabled = IridiaHaptics.enabled
         settings.lTap = GCTouchTriggerTap.l
         settings.rTap = GCTouchTriggerTap.r
+        settings.showsFullR = GCTouchTriggerTap.showsFullR
         if settings != self.pad.settings { self.pad.settings = settings }
         self.pad.shellStyle = PadBackdrop.gameCubeShellStyle()
       }

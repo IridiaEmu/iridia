@@ -34,6 +34,20 @@ final class CtrFileCheckTests: XCTestCase {
     XCTAssertFalse(CtrFileCheck.isCut(header: h, fileSize: (512 << 20) + 4096), "trailing bytes are fine")
   }
 
+  func testTrimmedCardDumpIsNotCut() {
+    let h = header { h in
+      h.replaceSubrange(0x100..<0x104, with: Array("NCSD".utf8))
+      put(0x40_0000, at: 0x104, in: &h)  // a 2 GB card
+      put(0x4000, at: 0x120, in: &h)     // game partition at 8 MB, 300 MB long
+      put(0x9_6000, at: 0x124, in: &h)
+      put(0x9_A000, at: 0x128, in: &h)   // manual partition right after it, 1 MB long
+      put(0x800, at: 0x12C, in: &h)
+    }
+    let end: UInt64 = (0x9_A000 + 0x800) * 0x200
+    XCTAssertFalse(CtrFileCheck.isCut(header: h, fileSize: end), "a trimmed dump ends where its last partition does")
+    XCTAssertTrue(CtrFileCheck.isCut(header: h, fileSize: end - 0x200))
+  }
+
   func testProgramCutShortIsFound() {
     let h = ncsd(units: 0x800, magic: "NCCH")
     XCTAssertTrue(CtrFileCheck.isCut(header: h, fileSize: 0x800 * 0x200 - 1))

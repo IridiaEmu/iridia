@@ -46,3 +46,7 @@
 "3DS games" = "3DS 게임";
 "3DS homebrew" = "3DS 홈브루";
 "3DS support is experimental. Games may run slowly or show glitches. Based on Azahar (GPLv3)." = "3DS 지원은 실험적 기능입니다. 게임이 느리게 실행되거나 그래픽 오류가 생길 수 있습니다. Azahar(GPLv3) 기반입니다.";
+"Face buttons" = "액션 버튼";
+"Same letters as my controller" = "컨트롤러에 적힌 글자대로";
+"Same places as on a 3DS" = "3DS와 같은 위치";
+"Same letters: the button marked A plays A. Same places: the right button plays A, like on a 3DS." = "글자대로: A가 적힌 버튼이 A가 됩니다. 같은 위치: 3DS처럼 오른쪽 버튼이 A가 됩니다.";

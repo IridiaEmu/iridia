@@ -5439,6 +5439,7 @@ Further errors will be sent to the Video Backend log and Dolphin will now likely
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click.";
 "Tap on L" = "Tap on L";
 "Tap on R" = "Tap on R";
+"Show R Full Button" = "Show R Full Button";
 "Full Press" = "Full Press";
 "A light press clicks when you slide down or press harder." = "A light press clicks when you slide down or press harder.";
 "Trigger Test" = "Trigger Test";

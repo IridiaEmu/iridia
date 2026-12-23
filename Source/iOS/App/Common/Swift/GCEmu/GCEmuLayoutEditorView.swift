@@ -15,6 +15,7 @@ struct GCEmuLayoutEditorView: View {
   @State private var resetToken = 0
   @State private var lTap = GCTouchTriggerTap.l
   @State private var rTap = GCTouchTriggerTap.r
+  @State private var showsFullR = GCTouchTriggerTap.showsFullR
 
   var body: some View {
     ZStack {
@@ -78,6 +79,7 @@ struct GCEmuLayoutEditorView: View {
         Text(L("Full Press")).tag(TriggerTap.full)
         Text(L("Light Press")).tag(TriggerTap.light)
       }
+      Toggle(L("Show R Full Button"), isOn: Binding(get: { showsFullR }, set: { showsFullR = $0; GCTouchTriggerTap.showsFullR = $0 }))
       Text(L("A light press clicks when you slide down or press harder."))
     } label: {
       Label(L("Triggers"), systemImage: "l.button.roundedbottom.horizontal")

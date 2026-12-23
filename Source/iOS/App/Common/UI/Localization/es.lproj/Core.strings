@@ -5543,6 +5543,7 @@ Se enviará más información de los errores al registro del motor de vídeo y e
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "Para gatillos que solo hacen clic: cuánto se pulsa. 0 lo desactiva. Asigna L o R a otro botón para el clic completo.";
 "Tap on L" = "Al tocar L";
 "Tap on R" = "Al tocar R";
+"Show R Full Button" = "Mostrar botón R FULL";
 "Full Press" = "Pulsación completa";
 "A light press clicks when you slide down or press harder." = "Una pulsación ligera hace clic si deslizas hacia abajo o presionas más fuerte.";
 "Trigger Test" = "Prueba de gatillos";

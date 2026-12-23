@@ -89,7 +89,8 @@ final class CtrInput: ObservableObject {
     var menuCombo = false
     for controller in GCController.controllers() {
       guard let g = controller.extendedGamepad else { continue }
-      for key in CtrButtonMap.keys where map.button(for: key).isPressed(g) { buttons |= key.bit }
+      let nintendo = CtrButtonMap.isNintendo(controller)
+      for key in CtrButtonMap.keys where map.button(for: key, nintendo: nintendo).isPressed(g) { buttons |= key.bit }
       if g.dpad.up.isPressed { buttons |= CtrKey.up.bit }
       if g.dpad.down.isPressed { buttons |= CtrKey.down.bit }
       if g.dpad.left.isPressed { buttons |= CtrKey.left.bit }

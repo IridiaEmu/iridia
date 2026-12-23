@@ -5549,6 +5549,7 @@ Further errors will be sent to the Video Backend log and Dolphin will now likely
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "켜짐과 꺼짐만 있는 트리거용: 눌렀을 때의 깊이입니다. 0이면 꺼집니다. 끝까지 누르기(클릭)는 L 또는 R을 다른 버튼에 지정하세요.";
 "Tap on L" = "L을 탭할 때";
 "Tap on R" = "R을 탭할 때";
+"Show R Full Button" = "R FULL 버튼 표시";
 "Full Press" = "끝까지 누르기";
 "A light press clicks when you slide down or press harder." = "가볍게 누른 뒤 아래로 밀거나 더 세게 누르면 클릭됩니다.";
 "Trigger Test" = "트리거 테스트";

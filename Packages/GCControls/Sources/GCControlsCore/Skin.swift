@@ -27,6 +27,7 @@ public enum SkinInput: String, Codable, Sendable, CaseIterable {
   case a, b, x, y, z, start
   case dpad, mainStick, cStick
   case l, r
+  case rFull  // R all the way down in one tap; optional
   case menu  // app menu; not a GameCube input
   case logo  // decoration only
 
@@ -37,6 +38,7 @@ public enum SkinInput: String, Codable, Sendable, CaseIterable {
     case .x: .x
     case .y: .y
     case .z: .z
+    case .rFull: .r
     case .start: .start
     default: nil
     }

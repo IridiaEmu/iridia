@@ -188,5 +188,24 @@ final class CtrLayoutTests: XCTestCase {
       }
     }
   }
+
+  func testFaceButtonsMatchTheControllersLettersByDefault() {
+    let map = CtrButtonMap()
+    XCTAssertEqual(map.button(for: .a, nintendo: false), .south)
+    XCTAssertEqual(map.button(for: .b, nintendo: false), .east)
+    XCTAssertEqual(map.button(for: .x, nintendo: false), .west)
+    XCTAssertEqual(map.button(for: .y, nintendo: false), .north)
+    XCTAssertEqual(map.button(for: .a, nintendo: true), .east, "a Nintendo controller's A already sits on the right")
+    XCTAssertEqual(map.button(for: .l, nintendo: false), .l1)
+  }
+
+  func testFaceButtonsCanUseTheThreeDSPlaces() {
+    var map = CtrButtonMap()
+    map.matchLetters = false
+    XCTAssertEqual(map.button(for: .a, nintendo: false), .east)
+    XCTAssertEqual(map.button(for: .b, nintendo: false), .south)
+    map.buttons[CtrKey.a.rawValue] = .r2
+    XCTAssertEqual(map.button(for: .a, nintendo: false), .r2, "a button the player chose wins")
+  }
 }
 #endif

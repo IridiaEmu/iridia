@@ -5553,6 +5553,7 @@ D'autres erreurs vont être envoyées au journal du moteur graphique et Dolphin 
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "Pour les déclencheurs qui ne font que cliquer : la profondeur d'une pression. 0 la désactive. Associez L ou R à un autre bouton pour le clic complet.";
 "Tap on L" = "Toucher L";
 "Tap on R" = "Toucher R";
+"Show R Full Button" = "Afficher le bouton R FULL";
 "Full Press" = "Pression complète";
 "A light press clicks when you slide down or press harder." = "Une pression légère clique quand vous glissez vers le bas ou appuyez plus fort.";
 "Trigger Test" = "Test des déclencheurs";

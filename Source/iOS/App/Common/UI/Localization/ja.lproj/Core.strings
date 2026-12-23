@@ -5456,6 +5456,7 @@ Further errors will be sent to the Video Backend log and Dolphin will now likely
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "オンとオフしかないトリガー用：押したときの深さです。0 でオフ。奥までのクリックは、L か R を別のボタンに割り当ててください。";
 "Tap on L" = "L をタップしたとき";
 "Tap on R" = "R をタップしたとき";
+"Show R Full Button" = "R FULLボタンを表示";
 "Full Press" = "奥まで押す";
 "A light press clicks when you slide down or press harder." = "軽く押したあと、下にスライドするか強く押すとクリックになります。";
 "Trigger Test" = "トリガーのテスト";

@@ -21,6 +21,11 @@ final class BugReportTests: XCTestCase {
     XCTAssertFalse(text.contains(L("Game") + ":"))
   }
 
+  func testVersionWithoutPatchNumberIsRead() {
+    XCTAssertEqual(DOLAppVersion(shortVersion: "1.3", version: "37", buildSource: .official).userFacing, "1.3.0 (37)")
+    XCTAssertEqual(DOLAppVersion(shortVersion: "1.3.1", version: "38", buildSource: .official).userFacing, "1.3.1 (38)")
+  }
+
   func testMailURLCarriesTheReport() throws {
     let url = try XCTUnwrap(BugReport.mailURL(body: "line one\nline two"))
     let items = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)

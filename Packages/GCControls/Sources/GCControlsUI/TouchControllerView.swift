@@ -26,6 +26,8 @@ public struct TouchControllerSettings: Equatable, Sendable {
   /// is pressed (spraying while walking in Sunshine).
   public var lTap = TriggerTap.full
   public var rTap = TriggerTap.light
+  /// Shows the extra button that presses R all the way in one tap.
+  public var showsFullR = false
   public var stick = AnalogSettings.touchDefault
   public var player = 0
   public init() {}
@@ -40,7 +42,9 @@ public final class TouchControllerView: UIView {
   public var shellStyle: ShellStyle? { didSet { if oldValue != shellStyle { shellKey = nil; setNeedsLayout() } } }
   public var orientation: SkinOrientation = .portrait { didSet { if oldValue != orientation { rebuild() } } }
   public var overrides = LayoutOverrides() { didSet { if oldValue != overrides { rebuild() } } }
-  public var settings = TouchControllerSettings()
+  public var settings = TouchControllerSettings() {
+    didSet { if oldValue.showsFullR != settings.showsFullR { rebuild() } }
+  }
   public var store: PadStateStore = .shared
 
   /// Menu button tapped (play mode).
@@ -154,6 +158,7 @@ public final class TouchControllerView: UIView {
     releaseAll()
     renderer = SkinRenderer(skin: skin)
     layout = overrides.apply(to: skin.layout(orientation))
+    if !settings.showsFullR { layout.items.removeAll { $0.input == .rFull } }
     for p in placed { p.layer.removeFromSuperlayer() }
     placed = layout.items.map { item in
       let l = CALayer()
@@ -453,6 +458,7 @@ public final class TouchControllerView: UIView {
     var st = PadState.neutral
     var nowPressed = Set<Int>()
     var dpadButtons: GCButtons = []
+    var fullR = false
 
     for (_, entry) in captures {
       switch entry.capture {
@@ -466,6 +472,7 @@ public final class TouchControllerView: UIView {
             dpadButtons.formUnion(AnalogMath.dpad(x: dx, y: dy, deadRadius: 0.18))
           } else if let b = input.button {
             st.buttons.insert(b)
+            if input == .rFull { fullR = true }
             nowPressed.insert(i)
           }
         }
@@ -493,6 +500,7 @@ public final class TouchControllerView: UIView {
       if Self.clicks(v) { st.buttons.insert(isL ? .l : .r) }
       nowPressed.insert(i)
     }
+    if fullR { st.triggerR = 255 }
 
     let packed = st.packed
     if packed != lastPacked {

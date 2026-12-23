@@ -5549,6 +5549,7 @@ Further errors will be sent to the Video Backend log and Dolphin will now likely
 "For triggers that only click: how far a press goes. 0 is off. Bind L or R to another button for the full click." = "用於只有按下與放開的扳機：按下時的深度。0 為關閉。要按到底，請把 L 或 R 設為另一個按鈕。";
 "Tap on L" = "輕點 L 時";
 "Tap on R" = "輕點 R 時";
+"Show R Full Button" = "顯示 R FULL 按鈕";
 "Full Press" = "按到底";
 "A light press clicks when you slide down or press harder." = "輕按後向下滑動或用力按，就會按到底。";
 "Trigger Test" = "扳機測試";

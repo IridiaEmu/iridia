@@ -69,15 +69,33 @@ enum CtrPadButton: String, CaseIterable, Codable, Identifiable {
   }
 }
 
-/// Which controller button plays each 3DS button. The default follows the 3DS: A on the right, B at the bottom.
+/// Which controller button plays each 3DS button. By default each face button plays the 3DS button with the same
+/// letter (an Xbox controller's A plays A); players can choose the 3DS's own places instead (A on the right).
 struct CtrButtonMap: Codable, Equatable {
   static let keys: [CtrKey] = [.a, .b, .x, .y, .l, .r, .zl, .zr, .start, .select]
+  /// The 3DS's places: A on the right, B at the bottom.
   static let standard: [CtrKey: CtrPadButton] = [.a: .east, .b: .south, .x: .north, .y: .west, .l: .l1, .r: .r1,
                                               .zl: .l2, .zr: .r2, .start: .menu, .select: .options]
+  /// Same letters on Xbox-style controllers: A at the bottom, B on the right.
+  static let letters: [CtrKey: CtrPadButton] = standard.merging([.a: .south, .b: .east, .x: .west, .y: .north]) { $1 }
 
   var buttons: [Int: CtrPadButton] = [:]
+  /// Nil (the default) matches the letters; false uses the 3DS's places.
+  var matchLetters: Bool?
 
-  func button(for key: CtrKey) -> CtrPadButton { buttons[key.rawValue] ?? Self.standard[key] ?? .none }
+  /// `nintendo`: a Nintendo controller, whose letters already sit where the 3DS's do.
+  func button(for key: CtrKey, nintendo: Bool = Self.firstIsNintendo) -> CtrPadButton {
+    if let chosen = buttons[key.rawValue] { return chosen }
+    let table = matchLetters != false && !nintendo ? Self.letters : Self.standard
+    return table[key] ?? .none
+  }
+
+  static func isNintendo(_ c: GCController) -> Bool {
+    let name = "\(c.vendorName ?? "") \(c.productCategory)".lowercased()
+    return name.contains("nintendo") || name.contains("switch") || name.contains("joy-con")
+  }
+
+  static var firstIsNintendo: Bool { GCController.controllers().first.map(isNintendo) ?? false }
 
   private static let storageKey = "ctrButtonMap"
 
@@ -89,7 +107,7 @@ struct CtrButtonMap: Codable, Equatable {
   }
 
   func save() {
-    if buttons.isEmpty { UserDefaults.standard.removeObject(forKey: Self.storageKey); return }
+    if self == CtrButtonMap() { UserDefaults.standard.removeObject(forKey: Self.storageKey); return }
     if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: Self.storageKey) }
   }
 }
@@ -144,45 +162,67 @@ struct CtrControllersView: View {
   @AppStorage("iridia_haptics") private var haptics = true
   @State private var connected = GCController.controllers().first?.vendorName
   @Environment(\.dismiss) private var dismiss
+  /// Pushed from the game's menu, which already has the navigation bar and Done.
+  var pushed = false
 
   var body: some View {
-    NavigationStack {
-      List {
-        Section {
-          ForEach(CtrButtonMap.keys, id: \.rawValue) { key in
-            CtrButtonRow(key: key, map: $map)
-          }
-          if map != CtrButtonMap() {
-            Button(L("Reset")) { map = CtrButtonMap() }
-          }
-        } header: {
-          Text(CL("3DS buttons"))
-        } footer: {
-          Text(CL("The D-Pad, Circle Pad and C-Stick are the controller's D-Pad, left stick and right stick. Press Menu and Options together to open the menu."))
-        }
-        if let connected {
-          Section { LabeledContent(L("Game Controllers"), value: connected) }
-        }
-        Section(L("Controls")) {
-          Toggle(L("Button vibration"), isOn: $haptics)
-          VStack(alignment: .leading) {
-            Text(L("Touch controls visibility"))
-            Slider(value: $touchOpacity, in: 0.15...1)
-          }
-          Text(CL("To move or resize the touch controls, open the menu during a game and choose Edit Layout."))
-            .font(.footnote).foregroundStyle(.secondary)
-          PadBackdropRow(console: .threeDS)
-        }
+    if pushed {
+      list
+    } else {
+      NavigationStack {
+        list.toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } } }
       }
-      .navigationTitle(L("Game Controllers"))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } } }
-      .foregroundStyle(CtrTheme.ink)
-      .ctrScreen()
-      .onChange(of: map) { _, m in m.save(); CtrInput.shared.map = m }
-      .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidConnect)) { _ in
-        connected = GCController.controllers().first?.vendorName
+    }
+  }
+
+  private var list: some View {
+    List {
+      Section {
+        Picker(CL("Face buttons"), selection: Binding(get: { map.matchLetters != false },
+                                                      set: { map.matchLetters = $0 ? nil : false; map.buttons = [:] })) {
+          Text(CL("Same letters as my controller")).tag(true)
+          Text(CL("Same places as on a 3DS")).tag(false)
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
+      } header: {
+        Text(CL("Face buttons"))
+      } footer: {
+        Text(CL("Same letters: the button marked A plays A. Same places: the right button plays A, like on a 3DS."))
       }
+      Section {
+        ForEach(CtrButtonMap.keys, id: \.rawValue) { key in
+          CtrButtonRow(key: key, map: $map)
+        }
+        if map != CtrButtonMap() {
+          Button(L("Reset")) { map = CtrButtonMap() }
+        }
+      } header: {
+        Text(CL("3DS buttons"))
+      } footer: {
+        Text(CL("The D-Pad, Circle Pad and C-Stick are the controller's D-Pad, left stick and right stick. Press Menu and Options together to open the menu."))
+      }
+      if let connected {
+        Section { LabeledContent(L("Game Controllers"), value: connected) }
+      }
+      Section(L("Controls")) {
+        Toggle(L("Button vibration"), isOn: $haptics)
+        VStack(alignment: .leading) {
+          Text(L("Touch controls visibility"))
+          Slider(value: $touchOpacity, in: 0.15...1)
+        }
+        Text(CL("To move or resize the touch controls, open the menu during a game and choose Edit Layout."))
+          .font(.footnote).foregroundStyle(.secondary)
+        PadBackdropRow(console: .threeDS)
+      }
+    }
+    .navigationTitle(L("Game Controllers"))
+    .navigationBarTitleDisplayMode(.inline)
+    .foregroundStyle(CtrTheme.ink)
+    .ctrScreen()
+    .onChange(of: map) { _, m in m.save(); CtrInput.shared.map = m }
+    .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidConnect)) { _ in
+      connected = GCController.controllers().first?.vendorName
     }
   }
 }

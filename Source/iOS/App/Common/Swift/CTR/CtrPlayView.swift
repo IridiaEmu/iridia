@@ -487,6 +487,9 @@ struct CtrQuickMenu: View {
           } label: { Label(CL("Landscape layout"), systemImage: "rectangle.split.2x1") }
           Toggle(isOn: $prefs.swap) { Label(CL("Swap screens"), systemImage: "arrow.up.arrow.down") }
           Button { onEditLayout() } label: { Label(L("Edit Layout"), systemImage: "hand.draw") }
+          NavigationLink { CtrControllersView(pushed: true) } label: {
+            Label(L("Game Controllers"), systemImage: "gamecontroller")
+          }
         }
         Section {
           Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onScreenshot() } } label: {

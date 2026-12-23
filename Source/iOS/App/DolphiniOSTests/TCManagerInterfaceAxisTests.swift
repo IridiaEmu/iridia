@@ -70,4 +70,14 @@ final class TCManagerInterfaceAxisTests: XCTestCase {
     // 0.6 -> deadzone (0.6-0.2)/0.8 = 0.5 -> gain 2 = 1.0 -> EMA 0.5*0 + 0.5*1.0.
     XCTAssertEqual(roundTrip(20, 0.6), 0.5, accuracy: 0.0001)
   }
+
+  func testATriggerReachesBothEndsWhateverTheKnobs() {
+    defaults.set(0.5, forKey: "dsu_gyro_gain")
+    defaults.set(0.9, forKey: "dsu_smoothing")
+    for axis in [20, 21] {
+      _ = roundTrip(axis, 0.45)
+      XCTAssertEqual(roundTrip(axis, 1), 1, accuracy: 0.0001)
+      XCTAssertEqual(roundTrip(axis, 0), 0, accuracy: 0.0001)
+    }
+  }
 }

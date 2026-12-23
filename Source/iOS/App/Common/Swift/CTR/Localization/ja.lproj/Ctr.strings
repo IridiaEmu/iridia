@@ -46,3 +46,7 @@
 "3DS games" = "3DS のゲーム";
 "3DS homebrew" = "3DS の自作ソフト";
 "3DS support is experimental. Games may run slowly or show glitches. Based on Azahar (GPLv3)." = "3DS 対応は試験的です。ゲームが遅かったり、表示が乱れたりすることがあります。Azahar（GPLv3）がベースです。";
+"Face buttons" = "ボタン配置";
+"Same letters as my controller" = "コントローラの文字どおり";
+"Same places as on a 3DS" = "3DSと同じ位置";
+"Same letters: the button marked A plays A. Same places: the right button plays A, like on a 3DS." = "文字どおり：Aと書かれたボタンがAになります。3DSと同じ位置：3DSと同じく右のボタンがAになります。";

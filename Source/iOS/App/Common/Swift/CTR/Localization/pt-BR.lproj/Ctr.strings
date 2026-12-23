@@ -46,3 +46,7 @@
 "3DS games" = "Jogos de 3DS";
 "3DS homebrew" = "Homebrew de 3DS";
 "3DS support is experimental. Games may run slowly or show glitches. Based on Azahar (GPLv3)." = "O suporte a 3DS é experimental. Os jogos podem rodar devagar ou ter falhas gráficas. Baseado no Azahar (GPLv3).";
+"Face buttons" = "Botões de ação";
+"Same letters as my controller" = "Mesmas letras do meu controle";
+"Same places as on a 3DS" = "Mesmas posições do 3DS";
+"Same letters: the button marked A plays A. Same places: the right button plays A, like on a 3DS." = "Mesmas letras: o botão marcado com A aperta A. Mesmas posições: o botão da direita aperta A, como no 3DS.";

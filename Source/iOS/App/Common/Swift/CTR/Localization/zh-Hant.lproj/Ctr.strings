@@ -46,3 +46,7 @@
 "3DS games" = "3DS 遊戲";
 "3DS homebrew" = "3DS 自製軟體";
 "3DS support is experimental. Games may run slowly or show glitches. Based on Azahar (GPLv3)." = "3DS 支援仍為實驗性功能。遊戲可能執行緩慢或出現畫面異常。以 Azahar（GPLv3）為基礎。";
+"Face buttons" = "按鍵配置";
+"Same letters as my controller" = "與控制器上的字母一致";
+"Same places as on a 3DS" = "與 3DS 的位置一致";
+"Same letters: the button marked A plays A. Same places: the right button plays A, like on a 3DS." = "字母一致：標有 A 的按鍵就是 A。位置一致：和 3DS 一樣，右側按鍵是 A。";

@@ -14,24 +14,26 @@ import Foundation
   @objc let userFacing: String
 
   public init(shortVersion: String, version: String, buildSource: DOLBuildSource) {
+    // "1.3" has no patch number: it counts as 1.3.0.
     let splitShort = shortVersion.split(separator: ".")
+    func part(_ i: Int) -> Substring { i < splitShort.count ? splitShort[i] : "0" }
 
-    self.major = Int(splitShort[0])!
-    self.minor = Int(splitShort[1])!
+    self.major = Int(part(0)) ?? 0
+    self.minor = Int(part(1)) ?? 0
 
-    let patchStr = splitShort[2]
+    let patchStr = part(2)
 
     if patchStr.contains("b") {
       let splitPatchStr = patchStr.split(separator: "b")
 
-      self.patch = Int(splitPatchStr[0])!
-      self.betaNumber = Int(splitPatchStr[1])!
+      self.patch = Int(splitPatchStr.first ?? "0") ?? 0
+      self.betaNumber = splitPatchStr.count > 1 ? Int(splitPatchStr[1]) : nil
     } else {
-      self.patch = Int(patchStr)!
+      self.patch = Int(patchStr) ?? 0
       self.betaNumber = nil
     }
 
-    self.build = Int(version)!
+    self.build = Int(version) ?? 0
 
     self.source = buildSource
 

@@ -59,7 +59,16 @@ enum CtrFileCheck {
   /// The smallest size the header allows, or nil when the format isn't one checked here.
   static func expectedSize(header: Data) -> UInt64? {
     let h = Bytes(header)
-    if h.magic(0x100, "NCSD") || h.magic(0x100, "NCCH") {
+    if h.magic(0x100, "NCSD") {
+      // Trimmed dumps drop the card's unused space but keep the card's size in the header, so the size that counts
+      // is where the last partition ends.
+      var end: UInt64 = 0
+      for entry in stride(from: 0x120, to: 0x160, by: 8) { end = max(end, h.u32(entry) + h.u32(entry + 4)) }
+      let units = end > 0 ? end : h.u32(0x104)
+      guard units > 0 else { return nil }
+      return units * mediaUnit
+    }
+    if h.magic(0x100, "NCCH") {
       let units = h.u32(0x104)
       guard units > 0 else { return nil }
       return units * mediaUnit

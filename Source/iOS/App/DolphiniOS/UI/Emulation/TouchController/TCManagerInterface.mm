@@ -241,8 +241,13 @@ static inline float TCCombineSplitAxes(float negativeValue, float positiveValue)
     }
     if (v > 1.f) v = 1.f; if (v < -1.f) v = -1.f;
 
+    // A trigger all the way down must click and a released one must let go, whatever the knobs do between.
+    const bool trigger_end = (axis == 20 || axis == 21) && (value <= 0.f || value >= 0.98f);
+    if (trigger_end)
+      v = value <= 0.f ? 0.f : 1.f;
+
     // Smoothing (EMA). Disable for split-stick and IR axes.
-    const bool allow_smoothing = (alpha > 0.f) && has_smoothing_cell && !(is_split_stick || is_ir_axis);
+    const bool allow_smoothing = (alpha > 0.f) && has_smoothing_cell && !(is_split_stick || is_ir_axis || trigger_end);
     if (has_smoothing_cell)
     {
       os_unfair_lock_lock(&s_axisStateLock);
